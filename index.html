@@ -68,6 +68,7 @@
 .pvbar>div{height:10px;background:rgba(255,255,255,.06);border-radius:5px;overflow:hidden}
 .pvbar i{display:block;height:100%;border-radius:5px}
 .pvbar b{font-family:var(--mono);font-size:16px;text-align:right}
+.pvfame{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
 .pvtraits{display:grid;gap:6px;margin-top:12px}
 .pvtraits div{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:6px;font-size:12.5px}
 .pvtraits span{color:var(--gray)}
@@ -8748,8 +8749,18 @@ $("#ov").addEventListener("click",e=>{ if(e.target.id!=="ov") return; if(Date.no
 /* ================= PLAYER DETAIL ================= */
 /* ===== hexagon radar + player comparison ===== */
 const HEX_K=["fight","util","stab","iq"];
+/* chart axes: the four skills plus fame (명성), drawn as a pentagon */
+const PENT_K=["fight","util","stab","iq","fame"];
+/* fame: how well known the player is - titles (Champions > Masters > league), international events, maps played, seasons in this save and level */
+function fameOf(p){ if(!p) return 0; let f=14+((p.ovr||60)-55)*1.05;
+  try{ const t=plTitles(p)||[]; let tv=0; t.forEach(e=>{ const n=String(e[1]||e); tv+=/Champions/.test(n)?12:/Masters|LOCK/.test(n)?8:4; }); f+=Math.min(36,tv); }catch(e){}
+  f+=Math.min(10,(p.intl||0)*2.5)+Math.min(12,(p.maps||0)/14);
+  try{ f+=Math.min(14,proYears(p.id)*2.2); }catch(e){}
+  try{ const sc=(G&&G.seaC&&G.seaC[p.id]||[]).length; f+=Math.min(10,sc*2); let gv=0; (G&&G.trophies||[]).forEach(t=>{ if(t.real||!(t.roster||[]).some(r=>r.name===p.name)) return; gv+=t.kind==="CH"?12:/^M/.test(t.kind)?8:t.kind==="AS"||t.kind==="CS"?2:4; }); f+=Math.min(30,gv); }catch(e){}
+  if(p.gen) f-=6; return Math.max(5,Math.min(99,Math.round(f))); }
+function famed(p,A){ return Object.assign({},A||p.A||{},{fame:fameOf(p)}); }
 const ATTR_T={fight:["Combat","交戦力","对枪"],util:["Utility","ユーティリティ","道具"],stab:["Stability","安定力","稳定性"],iq:["Game sense","判断力","判断力"],exp:["Experience","経験","经验"]};
-function attrName(k){ return LANG==="ko"?ATTR[k]:ATTR_T[k][LI[LANG]]; }
+function attrName(k){ if(k==="fame") return L("명성","Fame","名声","名气"); return LANG==="ko"?ATTR[k]:ATTR_T[k][LI[LANG]]; }
 const ROLE_W={duelist:{fight:1.5,util:.5,stab:.8,iq:.6},initiator:{fight:.9,util:1.4,stab:1,iq:1},controller:{fight:.6,util:1.4,stab:1.2,iq:1.3},sentinel:{fight:.8,util:1.2,stab:1.4,iq:1},flex:{fight:1,util:1,stab:1,iq:1}};
 /* potential estimate is only known through scouting */
 function potKnown(id){ const s=scoutInfo(id); if(!s) return null; return {lo:s.lo,hi:s.hi,mid:Math.round((s.lo+s.hi)/2)}; }
@@ -8757,16 +8768,16 @@ function potAttrs(p,pv){ const A=p.A||{}, gap=Math.max(0,pv-p.ovr), w=ROLE_W[p.r
   if(!gap){ HEX_K.forEach(k=>out[k]=A[k]??0); return out; }
   const sc={}; let tot=0; HEX_K.forEach(k=>{ const head=Math.max(0.05,(100-(A[k]??50))/100), jit=0.85+(hash(p.id+"pa"+k)%31)/100; sc[k]=w[k]*head*jit; tot+=sc[k]; });
   HEX_K.forEach(k=>{ out[k]=Math.min(99,Math.round((A[k]??0)+gap*1.15*HEX_K.length*sc[k]/tot)); }); return out; }
-function hexSVG(sets,size,labels){ size=size||220; const c=size/2, R=size*0.33, ang=i=>-Math.PI/2+i*Math.PI/3;
+function hexSVG(sets,size,labels){ size=size||220; const c=size/2, R=size*0.33, ang=i=>-Math.PI/2+i*2*Math.PI/5;
   const pt=(i,v)=>[c+Math.cos(ang(i))*R*v/100, c+Math.sin(ang(i))*R*v/100];
-  let g=""; [20,40,60,80,100].forEach(v=>{ g+=`<polygon points="${HEX_K.map((k,i)=>pt(i,v).join(",")).join(" ")}" fill="${v===100?"rgba(255,255,255,.03)":"none"}" stroke="rgba(255,255,255,${v===100?.28:.1})" stroke-width="1"/>`; });
-  HEX_K.forEach((k,i)=>{ const [x,y]=pt(i,100); g+=`<line x1="${c}" y1="${c}" x2="${x}" y2="${y}" stroke="rgba(255,255,255,.1)"/>`; });
-  sets.forEach(s=>{ g+=`<polygon points="${HEX_K.map((k,i)=>pt(i,Math.max(3,s.A[k]??0)).join(",")).join(" ")}" fill="${s.fill||"none"}" stroke="${s.color}" stroke-width="${s.w||2}" ${s.dash?'stroke-dasharray="5 4"':""} stroke-linejoin="round"/>`;
-    if(!s.dash) HEX_K.forEach((k,i)=>{ const [x,y]=pt(i,Math.max(3,s.A[k]??0)); g+=`<circle cx="${x}" cy="${y}" r="2.6" fill="${s.color}"/>`; }); });
-  if(labels!==false) HEX_K.forEach((k,i)=>{ const [x,y]=pt(i,112); const an=x<c-2?"end":x>c+2?"start":"middle"; g+=`<text x="${x+(an==="end"?-3:an==="start"?3:0)}" y="${y+(i===0?-6:y>c+2?7:0)}" fill="#c9d1d9" font-size="${Math.max(10,size*0.048)}" text-anchor="${an}" dominant-baseline="middle">${attrName(k)}</text>`; });
+  let g=""; [20,40,60,80,100].forEach(v=>{ g+=`<polygon points="${PENT_K.map((k,i)=>pt(i,v).join(",")).join(" ")}" fill="${v===100?"rgba(255,255,255,.03)":"none"}" stroke="rgba(255,255,255,${v===100?.28:.1})" stroke-width="1"/>`; });
+  PENT_K.forEach((k,i)=>{ const [x,y]=pt(i,100); g+=`<line x1="${c}" y1="${c}" x2="${x}" y2="${y}" stroke="rgba(255,255,255,.1)"/>`; });
+  sets.forEach(s=>{ g+=`<polygon points="${PENT_K.map((k,i)=>pt(i,Math.max(3,s.A[k]??0)).join(",")).join(" ")}" fill="${s.fill||"none"}" stroke="${s.color}" stroke-width="${s.w||2}" ${s.dash?'stroke-dasharray="5 4"':""} stroke-linejoin="round"/>`;
+    if(!s.dash) PENT_K.forEach((k,i)=>{ const [x,y]=pt(i,Math.max(3,s.A[k]??0)); g+=`<circle cx="${x}" cy="${y}" r="2.6" fill="${s.color}"/>`; }); });
+  if(labels!==false) PENT_K.forEach((k,i)=>{ const [x,y]=pt(i,112); const an=x<c-2?"end":x>c+2?"start":"middle"; g+=`<text x="${x+(an==="end"?-3:an==="start"?3:0)}" y="${y+(i===0?-6:y>c+2?8:0)}" fill="#c9d1d9" font-size="${Math.max(10,size*0.048)}" text-anchor="${an}" dominant-baseline="middle">${attrName(k)}</text>`; });
   const pad=labels===false?0:Math.round(size*0.2); return `<svg class="hex" viewBox="${-pad} 0 ${size+2*pad} ${size}" width="100%" style="max-width:${size+2*pad}px">${g}</svg>`; }
 function hexBox(id){ const p=P(id), pk=G?potKnown(id):null, pa=pk?potAttrs(p,pk.mid):null;
-  const sets=[{A:p.A,color:"#2fd6a6",fill:"rgba(47,214,166,.18)"}]; if(pa) sets.unshift({A:pa,color:"#f5c542",dash:true,w:1.6});
+  const sets=[{A:famed(p),color:"#2fd6a6",fill:"rgba(47,214,166,.18)"}]; if(pa) sets.unshift({A:famed(p,pa),color:"#f5c542",dash:true,w:1.6});
   return `<div class="hexbox">${hexSVG(sets,230)}<div class="hexleg"><span><i style="background:#2fd6a6"></i>${L("현재","Current","現在","当前")}</span>${pa?`<span><i class="dash" style="border-color:#f5c542"></i>${L("포텐셜 예상","Projected potential","ポテンシャル予想","潜力预测")} (${potText(id)})</span>`:`<span class="mute">${L("포텐셜 배분은 스카우팅 후 표시","Scout to see potential shape","スカウト後にポテンシャル配分を表示","球探考察后显示潜力分布")}</span>`}</div>
     ${pa?`<div class="potgrow">${HEX_K.map(k=>{ const d=pa[k]-(p.A[k]??0); return `<span>${attrName(k)} <b>${p.A[k]??0}</b>${d>0?` <em>+${d}</em>`:""}</span>`; }).join("")}</div>`:""}</div>`; }
 /* compare modal */
@@ -8794,22 +8805,22 @@ function cmpPanel(side){ const id=CMP[side], tk=CMP["t"+side], col=side==="a"?"#
     <div class="clist">${list}</div></div>`; }
 function renderCompare(){ const a=CMP.a&&P(CMP.a), b=CMP.b&&P(CMP.b);
   const pa=a&&CMP.pot&&potKnown(a.id)?potAttrs(a,potKnown(a.id).mid):null, pb=b&&CMP.pot&&potKnown(b.id)?potAttrs(b,potKnown(b.id).mid):null;
-  const sets=[]; if(pa) sets.push({A:pa,color:"#4aa3ff",dash:true,w:1.4}); if(pb) sets.push({A:pb,color:"#ff4655",dash:true,w:1.4});
-  if(a) sets.push({A:a.A,color:"#4aa3ff",fill:"rgba(74,163,255,.2)"}); if(b) sets.push({A:b.A,color:"#ff4655",fill:"rgba(255,70,85,.2)"});
+  const sets=[]; if(pa) sets.push({A:famed(a,pa),color:"#4aa3ff",dash:true,w:1.4}); if(pb) sets.push({A:famed(b,pb),color:"#ff4655",dash:true,w:1.4});
+  if(a) sets.push({A:famed(a),color:"#4aa3ff",fill:"rgba(74,163,255,.2)"}); if(b) sets.push({A:famed(b),color:"#ff4655",fill:"rgba(255,70,85,.2)"});
   const row=(lab,va,vb,num,hint)=>{ const na=parseFloat(va), nb=parseFloat(vb), win=num&&!isNaN(na)&&!isNaN(nb)?(na>nb?"a":nb>na?"b":""):"";
     const w=num&&!isNaN(na)&&!isNaN(nb)?[Math.max(0,Math.min(100,na)),Math.max(0,Math.min(100,nb))]:null;
     return `<div class="cr"><b class="${win==="a"?"w":""}" style="color:${win==="a"?"#4aa3ff":""}">${va??"-"}</b><span>${lab}${hint?`<small>${hint}</small>`:""}${w?`<i class="cb"><em><u style="width:${w[0]}%;background:#4aa3ff"></u></em><em><u style="width:${w[1]}%;background:#ff4655"></u></em></i>`:""}</span><b class="${win==="b"?"w":""}" style="color:${win==="b"?"#ff4655":""}">${vb??"-"}</b></div>`; };
   const pot=(p)=>{ if(!p) return "-"; const k=potKnown(p.id); return k?potText(p.id):"?"; };
   const st=(p,f,d)=>p&&p.s?(d?p.s[f].toFixed(d):Math.round(p.s[f])):"-";
   const ags=p=>p?[...p.prof.keys()].sort((x,y)=>p.prof[y]-p.prof[x]).slice(0,3).map(i=>DB.agents[i][LANG==="ko"?1:0]).join(", "):"-";
-  const attrRows=HEX_K.map(k=>row(attrName(k),a?(a.A[k]??0)+(pa&&pa[k]>(a.A[k]??0)?` <small>(${pa[k]})</small>`:""):null,b?(b.A[k]??0)+(pb&&pb[k]>(b.A[k]??0)?` <small>(${pb[k]})</small>`:""):null,true)).join("");
+  const attrRows=HEX_K.map(k=>row(attrName(k),a?(a.A[k]??0)+(pa&&pa[k]>(a.A[k]??0)?` <small>(${pa[k]})</small>`:""):null,b?(b.A[k]??0)+(pb&&pb[k]>(b.A[k]??0)?` <small>(${pb[k]})</small>`:""):null,true)).join(""); const fameRow=row(attrName("fame"),a?fameOf(a):null,b?fameOf(b):null,true);
   const sum=p=>p?HEX_K.reduce((s,k)=>s+(p.A[k]??0),0):null;
   $("#cmpBox").innerHTML=`<button class="x" onclick="closeCompare()">x</button>
     <h3 class="ctitle">${L("선수 비교","Player comparison","選手比較","选手对比")}</h3>
     <div class="cgrid">${cmpPanel("a")}
       <div class="ccen">${hexSVG(sets,280)}
         <label class="cpot"><input type="checkbox" ${CMP.pot?"checked":""} onchange="CMP.pot=this.checked;renderCompare()"> ${L("포텐셜 예상 겹쳐 보기 (점선, 스카우팅한 선수만)","Overlay projected potential (dashed, scouted players only)","ポテンシャル予想を重ねる (点線、スカウト済みのみ)","叠加潜力预测 (虚线，仅限已考察选手)")}</label>
-        <div class="crs">${row("OVR",a?a.ovr:null,b?b.ovr:null,true)}${row(L("포텐셜","Potential","ポテンシャル","潜力"),pot(a),pot(b),false)}${row(L("능력치 총합","Attribute total","能力値合計","能力总和"),sum(a),sum(b),false)}${attrRows}
+        <div class="crs">${row("OVR",a?a.ovr:null,b?b.ovr:null,true)}${row(L("포텐셜","Potential","ポテンシャル","潜力"),pot(a),pot(b),false)}${row(L("능력치 총합","Attribute total","能力値合計","能力总和"),sum(a),sum(b),false)}${attrRows}${fameRow}
           ${row(L("나이","Age","年齢","年龄"),a?ageOf(a.id):null,b?ageOf(b.id):null,false)}${row("Rating",st(a,"r",2),st(b,"r",2),false)}${row("ACS",st(a,"acs"),st(b,"acs"),false)}${row("K:D",st(a,"kd",2),st(b,"kd",2),false)}${row("KAST",a&&a.s?Math.round(a.s.kast)+"%":"-",b&&b.s?Math.round(b.s.kast)+"%":"-",false)}
           ${row(L("시장 평가액","Market value","市場評価額","市场估值"),a?short(marketAsk(a)):null,b?short(marketAsk(b)):null,false)}${row(L("주력 요원","Main agents","主力エージェント","主力英雄"),`<small>${ags(a)}</small>`,`<small>${ags(b)}</small>`,false)}</div>
         <p class="mute" style="font-size:11px;text-align:center;margin-top:6px">${L("괄호 안 숫자는 스카우팅 리포트 기준 포텐셜 도달 시 예상 능력치입니다. 포지션 성향과 남은 성장 여지에 따라 배분됩니다.","Numbers in brackets are projected values at potential, based on the scouting report. Growth is spread by role and remaining headroom.","括弧内はスカウトレポート基準でポテンシャル到達時の予想能力値です。ポジションの傾向と伸びしろで配分されます。","括号内为按球探报告达到潜力时的预测能力值，根据位置倾向和剩余成长空间分配。")}</p></div>
@@ -8849,6 +8860,7 @@ function openPlayer(id){
   else if(signable) strip+=chip(L("희망 연봉","Asking","希望年俸","期望年薪"),`~${short(marketAsk(p))}`);
   /* ---------- attributes ---------- */
   const bars=Object.keys(ATTR).map(k=>{ const v=p.A[k]??0; return `<div class="pvbar"><span>${ATTR[k]}</span><div><i style="width:${v}%;background:${pvCol(v)}"></i></div><b style="color:${pvCol(v)}">${v}</b></div>`; }).join("");
+  const fm=fameOf(p), fameBar=`<div class="pvbar pvfame"><span>${L("명성","Fame","名声","名气")}</span><div><i style="width:${fm}%;background:linear-gradient(90deg,#f5c542,#c084fc)"></i></div><b style="color:#e8c547">${fm}</b></div>`;
   const sd=formSd(p.A.stab), swing=sd<=3?L("거의 없음","Very steady","ほぼなし","很小"):sd<=5?L("적음","Steady","少ない","较小"):sd<=7?L("보통","Average","普通","一般"):L("큼","Streaky","大きい","较大");
   const traits=`<div class="pvtraits"><div><span>${L("IGL 적합도","IGL fit","IGL適性","IGL适合度")}</span><b style="color:${iglVal(p)>=66?"var(--mint)":iglVal(p)>=56?"#f5c542":"var(--red)"}">${iglFitLabel(iglVal(p))} (${Math.round(iglVal(p))})</b></div><div><span>${L("기복","Form swings","波","波动")}</span><b>${swing}</b></div><div><span>${L("주력 요원","Main agents","主力","主力特工")}</span><b>${order.slice(0,3).map(i=>agNm(DB.agents[i])).join(", ")}</b></div></div>`;
   /* ---------- agents ---------- */
@@ -8876,8 +8888,8 @@ function openPlayer(id){
   const panel=(t,h)=>`<div class="pvp ${PV_TAB===t?"on":""}" data-t="${t}">${h}</div>`;
   const sec=(t,h)=>`<div class="pvsec"><h4>${t}</h4>${h}</div>`;
   const body=
-    panel("ov",`<div class="pvcols"><div>${sec(L("능력치","Attributes","能力値","能力"),bars+traits)}</div><div>${sec(L("주력 요원","Top agents","主力エージェント","主力特工"),`<div class="pvtops">${top3}</div>`)}${st?sec(stTitle,quick):""}${titles?`<div class="pvsec">${titles}</div>`:""}${p.memo?`<p class="mute pvnote">${L("이적 기록","Transfer note","移籍記録","转会记录")}: ${esc(p.memo)}</p>`:""}</div></div>`)+
-    panel("at",`<div class="pvcols"><div>${sec(L("능력치","Attributes","能力値","能力"),bars)}${traits}</div><div>${sec(L("능력치 그래프","Attribute chart","能力チャート","能力图"),hexBox(id))}</div></div>`)+
+    panel("ov",`<div class="pvcols"><div>${sec(L("능력치","Attributes","能力値","能力"),bars+fameBar+traits)}</div><div>${sec(L("주력 요원","Top agents","主力エージェント","主力特工"),`<div class="pvtops">${top3}</div>`)}${st?sec(stTitle,quick):""}${titles?`<div class="pvsec">${titles}</div>`:""}${p.memo?`<p class="mute pvnote">${L("이적 기록","Transfer note","移籍記録","转会记录")}: ${esc(p.memo)}</p>`:""}</div></div>`)+
+    panel("at",`<div class="pvcols"><div>${sec(L("능력치","Attributes","能力値","能力"),bars+fameBar)}${traits}</div><div>${sec(L("능력치 그래프","Attribute chart","能力チャート","能力图"),hexBox(id))}</div></div>`)+
     panel("ag",`<div class="pvtops wide">${top3}</div><div class="pvaggs">${byRole}</div><p class="mute pvnote">${apNote} ${L("숙련도는 vlr.gg 2026 요원 사용 비율과 레이팅으로 산출했습니다.","Proficiency is derived from vlr.gg 2026 agent usage and rating.","熟練度はvlr.gg 2026の使用率とレーティングから算出。","熟练度根据vlr.gg 2026特工使用率与评分计算。")}</p>`)+
     panel("st",sec(stTitle,stGrid)+(pss?`<div class="pvsec">${pss}</div>`:"")+(stg?`<div class="pvsec">${stg}</div>`:""))+
     panel("cr",(titles?`<div class="pvsec">${titles}</div>`:"")+sec(L("경력","Career","経歴","经历"),car))+
@@ -12991,11 +13003,11 @@ const NG_BANK={
   ["{t} 선수단","{p}({t})","{t} 코치진","{t} 막내 선수","{p} 포함 선수단","{t} 매니저","{t} 분석관","{t} 주전 다섯 명"],
   ["즉석 탁구 대회 개최","단체로 마라탕 40인분 주문","숙소 거실에서 보드게임 밤샘","코치 생일 깜짝 파티 준비","새 의자 조립하다 나사 3개 남김","단체 사진 찍다 전원 눈 감음","냉장고 정리하다 유통기한 지난 우유 발견","러닝머신 오래 뛰기 대결","요리 대결로 저녁 당번 결정","숙소 화분마다 이름 붙이기","단체 줄넘기 기록 도전","커피 원두 블라인드 테스트","에어컨 온도를 두고 투표","숙소 고양이 입양 회의","자체 브이로그 촬영","팀 응원가 작사","스프레이 디자인 사내 공모","방 배정 사다리 타기","단체 헬스장 등록","체스 토너먼트","치킨 브랜드 블라인드 시식","아침 기상 미션","숙소 대청소","레트로 게임기 대결","퍼즐 1000피스 완성","팀 티셔츠 직접 제작","볼링 내기","노래방 점수 대결","팬레터 낭독회","라면 물 조절 논쟁","잠옷 드레스코드 데이","키보드 스위치 자랑 대회","숙소 마당에 상추 심기","매운맛 챌린지","팀 일기 쓰기 시작","놀이공원 단체 나들이","종이비행기 멀리 날리기","팀 퀴즈 대회","수박 빨리 먹기","김장 체험"],
   ["결과는 코치의 압승","팬들 \"이게 진짜 팀워크\"","구단 SNS 영상 반응 폭발","막내가 의외의 재능 발휘","다음 주 리매치 예고","승자는 설거지 면제권 획득","감독은 \"경기력에도 도움\"이라고 주장","패자는 일주일간 커피 셔틀","현장 사진 한 장이 밈으로 확산","본인들은 \"진지했다\"고 해명","팬 커뮤니티 \"풀영상 내놔\"","모든 과정이 라이브로 송출","끝내 승부를 못 가려 무승부","다들 다음 날 근육통 호소","사진 속 표정이 화제","\"다시는 안 한다\"는 후기","옆 팀 선수까지 구경 와","결국 매니저가 정리","단톡방이 밤새 시끄러워","코치가 몰래 1등","후원사가 공식 이벤트로 검토","그날 스크림은 전승","그날 스크림은 전패","기록은 구단 공식 계정에 박제","몰래 찍은 영상이 유출","진 선수는 \"조작\" 주장","팬들이 굿즈 제작 요청","의외로 IGL이 꼴찌","모두가 만족한 결말","다음 이벤트는 팬 투표로 결정"]]},
- HIGHLIGHT:{f:"{p}({t}), {m} {0}에서 {ag} 픽으로 {1}. {2} {3}.",p:[
-  ["피스톨 라운드","에코 라운드","매치 포인트","연장전","포스 바이 라운드","후반 첫 라운드","전반 마지막 라운드","보너스 라운드","풀바이 라운드","세트 포인트","타임아웃 직후 라운드","역전을 노린 라운드","13라운드","공격 첫 라운드","수비 마지막 라운드"],
-  ["1대4 클러치","에이스","수비 3킬 홀드","오퍼레이터 원샷 2킬","칼 킬 마무리","닌자 디퓨즈","연속 헤드샷 4킬","벽 관통 2킬","궁극기 한 번에 3킬","점프 피크 원탭","플래시 직후 더블킬","리테이크 1대3","백킬 3연속","저격 견제로 진입 차단","유틸 콤보로 3명 묶기","마지막 1초 해체","권총 1대3","셰리프 원탭 3연속","더블 엔트리 2킬","후퇴하며 2킬","로테이션 끊기 2킬","연막 속 스프레이 킬","리스폰 직후 역습","저지 3연속 처치","아웃로우 연속 처치","팬텀 탭 4킬","가디언 원탭 2킬","스펙터 러시 3킬","헤드샷 4연속","재장전 없이 3킬"],
-  ["남은 체력은 단 1이었고,","시간은 2초 남아 있었고,","장비는 권총뿐이었고,","팀은 1대5 열세였고,","상대는 유틸을 다 들고 있었지만,","상대 스킬이 모두 빠진 뒤였고,","경제는 바닥이었고,","관중석 함성이 터졌고,","상대 IGL을 먼저 끊었고,","발소리 하나로 위치를 읽었고,","스파이크 경고음 속이었고,","맵 포인트를 막아냈고,","카운터 유틸을 피했고,","리플레이로 봐도 믿기 어려웠고,","높은 곳에서 떨어지며 쐈고,","연막 너머 소리만 듣고 쐈고,","팀원이 먼저 다 쓰러진 뒤였고,","상대 궁극기를 받아낸 뒤였고,","3명이 동시에 들어왔지만,","코치가 예고한 그 자리였고,"],
-  ["해설진 말을 잇지 못해","클립 조회수 {n}만 돌파","상대 팀도 박수","SNS 실시간 트렌드 1위","팬들 \"올해의 플레이\"","관중 기립","동료들 헤드셋 벗고 환호","감독도 벤치에서 주먹 불끈","커뮤니티 \"핵 아니냐\" 농담","하이라이트 자막 경쟁 시작","프로들도 공유","\"교과서에 실어야\"는 반응","스트리머 반응 영상 줄줄이","상대 코치 바로 타임아웃","공식 계정이 슬로모션 공개","해외 포럼까지 화제","\"이건 모욕\"이라는 평","라운드 MVP 확정","팀 분위기 급상승","리플레이만 세 번","분석가 \"교과서적인 위치 선정\"","상대 팬도 인정","이 장면만 {n}만 회 재생","굿즈 문구 후보 등극","주간 하이라이트 1순위"]]},
+ HIGHLIGHT:{f:"{p}({t}), {m} {0}에서 {1}. {2} {3}.",p:[
+ ["피스톨 라운드", "에코 라운드", "매치 포인트", "연장전", "포스 바이 라운드", "후반 첫 라운드", "전반 마지막 라운드", "보너스 라운드", "풀바이 라운드", "세트 포인트", "타임아웃 직후 라운드", "역전을 노린 라운드", "공격 첫 라운드", "수비 마지막 라운드", "승부처 라운드", "분위기 반전이 필요했던 라운드", "상대 연승을 끊어야 했던 라운드", "동점 상황 라운드"],
+ ["1대2 클러치", "1대3 클러치", "1대4 클러치", "에이스", "연속 3킬", "연속 4킬", "결정적인 더블킬", "혼자 사이트 지켜내기", "선진입 후 2킬", "침착한 마무리", "라운드를 뒤집는 활약", "팀을 살린 세이브 플레이", "상대 핵심 선수 먼저 제압", "역습 2킬", "끝까지 버틴 1대1 승리", "설치 저지", "시간 끌기 끝 역전", "스킬 활용 다킬", "정교한 위치 선정으로 2킬", "과감한 돌파", "빈틈을 찌른 기습", "교과서적인 리테이크", "극적인 해체", "수적 열세 뒤집기", "깔끔한 트레이드 킬", "완벽한 타이밍의 진입", "연속 헤드샷", "적 3명 동시 견제", "극적인 마지막 킬", "팀 첫 킬로 흐름 장악", "두 방향 동시 수비", "끈질긴 버티기", "상대 공격 혼자 지연", "정확한 정보 플레이", "날카로운 견제"],
+ ["남은 체력은 얼마 없었고,", "시간은 몇 초 남지 않았고,", "장비는 넉넉하지 않았고,", "팀은 수적으로 불리했고,", "상대는 스킬을 다 들고 있었지만,", "경제는 바닥이었고,", "관중석 함성이 터졌고,", "상대 IGL을 먼저 끊었고,", "발소리 하나로 위치를 읽었고,", "스파이크 경고음 속이었고,", "맵 포인트를 막아냈고,", "리플레이로 봐도 믿기 어려웠고,", "팀원이 먼저 다 쓰러진 뒤였고,", "3명이 동시에 들어왔지만,", "코치가 예고한 그 자리였고,", "전 라운드 실수를 만회했고,", "긴 타임아웃 직후였고,", "상대가 방심한 틈이었고,", "끝까지 침착하게 기다렸고,", "연습했던 그대로였고,", "흐름이 넘어가기 직전이었고,", "상대 응원석이 가득했고,"],
+ ["해설진 말을 잇지 못해", "클립 조회수 {n}만 돌파", "상대 팀도 박수", "SNS 실시간 트렌드 1위", "팬들 \"올해의 플레이\"", "관중 기립", "동료들 헤드셋 벗고 환호", "감독도 벤치에서 주먹 불끈", "커뮤니티 \"이게 되네\" 반응", "하이라이트 자막 경쟁 시작", "프로들도 공유", "\"교과서에 실어야\"는 반응", "스트리머 반응 영상 줄줄이", "상대 코치 바로 타임아웃", "공식 계정이 슬로모션 공개", "해외 포럼까지 화제", "라운드 MVP 확정", "팀 분위기 급상승", "리플레이만 세 번", "분석가 \"판단이 빨랐다\"", "상대 팬도 인정", "이 장면만 {n}만 회 재생", "굿즈 문구 후보 등극", "주간 하이라이트 1순위", "코치진 \"연습한 그대로\"", "중계 화면 다시 보기 반복", "경기 후 인터뷰 첫 질문으로"]]},
  RUMOR:{f:"{0} {a}, {p}({b}) {1}. {2}, {3}.",p:[
   ["업계 관계자에 따르면","해외 매체 보도로는","현지 기자 글에 따르면","에이전트 쪽 소식통에 따르면","커뮤니티 제보로는","리그 관계자 말로는","복수의 소식통에 따르면","스카우트 업계에서는","유명 리커에 따르면","팀 사정에 밝은 인물에 따르면","해외 팟캐스트에서는","현지 방송 보도로는","이적시장 전문가에 따르면","선수 측근에 따르면","스폰서 쪽에서는","프로들 사이에서는"],
   ["영입 문의","장기 계약 제안 준비","트레이드 카드 검토","바이아웃 금액 확인","비공식 미팅","연봉 협상 시작","영입 1순위로 낙점","대체 선수로 검토","임대 영입 타진","다년 계약 접촉","관심 표명","스카우트 파견","경기 영상 분석 마쳐","에이전트와 통화","영입 명단 맨 위에 올려","차기 시즌 핵심으로 주목","비밀리에 접촉","공식 제안 직전"],
@@ -13003,12 +13015,12 @@ const NG_BANK={
   ["시장 마감 전 결론이 날지 주목","팬들은 실시간 추적 중","공식 발표는 아직","믿거나 말거나","소식은 계속 업데이트될 예정","팬들은 \"제발\"과 \"안 돼\"로 갈려","관계자는 미소로만 답해","커뮤니티 예측 투표 진행 중","신빙성은 중간 정도","최종 결정은 선수 몫","다른 루머와 엮여 해석 분분","결과는 곧 나올 듯"]]},
  COMMUNITY:{f:"{0} \"{1}\" 글 {2}. {3}.",p:[
   ["vlr 포럼","레딧","팬 갤러리","유튜브 댓글창","X(트위터)","팬카페","디스코드 팬 서버","인스타그램 댓글","숏폼 플랫폼","해외 커뮤니티","팬 투표 사이트","스트리머 채팅창","대형 게임 커뮤니티","중계 채팅창"],
-  ["{t} 이번 시즌 우승 가능?","{p} 지금 리그 최고 선수?","{t} 로스터 점수 매겨 봄","{m} 맵 풀 이대로 괜찮나","{ag} 너프 필요한가","{t} 다음 상대 예상 스코어","{p} 이적설 진짜일까","{t} 감독 전술 분석","역대 최고 클러치 순위","{t} 유니폼 디자인 평가","{p} 마우스 감도 따라 해 봄","{m} 공격 루트 정리","{t} 팬이 말하는 최악의 패배","올해 신인왕 후보 정리","{p} 경기력 기복 이유","{t}와 {t2} 라이벌 구도","해설진 명대사 모음","{ag} 장인 순위","{t} 경기 직관 후기","{p} 인터뷰 해석","리그 판도 중간 점검","{m} 수비 셋업 꿀팁","{t} 굿즈 언박싱","올스타 투표 예상","{p} 플레이 스타일 분석","{t} 숙소 투어 감상","IGL 능력 순위","{t} 시즌 아웃 위기?","팬 아트 공유","{p} 하이라이트 모음"],
+  ["{t} 이번 시즌 우승 가능?","{p} 지금 리그 최고 선수?","{t} 로스터 점수 매겨 봄","{m} 맵 풀 이대로 괜찮나","요즘 메타 이대로 괜찮나","{t} 다음 상대 예상 스코어","{p} 이적설 진짜일까","{t} 감독 전술 분석","역대 최고 클러치 순위","{t} 유니폼 디자인 평가","{p} 마우스 감도 따라 해 봄","{m} 공격 루트 정리","{t} 팬이 말하는 최악의 패배","올해 신인왕 후보 정리","{p} 경기력 기복 이유","{t}와 {t2} 라이벌 구도","해설진 명대사 모음","포지션별 장인 순위","{t} 경기 직관 후기","{p} 인터뷰 해석","리그 판도 중간 점검","{m} 수비 셋업 꿀팁","{t} 굿즈 언박싱","올스타 투표 예상","{p} 플레이 스타일 분석","{t} 숙소 투어 감상","IGL 능력 순위","{t} 시즌 아웃 위기?","팬 아트 공유","{p} 하이라이트 모음"],
   ["댓글 {n}개","추천 {n}개","조회수 {n}만","실시간 인기글 1위","공유 {n}회","사흘째 인기글","패러디 이미지 {n}개 생성","투표 참여 {n}명","해외로 번역돼 확산","반박 글 {n}개"],
   ["결론은 \"다음 경기 보고 판단\"","분석 글 수준이 프로급","선수 본인이 '좋아요'","구단 공식 계정이 답글","해설자가 방송에서 언급","팬들 사이 논쟁 격화","밈으로 번지는 중","관리자가 고정글 지정","댓글 싸움 끝에 화해","\"이 글 박제\" 댓글 줄줄이","신규 팬 유입 효과","팬들 공감 대폭발","반대 의견도 만만치 않아","해외 팬도 참전","통계 자료까지 등장","결국 투표로 결론","코치진도 봤다는 후문","분위기는 축제","몇몇은 \"아직 일러\"","다음 주 후속 글 예고"]]},
- META:{f:"{0} {m}에서 {ag} {1}. {2} {3}.",p:[
+ META:{f:"{0} {m} 맵은 {1}. {2} {3}.",p:[
   ["이번 패치 이후","주말 경기 기준","최근 2주 동안","스크림 데이터상","국제 대회 이후","랭크 상위권에서","Challengers 리그에서","프로 경기 통계로","해설진 분석에 따르면","분석 사이트 집계로"],
-  ["픽률 급상승","승률 1위","밴 우선순위로 부상","거의 안 쓰이는 중","필수 픽 평가","새 셋업 등장","더블 픽 실험","공격 진영 강세","수비 진영 강세","카운터 픽으로 주목","라인업 중심으로 자리 잡아","하향 체감","재평가 진행 중","원딜러 조합에서 활약","세컨드 이니시로 기용","조합 실험 활발","의외의 반등","장인들 사이 유행","신인들이 주로 사용","노장들이 선호"],
+ ["조합 다양성이 커지는 중", "공격 템포가 빨라지는 중", "수비 셋업이 더 촘촘해져", "스킬 중심 운영이 대세", "교전 중심 운영이 늘어", "신선한 조합이 등장", "전통적인 조합이 다시 강세", "속공 전략이 유행", "느린 운영이 늘어", "리테이크 비중 증가", "초반 정보 싸움 중요성 커져", "후반 운영 싸움으로 변화", "중앙 장악 전략 부각", "분산 수비 셋업 증가", "한 곳 몰아치기 전략 유행", "유연한 포지션 운용 확산", "IGL 콜 속도가 관건으로", "경제 운영 실험 활발", "장기전 경향 강해져", "맵별 맞춤 전략 다양화"],
   ["{t} 코치는","프로들 사이에서는","분석가들은","해설진은","랭커들은","{p}({t})는","커뮤니티에서는","통계 사이트는","다른 팀 IGL들은","리그 관계자들은"],
   ["\"당분간 대세\"라고 평가","\"곧 대응법이 나올 것\"이라고 전망","\"맵 이해도가 핵심\"이라고 분석","\"연습량이 승부\"라고 강조","\"오버롤보다 조합\"이라고 언급","\"반짝 유행\"이라는 의견","\"다음 패치에 조정될 것\"이라고 예상","\"우리도 준비했다\"며 자신감","\"상대 습관을 노린 수\"라고 해석","\"수비가 더 까다롭다\"고 토로","\"공격 템포가 바뀐다\"고 설명","\"솔로 랭크와 프로는 다르다\"고 선 그어","\"재미있는 변화\"라며 환영","\"밴 해야 할 수준\"이라고 지적","\"이미 알고 있던 셋업\"이라고 일축","\"국제 대회 판도를 바꿀 것\"이라고 예상","\"오래 가진 않을 것\"이라고 판단","\"코치진 싸움\"이라고 표현","\"신인에게 기회\"라고 평가","\"수치보다 체감이 크다\"고 언급"]]},
  FANS:{f:"{0} {1} {2}. {3}.",p:[
@@ -13029,17 +13041,13 @@ const NG_BANK={
  INTERVIEW:{f:"{p}({t}) {0}: \"{1} {2}\" {3}.",p:[
   ["경기 후 인터뷰","출국 전 인터뷰","팬미팅 질의응답","방송 인터뷰","공식 영상 인터뷰","라디오 출연","팟캐스트 출연","현지 매체 인터뷰"],
   ["솔직히","무엇보다","지금은","저희 팀은","개인적으로는","다음 경기에서는","요즘은","항상 그렇듯","오늘만큼은","이번 시즌엔","팬분들께 말씀드리면","감독님 말씀처럼","연습 때부터","처음엔 몰랐는데","제 목표는"],
-  ["{m} 생각밖에 없습니다.","팀원들을 믿습니다.","한 라운드씩 집중하겠습니다.","결과로 보여드리겠습니다.","부담보다 즐거움이 큽니다.","실수를 줄이는 게 먼저입니다.","상대보다 우리가 중요합니다.","{ag} 연습을 정말 많이 했어요.","아직 보여줄 게 많습니다.","잠을 좀 더 자야겠습니다.","라면은 끊었습니다.","콜이 정말 잘 맞았어요.","더 큰 무대에 가고 싶습니다.","작년보다 훨씬 단단해졌습니다.","오늘 경기는 잊겠습니다.","IGL 콜을 따라가면 됩니다.","팬들 함성이 다 들렸어요.","우승 말고는 생각 안 합니다.","몸 관리가 제일 중요해요.","데모를 백 번은 봤습니다."],
+  ["{m} 생각밖에 없습니다.","팀원들을 믿습니다.","한 라운드씩 집중하겠습니다.","결과로 보여드리겠습니다.","부담보다 즐거움이 큽니다.","실수를 줄이는 게 먼저입니다.","상대보다 우리가 중요합니다.","새 조합 연습을 정말 많이 했어요.","아직 보여줄 게 많습니다.","잠을 좀 더 자야겠습니다.","라면은 끊었습니다.","콜이 정말 잘 맞았어요.","더 큰 무대에 가고 싶습니다.","작년보다 훨씬 단단해졌습니다.","오늘 경기는 잊겠습니다.","IGL 콜을 따라가면 됩니다.","팬들 함성이 다 들렸어요.","우승 말고는 생각 안 합니다.","몸 관리가 제일 중요해요.","데모를 백 번은 봤습니다."],
   ["현장 기자들 웃음","팬들 감동","커뮤니티 명언 등극","해외 팬 번역 확산","팀 공식 계정 재공유","인터뷰 영상 조회수 급등","상대 팀 반응도 화제","굿즈 문구 후보로","해설진도 방송에서 언급","팬들 \"멋있다\"는 반응","짧지만 강렬했다는 평","분위기 반전 계기라는 해석"]]},
  LEAGUE:{f:"{0}, {1}. {2}, {3}.",p:[
   ["리그 사무국","Riot 이스포츠","중계진","심판진","리그 선수 협의회","대회 운영팀","방송 제작팀","구단 협의체","통계 파트너","리그 홍보팀"],
   ["테크니컬 퍼즈 규정 재정비 검토","중계 새 그래픽 공개","관중석 확장 발표","신규 관전 기능 시험","시즌 일정 일부 조정","선수 복지 프로그램 확대","신인 육성 지원금 발표","맵 풀 투표 결과 공개","올스타 이벤트 계획 발표","다국어 중계 확대","경기장 음향 개선","굿즈 공식 스토어 개편","팬 참여 예측 이벤트 시작","스폰서 추가 유치","경기 시간 조정 논의","도핑·부정행위 점검 강화","해설진 라인업 발표","시청자 기록 경신 발표","경기 데이터 공개 확대","원정 팬 교통 지원","장비 규정 업데이트","리플레이 시스템 개선","결승 장소 후보 공개","유소년 리그 신설 검토","선수 인터뷰 규정 완화"],
   ["최고 동시 시청자 {n}만 명","현장 반응은 대체로 긍정적","구단들 사이 의견 갈려","선수들은 환영","세부 내용은 다음 달 공개","시범 운영 후 정식 도입","팬 설문 결과 반영","예산은 비공개","해외 리그도 벤치마킹","첫 적용은 다음 대회부터","선수 의견을 대폭 수용","기술 테스트는 완료","팬들 \"진작 했어야\"","일부는 \"아직 부족\"","해설진도 기대감"],
   ["리그 성장세 반영","장기 계획의 일부","팬 경험 개선 목표","공정성 강화 차원","시청 경험 향상 기대","구단 수익 개선 기대","선수 보호가 우선","국제 경쟁력 강화 목적","관중 동원 확대 노림수","후속 발표도 예정","다른 지역도 검토 중","올해 안에 마무리 목표"]]},
- HL_D:{f:"{p}({t}), {m} {0}에서 {ag} 픽으로 {1}. {2} {3}.",p:[["피스톨 라운드","에코 라운드","매치 포인트","연장전","포스 바이 라운드","후반 첫 라운드","전반 마지막 라운드","보너스 라운드","풀바이 라운드","세트 포인트","타임아웃 직후 라운드","역전을 노린 라운드","13라운드","공격 첫 라운드","수비 마지막 라운드"],["1대4 클러치","에이스","선진입 더블킬","이동기 진입 3킬","오퍼레이터 원샷 2킬","칼 킬 마무리","연속 헤드샷 4킬","점프 피크 원탭","궁극기로 3킬","셰리프 원탭 3연속","더블 엔트리 2킬","백킬 3연속","공중에서 원탭 2킬","에코 라운드 권총 3킬","진입하자마자 2킬","스펙터 러시 3킬","팬텀 탭 4킬","재장전 없이 3킬","리스폰 직후 역습 2킬","사이트 혼자 열기"],["팀 진입 각을 혼자 열었고,","첫 교전을 이기며 흐름을 가져왔고,","상대 오퍼레이터를 먼저 잡았고,","이동기 쿨이 돌아오자마자 들어갔고,","플래시 없이도 각을 이겼고,","1대1 세 번을 연달아 이겼고,","상대 듀얼리스트와의 맞대결이었고,","체력 30으로 버텼고,","장비는 권총뿐이었고,","스모크 사이로 바로 뛰어들었고,","공중 각에서 정확히 맞췄고,","상대 셋업을 정면으로 뚫었고,"],["해설진 말을 잇지 못해","클립 조회수 {n}만 돌파","상대 팀도 박수","SNS 실시간 트렌드 1위","팬들 \"올해의 플레이\"","관중 기립","동료들 헤드셋 벗고 환호","감독도 벤치에서 주먹 불끈","커뮤니티 \"이게 되네\" 반응","하이라이트 자막 경쟁 시작","프로들도 공유","\"교과서에 실어야\"는 반응","스트리머 반응 영상 줄줄이","상대 코치 바로 타임아웃","공식 계정이 슬로모션 공개","해외 포럼까지 화제","라운드 MVP 확정","팀 분위기 급상승","리플레이만 세 번","분석가 \"포지션 이해도가 다르다\"","상대 팬도 인정","이 장면만 {n}만 회 재생","굿즈 문구 후보 등극","주간 하이라이트 1순위","코치진 \"연습한 그대로\""]]},
- HL_I:{f:"{p}({t}), {m} {0}에서 {ag} 픽으로 {1}. {2} {3}.",p:[["피스톨 라운드","에코 라운드","매치 포인트","연장전","포스 바이 라운드","후반 첫 라운드","전반 마지막 라운드","보너스 라운드","풀바이 라운드","세트 포인트","타임아웃 직후 라운드","역전을 노린 라운드","13라운드","공격 첫 라운드","수비 마지막 라운드"],["정찰로 3명 위치 노출","플래시 어시스트 3번","정찰 유틸 후 2킬","섬광 연계로 사이트 장악","리테이크 정보로 1대3 역전","정찰 스킬로 수비 무력화","궁극기로 전원 위치 공개","스턴 연계 더블킬","정보 플레이로 라운드 설계","플래시 직후 스스로 2킬","노출 후 클린 트레이드","수비 셋업 해체","궁극기 연계 4킬 어시스트","정찰 한 번에 로테이션 차단","후반 정보전 승리","리테이크 플래시 완벽 타이밍","잠복 적 노출로 팀 구출","다중 정찰로 공격 루트 확보","유틸 콤보로 3명 묶기","클러치 상황 정보 플레이"],["정찰 하나로 판을 읽었고,","팀원 진입 타이밍에 딱 맞췄고,","상대 잠복 위치를 정확히 짚었고,","유틸을 아낀 덕에 끝까지 버텼고,","콜과 유틸이 동시에 나왔고,","플래시 각도가 교과서였고,","상대 회전 동선을 끊었고,","정보 하나로 라운드를 뒤집었고,","팀 어시스트 기록을 새로 썼고,","궁극기 타이밍이 완벽했고,","정찰 직후 바로 사격까지 했고,","수비 셋업을 통째로 무너뜨렸고,"],["해설진 말을 잇지 못해","클립 조회수 {n}만 돌파","상대 팀도 박수","SNS 실시간 트렌드 1위","팬들 \"올해의 플레이\"","관중 기립","동료들 헤드셋 벗고 환호","감독도 벤치에서 주먹 불끈","커뮤니티 \"이게 되네\" 반응","하이라이트 자막 경쟁 시작","프로들도 공유","\"교과서에 실어야\"는 반응","스트리머 반응 영상 줄줄이","상대 코치 바로 타임아웃","공식 계정이 슬로모션 공개","해외 포럼까지 화제","라운드 MVP 확정","팀 분위기 급상승","리플레이만 세 번","분석가 \"포지션 이해도가 다르다\"","상대 팬도 인정","이 장면만 {n}만 회 재생","굿즈 문구 후보 등극","주간 하이라이트 1순위","코치진 \"연습한 그대로\""]]},
- HL_C:{f:"{p}({t}), {m} {0}에서 {ag} 픽으로 {1}. {2} {3}.",p:[["피스톨 라운드","에코 라운드","매치 포인트","연장전","포스 바이 라운드","후반 첫 라운드","전반 마지막 라운드","보너스 라운드","풀바이 라운드","세트 포인트","타임아웃 직후 라운드","역전을 노린 라운드","13라운드","공격 첫 라운드","수비 마지막 라운드"],["원웨이 연막으로 사이트 장악","궁극기 연막으로 리테이크 성공","포스트 플랜트 유틸 2킬","시야 차단으로 진입 각 완성","연막 타이밍으로 로테이션 봉쇄","궁극기로 맵 절반 장악","유틸로 해체 저지 2번","연막 속 1대2 클러치","스모크 재배치로 반전","후반 연막 운영으로 라운드 설계","궁극기 컷으로 상대 분리","라인 연막으로 사이드 차단","해체 막는 유틸 마무리","연막 한 개로 상대 3명 묶기","스모크 경제 운영 완벽","IGL 콜과 연막 동시 완성","적 진입 직전 연막 캔슬","궁극기 이용 침투 2킬","스모크 낀 백사이트 홀드","공격 템포 연막 설계"],["연막 타이밍이 0.5초도 어긋나지 않았고,","상대 시야를 끝까지 막았고,","팀 진입 각을 정확히 열어 줬고,","유틸 한 방으로 해체를 막았고,","상대 로테이션을 통째로 끊었고,","연막 개수 관리가 완벽했고,","IGL 콜과 함께 판을 짰고,","궁극기를 아끼다 결정적일 때 썼고,","스모크 뒤에서 침착하게 버텼고,","맵 절반을 혼자 운영했고,","상대 오퍼 각을 지웠고,","포스트 플랜트를 끝까지 지켰고,"],["해설진 말을 잇지 못해","클립 조회수 {n}만 돌파","상대 팀도 박수","SNS 실시간 트렌드 1위","팬들 \"올해의 플레이\"","관중 기립","동료들 헤드셋 벗고 환호","감독도 벤치에서 주먹 불끈","커뮤니티 \"이게 되네\" 반응","하이라이트 자막 경쟁 시작","프로들도 공유","\"교과서에 실어야\"는 반응","스트리머 반응 영상 줄줄이","상대 코치 바로 타임아웃","공식 계정이 슬로모션 공개","해외 포럼까지 화제","라운드 MVP 확정","팀 분위기 급상승","리플레이만 세 번","분석가 \"포지션 이해도가 다르다\"","상대 팬도 인정","이 장면만 {n}만 회 재생","굿즈 문구 후보 등극","주간 하이라이트 1순위","코치진 \"연습한 그대로\""]]},
- HL_S:{f:"{p}({t}), {m} {0}에서 {ag} 픽으로 {1}. {2} {3}.",p:[["피스톨 라운드","에코 라운드","매치 포인트","연장전","포스 바이 라운드","후반 첫 라운드","전반 마지막 라운드","보너스 라운드","풀바이 라운드","세트 포인트","타임아웃 직후 라운드","역전을 노린 라운드","13라운드","공격 첫 라운드","수비 마지막 라운드"],["트랩으로 플랭크 2명 차단","사이트 홀드 1대3","셋업으로 진입 3명 저지","백사이트 장기 홀드","장치 정보로 로테이션 성공","궁극기로 사이트 봉쇄","트랩 연계 2킬","혼자 남은 사이트 지키기","오퍼레이터 원샷 홀드","해체 저지 마무리","정보 장치로 루트 차단","리테이크 앵커 클러치","셋업 하나로 라운드 승리","스파이크 근처 함정 2킬","측면 차단 후 역습","정찰 장치로 잠복 적 노출","장치 설치로 진입 지연","유틸 연계 클러치","궁극기 리테이크 3킬","궁극기 홀드로 시간 끌기"],["셋업 위치를 매 라운드 바꿨고,","혼자 사이트를 지켰고,","플랭크 루트를 완벽히 막았고,","상대 진입을 10초 넘게 늦췄고,","장치 하나 없이도 버텼고,","트랩이 정확히 발동했고,","로테이션 시간을 벌어 줬고,","상대 IGL 의도를 읽었고,","앵커 역할을 끝까지 해냈고,","사이트 내 각을 하나도 안 내줬고,","정보 장치로 판을 읽었고,","수비 마지막 라운드를 책임졌고,"],["해설진 말을 잇지 못해","클립 조회수 {n}만 돌파","상대 팀도 박수","SNS 실시간 트렌드 1위","팬들 \"올해의 플레이\"","관중 기립","동료들 헤드셋 벗고 환호","감독도 벤치에서 주먹 불끈","커뮤니티 \"이게 되네\" 반응","하이라이트 자막 경쟁 시작","프로들도 공유","\"교과서에 실어야\"는 반응","스트리머 반응 영상 줄줄이","상대 코치 바로 타임아웃","공식 계정이 슬로모션 공개","해외 포럼까지 화제","라운드 MVP 확정","팀 분위기 급상승","리플레이만 세 번","분석가 \"포지션 이해도가 다르다\"","상대 팬도 인정","이 장면만 {n}만 회 재생","굿즈 문구 후보 등극","주간 하이라이트 1순위","코치진 \"연습한 그대로\""]]},
  ROOKIE:{f:"{0} 무명 신예 {g}({nat}), {1}. {2}, {3}.",p:[
   ["랭크 리더보드에서","오픈 대회에서","대학 리그에서","아마추어 컵에서","지역 예선에서","스트리머 대회에서","커뮤니티 토너먼트에서","온라인 스크림에서","트라이아웃에서","데스매치 서버에서"],
   ["프로들을 연파","상위 0.1% 진입","대회 MVP 수상","한 경기 40킬 기록","무패로 우승","헤드샷 비율 40% 기록","클러치 성공률 화제","IGL 능력으로 주목","에이스 3번 기록","최연소 우승","스카우터 리스트에 등장","영상 한 편으로 화제","프로팀 스크림 초청","해외 팀 테스트 제안","재능 평가 최상위"],
@@ -13057,10 +13065,18 @@ function ngMake(c,i,v){ const parts=ngFrame(c,i); let s=NG_BANK[c].f.replace(/\{
   s=s.replace(/\{(\w+)\}/g,(_,k)=>v[k]!=null?v[k]:""); return s.replace(/\s+/g," ").trim(); }
 /* one day = one set of indices; slot j lets a category appear twice in a day without sharing a frame */
 function ngDay(){ return (G&&typeof absNow==="function")?absNow():0; }
-function ngRoleBank(p){ const r=p&&p.role; return r==="duelist"?"HL_D":r==="initiator"?"HL_I":r==="controller"?"HL_C":r==="sentinel"?"HL_S":["HL_D","HL_I","HL_C","HL_S"][hash((p&&p.id||"")+ngDay())%4]; }
-function ngRoleAgent(p,bank){ const role={HL_D:"duelist",HL_I:"initiator",HL_C:"controller",HL_S:"sentinel"}[bank]; const own=(p&&p.topag||[]).map(n=>DB.agents.find(a=>a[0]===n)).filter(a=>a&&a[2]===role);
-  const pool=own.length?own:DB.agents.filter(a=>a[2]===role); return pool.length?agNm(pool[hash((p&&p.id||"")+"ag"+ngDay())%pool.length]):""; }
-function ngItem(c,slot,v){ if(c==="HIGHLIGHT"&&v.pl){ const bk=ngRoleBank(v.pl); v.ag=ngRoleAgent(v.pl,bk)||v.ag; return ["HIGHLIGHT",ngMake(bk,ngDay()*2+slot,v)]; } return [c==="FANS"?"FANS":c==="INTERVIEW"?"COMMUNITY":c,ngMake(c,ngDay()*2+slot,v)]; }
+/* season memory: every phrase in a bank is used once before any repeats (shuffled deck per part),
+   and a full sentence frame never comes back in the same season */
+function ngSea(){ const yr=G&&G.sea?G.sea.yr:0; if(!G.ngS||G.ngS.yr!==yr) G.ngS={yr,deck:{},used:{},day:-1,memo:{}}; const S=G.ngS, d=ngDay(); if(S.day!==d){ S.day=d; S.memo={}; } return S; }
+function ngDraw(S,c,k,L){ const key=c+k; let dk=S.deck[key]; if(!dk||!dk.a.length){ const n=(dk?dk.n:0)+1, r=newsRng(c+"|"+k+"|"+S.yr+"|"+n), a=[...Array(L).keys()];
+    for(let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } dk=S.deck[key]={a,n}; } return dk.a.pop(); }
+function ngPickIdx(c,slot){ const S=ngSea(), mk=c+"|"+slot; if(S.memo[mk]) return S.memo[mk]; const B=NG_BANK[c]; let idx=null;
+  for(let t=0;t<12;t++){ idx=B.p.map((arr,k)=>ngDraw(S,c,k,arr.length)); const fk=c+":"+idx.join("."); if(!S.used[fk]){ S.used[fk]=1; break; } }
+  S.memo[mk]=idx; return idx; }
+function ngItem(c,slot,v){ const bank=NG_BANK[c]?c:"HIGHLIGHT"; let out;
+  try{ const idx=ngPickIdx(bank,slot), parts=NG_BANK[bank].p.map((arr,k)=>arr[idx[k]]); out=NG_BANK[bank].f.replace(/\{(\d)\}/g,(_,d)=>parts[+d]).replace(/\{(\w+)\}/g,(_,k)=>v[k]!=null?v[k]:"").replace(/\s+/g," ").trim(); }
+  catch(e){ out=ngMake(bank,ngDay()*2+slot,v); }
+  return [c==="FANS"?"FANS":c==="INTERVIEW"?"COMMUNITY":c,out]; }
 
 function newsItems(){
   const R=newsRng(`${G.week}|${G.day}|${G.matchNo}|${(G.tx||[]).length}`);
@@ -14970,7 +14986,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.52 · 12/03 00:58";
+const APP_VER="VCT MANAGE v1.53 · 12/03 01:13";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
