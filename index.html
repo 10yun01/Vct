@@ -6556,11 +6556,11 @@ function attrV2(p){ if(!p||!p.A||p.A.fight!=null) return false; const A=p.A, n=k
   let h=0; for(const c of String(p.id||p.name||"")) h=(h*31+c.charCodeAt(0))|0; h=Math.abs(h)%9-4;
   let iq=Math.round(mean5+roleAdj+((A.exp!=null?+A.exp:50)-60)*0.12+ast+h);
   if(["Boaster","johnqt","valyn","stax","Munchkin","Saadhak","kiNgg","Mazino","Ethan","FNS","Boostio","Laz","Redgar","Zest"].includes(p.name)) iq=Math.max(iq+18,70);
-  p.A={fight:Math.max(5,Math.min(99,fight)),util:n("util"),stab:n("cons"),iq:Math.max(12,Math.min(95,iq)),exp:A.exp!=null?+A.exp:30};
+  p.A={fight:Math.max(5,Math.min(99,fight)),util:n("util"),stab:n("cons"),iq:Math.max(12,Math.min(95,iq))};
   return true; }
-function attrV2Dev(d){ if(!d||!d.A) return; const A=d.A; if(A.aim==null&&A.fire==null&&A.entry==null&&A.cons==null) return;
+function attrV2Dev(d){ if(!d||!d.A) return; const A=d.A; if(A.aim==null&&A.fire==null&&A.entry==null&&A.cons==null){ delete A.exp; return; }
   const out={}, f=Math.round(0.42*(A.aim||0)+0.33*(A.fire||0)+0.25*(A.entry||0))+(A.fight||0), sb=(A.cons||0)+(A.stab||0);
-  if(f) out.fight=f; if(A.util) out.util=A.util; if(sb) out.stab=sb; if(A.iq) out.iq=A.iq; if(A.exp) out.exp=A.exp; d.A=out; }
+  if(f) out.fight=f; if(A.util) out.util=A.util; if(sb) out.stab=sb; if(A.iq) out.iq=A.iq; d.A=out; }
 (function(){ try{ const ps=Object.values(DB.players); ps.forEach(attrV2);
   const byTeam={}; ps.forEach(p=>{ if(!p.A||p.status==="RET") return; const t=p.tkey||(p.status!=="FA"&&p.team&&p.team!=="-"?p.team:null); if(t) (byTeam[t]=byTeam[t]||[]).push(p); });
   Object.values(byTeam).forEach(a=>{ if(a.length<3) return; a.sort((x,y)=>y.A.iq-x.A.iq); a[0].A.iq=Math.min(96,a[0].A.iq+9); });
@@ -6796,7 +6796,7 @@ DB.teams.forEach(t=>{ const tr=TINTRO[t.key]; if(!tr) return; const ki=t.intro, 
   Object.defineProperty(t,"sintro",{get:()=>LANG==="ko"?ks:tr.s[LI[LANG]],set:v=>{},enumerable:true,configurable:true}); });
 const CHAMPS = ["100t","loud","nrg","g2","tyl","jdg","edg","xlg","kc","tl","fut","vit","ge","ns","prx","t1"];
 const ROLE = {duelist:{k:"타격대",c:"#FF4655"},initiator:{k:"척후대",c:"#f5c542"},controller:{k:"전략가",c:"#a9b4ff"},sentinel:{k:"감시자",c:"#00F5D4"},flex:{k:"FLEX",c:"#ECE8E1"}};
-const ATTR = {fight:"교전력",util:"유틸리티",stab:"안정력",iq:"판단력",exp:"경험"};
+const ATTR = {fight:"교전력",util:"유틸리티",stab:"안정력",iq:"판단력"};
 const $ = s => document.querySelector(s);
 const T = k => DB.teams.find(t=>t.key===k)||(typeof T2X!=="undefined"?T2X[k]:undefined);
 /* ================= VCT CHALLENGERS (tier-2) CLUBS: playable ================= */
@@ -7622,7 +7622,9 @@ img.lgdk{filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 0 4px r
 `; document.head.appendChild(st); })();
 
 /* ================= IGL (in-game leader) ================= */
-function iglVal(p){ const A=p.A||{}; return (A.iq||40)*0.75+(A.exp||40)*0.25; }
+function iglVal(p){ const A=p.A||{}; return A.iq||40; }
+/* experience: no longer a stat; derived from years as a pro and maps played (used for veteran checks, incident risk, coach ratings) */
+function expOf(p){ if(!p) return 40; let y=0; try{ y=proYears(p.id); }catch(e){} return Math.max(5,Math.min(99,Math.round(22+y*9+Math.min(30,(p.maps||0)/6)))); }
 function iglFitLabel(v){ return v>=75?L("매우 적합","Excellent","最適","非常适合"):v>=66?L("적합","Good","適任","适合"):v>=56?L("보통","Okay","普通","一般"):L("부적합","Poor","不向き","不适合"); }
 function iglOf(ids,teamKey){ ids=ids.slice(0,5); if(teamKey===G.team && G.iglId && ids.includes(G.iglId)) return G.iglId; return ids.slice().sort((a,b)=>iglVal(P(b))-iglVal(P(a)))[0]; }
 function iglBonus(ids,teamKey){ const id=iglOf(ids,teamKey); if(!id) return -1; return Math.max(-2.5,Math.min(2.5,(iglVal(P(id))-62)/10)); }
@@ -7701,8 +7703,8 @@ function gainXP(id, xp, focus){
     const pool=ROLE_ATTR[p.role].concat(Object.keys(ATTR));
     const k=focus&&focus.length&&Math.random()<0.75?focus[Math.floor(Math.random()*focus.length)]:pool[Math.floor(Math.random()*pool.length)];
     const add=1+(Math.random()<0.25?1:0);
-    p.A[k]=Math.min(99,(p.A[k]||0)+add); p.A.exp=Math.min(99,(p.A.exp||0)+1);
-    if(!p.gen){ d.A[k]=(d.A[k]||0)+add; d.A.exp=(d.A.exp||0)+1; }
+    p.A[k]=Math.min(99,(p.A[k]||0)+add);
+    if(!p.gen){ d.A[k]=(d.A[k]||0)+add; }
     d.pts+=add+1;
     while(d.pts>=3 && p.ovr<Math.min(99,potOf(id))){ d.pts-=3; p.ovr++; if(!p.gen) d.ovr++; ups.push(`${p.name} OVR ${p.ovr}`); }
   }
@@ -7710,7 +7712,7 @@ function gainXP(id, xp, focus){
 }
 
 /* ================= AGE / MILITARY / ROOKIES / PLAYER-COACH ================= */
-function retireId(id,why){ try{ if(G&&G.team){ const mine=G.roster.some(r=>r.id===id)||why==="injury"; if(mine) acOfferAdd(id,why==="injury"?"inj":why); else { const p=P(id); if(p&&p.name&&!p.gen&&((p.ovr||0)>=74||((p.A&&p.A.exp)||0)>=75)) acToFA(id); } } }catch(e){ console.error(e); }
+function retireId(id,why){ try{ if(G&&G.team){ const mine=G.roster.some(r=>r.id===id)||why==="injury"; if(mine) acOfferAdd(id,why==="injury"?"inj":why); else { const p=P(id); if(p&&p.name&&!p.gen&&((p.ovr||0)>=74||expOf(p)>=75)) acToFA(id); } } }catch(e){ console.error(e); }
   try{ retNumCheck(id); }catch(e){ console.error(e); } G.retYr=G.retYr||{}; G.retYr[id]=G.sea?G.sea.yr:2027; G.retired=(G.retired||[]).concat([id]); G.signedElsewhere=(G.signedElsewhere||[]).concat([id]); G.retWhy=G.retWhy||{}; G.retWhy[id]=why; }
 /* ================= AGE / MILITARY / RETIREMENT / PLAYER-COACH ================= */
 /* base ages are estimates (hash based, no birth data in the DB): 2027 season start */
@@ -7900,14 +7902,14 @@ function echoClass(taken){ const yr=G.sea?G.sea.yr:2027; G.retYr=G.retYr||{}; G.
 function pcOffer(id,why){ try{ acOfferAdd(id,why==="mor"?"age":why); }catch(e){ console.error(e); } }
 function pcSal(id){ return Math.round((60000+P(id).ovr*900)/1000)*1000; }
 function pcAccept(id){ const p=P(id), s=pcSal(id);
-  const ok=Math.random()<(G.roster.length?0.8:0.6)+(p.A.exp||50)/500;
+  const ok=Math.random()<(G.roster.length?0.8:0.6)+expOf(p)/500;
   G.pcOff=(G.pcOff||[]).filter(x=>x!==id);
   if(!ok){ toast(`${p.name}: "당분간은 쉬고 싶습니다." 코치 제의를 거절했습니다.`); G.log.push(`${p.name} 코치 제의 거절`); save(); return openSheet("squad",true); }
   G.pcs=(G.pcs||[]).concat([{id,salary:s,y:0}]); G.log.push(`${p.name} 플레잉 불가 코치로 합류`); txNews(`${p.name}, 은퇴 후 ${T(G.team).name} 코치로 새 출발`);
   save(); toast(`${p.name}이 코치로 합류했습니다. 연봉 ${short(s)}.`); renderAll(); openSheet("squad",true); }
 function pcDecline(id){ G.pcOff=(G.pcOff||[]).filter(x=>x!==id); save(); openSheet("squad",true); }
 function pcFire(id){ G.pcs=(G.pcs||[]).filter(x=>x.id!==id); save(); openSheet("squad",true); }
-function pcVal(){ return (G.pcs||[]).reduce((s,c)=>{ const p=P(c.id); return s+0.25+Math.max(0,(p.A.exp||50)-60)/200+Math.min(3,c.y)*0.05; },0); }
+function pcVal(){ return (G.pcs||[]).reduce((s,c)=>{ const p=P(c.id); return s+0.25+Math.max(0,expOf(p)-60)/200+Math.min(3,c.y)*0.05; },0); }
 function pcPow(){ return Math.min(1.2,pcVal()); }                 // match power: small
 function pcXPMul(){ return 1+Math.min(0.12,pcVal()*0.05); }       // training xp: small
 function pcWeekCost(){ return (G.pcs||[]).reduce((s,c)=>s+c.salary,0)/52; }
@@ -7915,7 +7917,7 @@ function pcHTML(){
   const off=(G.pcOff||[]), cs=(G.pcs||[]);
   if(!off.length&&!cs.length) return "";
   return `<div class="diffbox" style="margin-bottom:14px;line-height:1.7"><b>선수 출신 코치</b> <span class="mute" style="font-size:12px">경기에는 나서지 않는 서브 인원입니다. 경험을 나눠 팀 경기력과 훈련 효율을 조금씩 올립니다.</span>
-    ${off.map(id=>{ const p=P(id); return `<div class="trp" style="cursor:default">${avatar(avKey(p),regColor(p),p.nat)}<div style="flex:1;font-size:12px"><b>${esc(p.name)}</b> 은퇴 | 경험 ${p.A.exp||0} | 코치 연봉 ${short(pcSal(id))}/년</div><button class="sbtn" onclick="pcAccept('${esc(id)}')">코치 제의</button><button class="sbtn red" onclick="pcDecline('${esc(id)}')">보내기</button></div>`; }).join("")}
+    ${off.map(id=>{ const p=P(id); return `<div class="trp" style="cursor:default">${avatar(avKey(p),regColor(p),p.nat)}<div style="flex:1;font-size:12px"><b>${esc(p.name)}</b> 은퇴 | 경험 ${expOf(p)} | 코치 연봉 ${short(pcSal(id))}/년</div><button class="sbtn" onclick="pcAccept('${esc(id)}')">코치 제의</button><button class="sbtn red" onclick="pcDecline('${esc(id)}')">보내기</button></div>`; }).join("")}
     ${cs.map(c=>{ const p=P(c.id); return `<div class="trp" style="cursor:default">${avatar(avKey(p),regColor(p),p.nat)}<div style="flex:1;font-size:12px"><b>${esc(p.name)}</b> <span class="tbadge">코치 (출전 불가)</span> ${c.y}년차 | 연봉 ${short(c.salary)}</div><button class="sbtn red" onclick="pcFire('${esc(c.id)}')">계약 해지</button></div>`; }).join("")}
     ${cs.length?`<div class="mute" style="font-size:12px;margin-top:4px">현재 효과: 경기력 +${pcPow().toFixed(2)}, 훈련 경험치 x${pcXPMul().toFixed(2)}</div>`:""}</div>`;
 }
@@ -8042,7 +8044,6 @@ function makeGen(name, nat){
   const b = ovr-27;
   const bias = {duelist:{fight:8,util:-10,iq:-6},initiator:{fight:1,util:8,iq:3},controller:{util:10,stab:4,iq:6,fight:-6},sentinel:{stab:8,util:4,iq:3,fight:-4},flex:{}}[role];
   const A={}; Object.keys(ATTR).forEach(k=>{ A[k]=clamp(Math.round(b+(bias[k]||0)+rint(-12,12)),8,95); });
-  A.exp=clamp(rint(5,35)+Math.max(0,ovr-64),5,60);
   const roleAg = DB.agents.map((a,i)=>i).filter(i=>role==="flex"||DB.agents[i][2]===role);
   const mains = roleAg.sort(()=>Math.random()-0.5).slice(0,rint(2,3));
   const prof = DB.agents.map((a,i)=>{
@@ -8285,6 +8286,7 @@ function sortRoster(k){
   const st=G.rosters[k].slice(0,5).sort((a,b)=>P(b).ovr-P(a).ovr); G.rosters[k]=st.concat(G.rosters[k].slice(5));
 }
 function initWorld(){ if(G&&G.attrV!==2){ try{ Object.values(G.dev||{}).forEach(attrV2Dev); Object.values(G.gen||{}).forEach(attrV2); }catch(e){ console.error(e); } G.attrV=2; }
+  if(G&&G.attrV<3){ try{ Object.values(G.dev||{}).forEach(d=>{ if(d&&d.A) delete d.A.exp; }); Object.values(G.gen||{}).forEach(p=>{ if(p&&p.A) delete p.A.exp; }); }catch(e){} G.attrV=3; }
   try{ t2Apply(); }catch(e){ console.error(e); }
   migrateGen();
   try{ scaleMigrate(); }catch(e){ console.error(e); }
@@ -8591,16 +8593,16 @@ $("#ov").addEventListener("click",e=>{ if(e.target.id!=="ov") return; if(Date.no
 
 /* ================= PLAYER DETAIL ================= */
 /* ===== hexagon radar + player comparison ===== */
-const HEX_K=["fight","util","stab","iq","exp"];
+const HEX_K=["fight","util","stab","iq"];
 const ATTR_T={fight:["Combat","交戦力","对枪"],util:["Utility","ユーティリティ","道具"],stab:["Stability","安定力","稳定性"],iq:["Game sense","判断力","判断力"],exp:["Experience","経験","经验"]};
 function attrName(k){ return LANG==="ko"?ATTR[k]:ATTR_T[k][LI[LANG]]; }
-const ROLE_W={duelist:{fight:1.5,util:.5,stab:.8,iq:.6,exp:.9},initiator:{fight:.9,util:1.4,stab:1,iq:1,exp:.9},controller:{fight:.6,util:1.4,stab:1.2,iq:1.3,exp:1.1},sentinel:{fight:.8,util:1.2,stab:1.4,iq:1,exp:1},flex:{fight:1,util:1,stab:1,iq:1,exp:1}};
+const ROLE_W={duelist:{fight:1.5,util:.5,stab:.8,iq:.6},initiator:{fight:.9,util:1.4,stab:1,iq:1},controller:{fight:.6,util:1.4,stab:1.2,iq:1.3},sentinel:{fight:.8,util:1.2,stab:1.4,iq:1},flex:{fight:1,util:1,stab:1,iq:1}};
 /* potential estimate is only known through scouting */
 function potKnown(id){ const s=scoutInfo(id); if(!s) return null; return {lo:s.lo,hi:s.hi,mid:Math.round((s.lo+s.hi)/2)}; }
 function potAttrs(p,pv){ const A=p.A||{}, gap=Math.max(0,pv-p.ovr), w=ROLE_W[p.role]||ROLE_W.flex, out={};
   if(!gap){ HEX_K.forEach(k=>out[k]=A[k]??0); return out; }
   const sc={}; let tot=0; HEX_K.forEach(k=>{ const head=Math.max(0.05,(100-(A[k]??50))/100), jit=0.85+(hash(p.id+"pa"+k)%31)/100; sc[k]=w[k]*head*jit; tot+=sc[k]; });
-  HEX_K.forEach(k=>{ out[k]=Math.min(99,Math.round((A[k]??0)+gap*1.15*6*sc[k]/tot)); }); return out; }
+  HEX_K.forEach(k=>{ out[k]=Math.min(99,Math.round((A[k]??0)+gap*1.15*HEX_K.length*sc[k]/tot)); }); return out; }
 function hexSVG(sets,size,labels){ size=size||220; const c=size/2, R=size*0.33, ang=i=>-Math.PI/2+i*Math.PI/3;
   const pt=(i,v)=>[c+Math.cos(ang(i))*R*v/100, c+Math.sin(ang(i))*R*v/100];
   let g=""; [20,40,60,80,100].forEach(v=>{ g+=`<polygon points="${HEX_K.map((k,i)=>pt(i,v).join(",")).join(" ")}" fill="${v===100?"rgba(255,255,255,.03)":"none"}" stroke="rgba(255,255,255,${v===100?.28:.1})" stroke-width="1"/>`; });
@@ -9039,9 +9041,9 @@ function phBase(k){ const want=PH_TEAM[k]||["win","vetcore","vet","pot","fran","
 function phOf(k){ if(G&&k===G.team&&G.myPh) return G.myPh; return (G&&G.phT&&G.phT[k])||phBase(k); }
 function coPh(c){ if(!c) return null; if(c.ph) return c.ph; const m={set:["fran","win"],loose:["star","win"],anti:["scout","win"],dev:["pot","vetcore"]}[c.st]||["scout"]; return m[hash(c.id+"ph")%m.length]; }
 function phTag(k,small){ const ph=PH[phOf(k)]; return `<span class="phtag" style="--pc:${ph.c}" data-tip="<h6>${L("영입 기조","Recruitment","獲得方針","引援方针")}: ${ph.n}</h6>${ph.d}">${small?ph.s:ph.n}</span>`; }
-function isVet(p){ return ((p.A&&p.A.exp)||0)>=72||(typeof ageOf==="function"&&ageOf(p.id)>=27); }
+function isVet(p){ return expOf(p)>=72||(typeof ageOf==="function"&&ageOf(p.id)>=27); }
 /* bonus a club gives a candidate under one philosophy */
-function phScore(ph,p,k,ask,cap){ const t1=!p.gen&&p.status!=="T2", gap=Math.max(0,potOf(p.id)-p.ovr), exp=(p.A&&p.A.exp)||40, age=typeof ageOf==="function"?ageOf(p.id):23;
+function phScore(ph,p,k,ask,cap){ const t1=!p.gen&&p.status!=="T2", gap=Math.max(0,potOf(p.id)-p.ovr), exp=expOf(p), age=typeof ageOf==="function"?ageOf(p.id):23;
   const ros=G.rosters[k]||[]; const hasVet=ros.slice(0,5).some(id=>isVet(P(id)));
   switch(ph){
    case "win": return (t1?7:-8)+(p.ovr-68)*0.35;
@@ -9099,7 +9101,7 @@ function scoutReport(id,lvl){ lvl=lvl===true?3:lvl===false?1:(lvl||1); const ful
     if(lvl<3){ return P_.map(x=>`<p style="margin:5px 0">${x}</p>`).join(""); }
     P_.push(`<b>성장 전망</b> ${potComment(id)} ${p.s&&p.s.r>=1.05&&!p.gen?"실전 기록이 좋아 출전 시간을 주면 빠르게 클 수 있습니다.":""} ${age!=null?(age<=21?"어린 나이라 성장 곡선이 가파를 수 있습니다.":age>=28?"나이상 능력치 하락이 시작될 시기라 계약 기간을 짧게 가져가는 편이 안전합니다.":"전성기 구간에 있습니다."):""}`);
     P_.push(`<b>팀 적합도</b> ${need?`우리 주전에 비어 있는 ${ROLE[p.role].k} 자리를 바로 채울 수 있습니다.`:`이미 같은 포지션 주전이 있어 경쟁 또는 로테이션 자원입니다.`} 팀 공용어 ${L} 기준 소통은 ${lv>=4?"원어민 수준":lv>=3?"원활":lv>=2?"보통":"어려움"}${cf!=null?`, 감독과의 소통 ${Math.round(cf*100)}%`:""}. 구단 기조 '${PH[ph].s}'와는 ${fit>=8?"아주 잘 맞습니다":fit>=2?"무난하게 맞습니다":"방향이 다릅니다. 영입하면 기조가 바뀔 수 있습니다"}.`);
-    const risk=[]; if(p.gen&&((A.exp||40)<35)) risk.push("경험이 적어 사기 저하 때 돌발 행동 위험"); if(p.nat==="한국"&&typeof milExempt==="function"&&!milExempt(id)) risk.push(`병역 미필 (프로 ${proYears(id)}년차, 7~8년차 입대 가능성)`); if(age>=29) risk.push("노화로 인한 능력치 하락");
+    const risk=[]; if(p.gen&&(expOf(p)<35)) risk.push("경험이 적어 사기 저하 때 돌발 행동 위험"); if(p.nat==="한국"&&typeof milExempt==="function"&&!milExempt(id)) risk.push(`병역 미필 (프로 ${proYears(id)}년차, 7~8년차 입대 가능성)`); if(age>=29) risk.push("노화로 인한 능력치 하락");
     P_.push(`<b>리스크</b> ${risk.length?risk.join(", "):"특별한 위험 요소는 보이지 않습니다"}.`);
     const rec=(est||p.ovr)>=86?"즉시 영입 추천":(est||p.ovr)>=80?(need?"영입 추천":"조건부 추천"):gap>=8?"육성 목적 영입 고려":"보류";
     P_.push(`<b>결론</b> ${rec}. 시장 평가액 ${short(marketAsk(p))} 기준, ${rec.startsWith("즉시")||rec==="영입 추천"?"면담에서 역할과 비전을 분명히 제시하면 몸값을 낮출 여지가 있습니다.":"연봉을 무리하게 올리기보다 짧은 계약으로 검증하는 편을 권합니다."}`);
@@ -9604,9 +9606,9 @@ function collapseHints(root){ root.querySelectorAll("p.mute, div.mute, small.mut
 (function(){ const st=document.createElement("style"); st.textContent=`details.hint{margin:2px 0 6px}details.hint>summary{display:inline-block;cursor:pointer;font-size:11px;color:#777;border:1px solid #333;border-radius:10px;padding:0 8px;line-height:18px;list-style:none}details.hint>summary::-webkit-details-marker{display:none}details.hint>summary::before{content:"+ "}details.hint[open]>summary::before{content:"- "}details.hint[open]>summary{margin-bottom:4px}`; document.head.appendChild(st); })();
 /* ================= COACH GUIDE (weakness report + recommendations) ================= */
 const GD_ROLEKEY={duelist:["fight","stab"],initiator:["util","fight"],controller:["util","iq"],sentinel:["stab","util"],flex:["fight","util"]};
-const GD_TRAIN={fight:"aim",util:"util",stab:"clutch",iq:"igl",exp:"vod"};
+const GD_TRAIN={fight:"aim",util:"util",stab:"clutch",iq:"igl"};
 let GD_AVG=null, GD_AT=-1;
-function gdLeagueAvg(){ if(GD_AVG&&GD_AT===absNow()) return GD_AVG; GD_AT=absNow(); const keys=["fight","util","stab","iq","exp"], sum={}, n={}, role={};
+function gdLeagueAvg(){ if(GD_AVG&&GD_AT===absNow()) return GD_AVG; GD_AT=absNow(); const keys=["fight","util","stab","iq"], sum={}, n={}, role={};
   DB.teams.forEach(t=>{ (rosterOf(t.key)||[]).slice(0,5).forEach(id=>{ const p=P(id); if(!p||!p.A) return;
     keys.forEach(k=>{ sum[k]=(sum[k]||0)+(p.A[k]||40); n[k]=(n[k]||0)+1; });
     const r=role[p.role]=role[p.role]||{c:0}; r.c++; keys.forEach(k=>r[k]=(r[k]||0)+(p.A[k]||40)); }); });
@@ -9647,7 +9649,7 @@ function coachGuide(){
   if(miss.length){ const bench=G.roster.slice(5).filter(r=>!isOut(r)&&miss.includes(P(r.id).role));
     add(2,"포지션",`${miss.map(r=>ROLE[r].k).join(", ")} 없음`,`주전 포지션: ${st.map(r=>ROLE[P(r.id).role].k).join(", ")}.`,"포지션이 고르게 갖춰질수록 팀 전력 보너스가 붙습니다(포지션 1종당 +0.8, 최대 4종).",bench.length?[[`${P(bench[0].id).name} 주전으로`,`swapStarter(${G.roster.indexOf(bench[0])})`]]:[["이적시장 열기","openSheet('market')"]]); }
   /* 6. attributes vs league */
-  const LA=gdLeagueAvg(), keys=["fight","util","stab","iq","exp"], my={};
+  const LA=gdLeagueAvg(), keys=["fight","util","stab","iq"], my={};
   keys.forEach(k=>my[k]=st.reduce((s,r)=>s+(P(r.id).A[k]||40),0)/st.length);
   const gap=keys.map(k=>[k,my[k]-LA.avg[k]]).sort((a,b)=>a[1]-b[1]);
   const weak=gap.filter(x=>x[1]<-1.5).slice(0,2);
@@ -9778,7 +9780,7 @@ function stoveWatch(id,ev){ if(ev) ev.stopPropagation(); const c=stoveCfg(), i=c
   save(); document.querySelectorAll(`[data-w="${CSS.escape(id)}"]`).forEach(b=>{ const on=c.watch.includes(id); b.classList.toggle("on",on); b.textContent=on?"찜 해제":"찜"; }); }
 function wBtn(id){ const on=isWatched(id); return `<button class="sbtn wbtn ${on?"on":""}" data-w="${esc(id)}" onclick="stoveWatch('${esc(id)}',event)">${on?"찜 해제":"찜"}</button>`; }
 /* AI release candidate: same rule aiRelease uses (weakest starter by ovr + exp/20) */
-function relCandidate(k){ const ros=(G.rosters[k]||[]); if(ros.length<5) return null; return ros.slice(0,5).slice().sort((a,b)=>(P(a).ovr+(P(a).A.exp||50)/20)-(P(b).ovr+(P(b).A.exp||50)/20))[0]; }
+function relCandidate(k){ const ros=(G.rosters[k]||[]); if(ros.length<5) return null; return ros.slice(0,5).slice().sort((a,b)=>(P(a).ovr+expOf(P(a))/20)-(P(b).ovr+expOf(P(b))/20))[0]; }
 function stoveStatus(id){ const p=P(id), tk=teamOf(id);
   if(tk===G.team) return ["내 구단","mute"];
   if(!tk&&isFree(p)&&!ownedSet().has(id)) return ["FA, 지금 영입 가능","pos"];
@@ -13859,7 +13861,7 @@ function coachIntl(place,k){ const c=myCoach(); if(!c) return; const pts=place==
 
 /* ================= POST-EVENT: AI 방출, 감독 경질, 사건사고 ================= */
 /* expFactor: veterans keep out of trouble, young/inexperienced players are riskier */
-function expRisk(id){ const e=(P(id).A||{}).exp||50; return e<35?1.7:e<55?1.2:e>=90?0.3:e>=80?0.45:0.85; }
+function expRisk(id){ const e=expOf(P(id)); return e<35?1.7:e<55?1.2:e>=90?0.3:e>=80?0.45:0.85; }
 function morRiskOf(k,id,bad){ if(k===G.team){ const r=G.roster.find(x=>x.id===id); const m=r?morOf(r):60; return m<20?3.2:m<35?2:m<55?1.1:m>=90?0.12:m>=80?0.2:0.7; } return bad?1.8:0.6; }
 function coRisk(c,bad){ return (c.y<2?1.6:c.y>=5?0.6:1)*(c.mind<60?1.35:c.mind>=80?0.7:1)*(bad?2.2:1); }
 function badTeams(ph,p0){ const out={};   // region -> keys of bottom 3 in the league stage that just ended
@@ -13868,7 +13870,7 @@ function badTeams(ph,p0){ const out={};   // region -> keys of bottom 3 in the l
   for(const r in pack){ const st=pack[r], keys=Object.keys(st); if(keys.length<6) continue; const R=rankTeams(keys,st); out[r]=R.slice(-3); }
   return out; }
 function aiRelease(k,why){ const ros=G.rosters[k]; if(!ros||ros.length<5) return null;
-  const st=ros.slice(0,5).filter(id=>!aiFresh(id)); if(!st.length) return null; const w=st.slice().sort((a,b)=>(P(a).ovr+(P(a).A.exp||50)/20)-(P(b).ovr+(P(b).A.exp||50)/20))[0];
+  const st=ros.slice(0,5).filter(id=>!aiFresh(id)); if(!st.length) return null; const w=st.slice().sort((a,b)=>(P(a).ovr+expOf(P(a))/20)-(P(b).ovr+expOf(P(b))/20))[0];
   G.rosters[k]=ros.filter(x=>x!==w); G.freed=(G.freed||[]).concat([w]); G.relBy=G.relBy||{}; G.relBy[w]=k; const p=P(w);
   txNews(`${T(k).name}, ${p.name} 방출${why?` (${why})`:""}`);
   const n=aiSign(k,true); if(n) txNews(`${T(k).name}, 빈자리에 ${n.name} 영입`);
@@ -13999,7 +14001,7 @@ const LOWEV_GEN=["fight","refuse","sns","late","rant","toxic","party","noshow","
 /* more low-morale events: mild ones for real players, scandal-type ones only for fictional prospects */
 function mkLowEv3(k,r){ const n=rName(r.id);
   if(k==="burnout") return {k,id:r.id,dflt:0,title:"번아웃",head:`${n}, "게임이 재미없어졌다"`,body:`${n} 선수가 연습량에 비해 결과가 나오지 않자 의욕을 잃었다고 털어놨습니다. 개인 연습 시간이 눈에 띄게 줄었습니다.`,
-    opts:[{t:"3일 완전 휴식",d:"사기 +10, 피로 -30, 팀 합 -1."},{t:"연습 루틴 재설계",d:"사기 +5, 경험 +1."},{t:"지금은 버텨야 한다",d:"사기 -6, 교전력 +1."}]};
+    opts:[{t:"3일 완전 휴식",d:"사기 +10, 피로 -30, 팀 합 -1."},{t:"연습 루틴 재설계",d:"사기 +5, 판단력 +1."},{t:"지금은 버텨야 한다",d:"사기 -6, 교전력 +1."}]};
   if(k==="wrist") return {k,id:r.id,dflt:0,title:"손목 통증",head:`${n}, 손목 통증 호소`,body:`${n} 선수가 장시간 연습으로 손목이 아프다며 병원 진료를 요청했습니다. 무리하면 경기력에 영향이 갈 수 있습니다.`,
     opts:[{t:"진료와 재활 (267만원)",d:"사기 +6, 피로 -20. 비용 267만원."},{t:"연습량만 줄인다",d:"사기 +3, 피로 -10, 교전력 -1."},{t:"참고 뛰게 한다",d:"사기 -8, 피로 +10."}]};
   if(k==="rolechg") return {k,id:r.id,dflt:1,title:"포지션 불만",head:`${n}, 포지션 변경 요청`,body:`${n} 선수가 지금 맡은 역할이 자신에게 맞지 않는다며 다른 요원과 역할을 맡고 싶다고 요청했습니다.`,
@@ -14017,7 +14019,7 @@ function mkLowEv3(k,r){ const n=rName(r.id);
   return null; }
 function resolveLow3(e,i,r,n){ let msg=""; const ag=(k,v)=>addAttr(e.id,k,v);
   const pay=(c)=>{ if(G.budget<c) return false; G.budget-=c; return true; };
-  if(e.k==="burnout"){ if(i===0){ setMor(r,10); r.fat=Math.max(0,r.fat-30); G.synergy=Math.max(0,G.synergy-1); msg=`${n} 3일 휴식. 사기 +10.`; } if(i===1){ setMor(r,5); ag("exp",1); msg=`${n} 연습 루틴 재설계. 사기 +5.`; } if(i===2){ setMor(r,-6); ag("fight",1); msg=`${n}에게 버티라고 했습니다. 사기 -6.`; } }
+  if(e.k==="burnout"){ if(i===0){ setMor(r,10); r.fat=Math.max(0,r.fat-30); G.synergy=Math.max(0,G.synergy-1); msg=`${n} 3일 휴식. 사기 +10.`; } if(i===1){ setMor(r,5); ag("iq",1); msg=`${n} 연습 루틴 재설계. 사기 +5.`; } if(i===2){ setMor(r,-6); ag("fight",1); msg=`${n}에게 버티라고 했습니다. 사기 -6.`; } }
   if(e.k==="wrist"){ if(i===0&&!pay(6000)) i=1; if(i===0){ setMor(r,6); r.fat=Math.max(0,r.fat-20); msg=`${n} 진료와 재활. 사기 +6.`; } if(i===1){ setMor(r,3); r.fat=Math.max(0,r.fat-10); ag("fight",-1); msg=`${n} 연습량 조절. 교전력 -1.`; } if(i===2){ setMor(r,-8); r.fat=Math.min(100,r.fat+10); msg=`${n} 통증을 참고 출전. 사기 -8.`; } }
   if(e.k==="rolechg"){ if(i===0){ setMor(r,10); G.synergy=Math.max(0,G.synergy-3); msg=`${n} 역할 변경 수용. 사기 +10, 팀 합 -3.`; } if(i===1){ setMor(r,4); ag("util",1); msg=`${n} 스크림에서 새 역할 시험. 사기 +4.`; } if(i===2){ setMor(r,-6); msg=`${n} 현재 역할 유지. 사기 -6.`; } }
   if(e.k==="comm"){ if(i===0&&!pay(4000)) i=1; if(i===0){ setMor(r,8); G.synergy=Math.min(100,G.synergy+1); msg=`${n} 콜 전담 코칭. 사기 +8.`; } if(i===1){ setMor(r,5); G.synergy=Math.min(100,G.synergy+2); msg=`콜 용어 정리. ${n} 사기 +5, 팀 합 +2.`; } if(i===2){ setMor(r,-5); msg=`${n}에게 적응을 요구했습니다. 사기 -5.`; } }
@@ -14028,13 +14030,13 @@ function resolveLow3(e,i,r,n){ let msg=""; const ag=(k,v)=>addAttr(e.id,k,v);
   return msg; }
 function mkLowEv2(k,r){ { const x=mkLowEv3(k,r); if(x) return x; } const n=rName(r.id), sal=r.salary||0;
   if(k==="homesick") return {k,id:r.id,dflt:0,title:"향수병",head:`${n}, 향수병으로 컨디션 난조`,body:`${n} 선수가 오랜 합숙 생활에 지쳐 가족과 고향을 많이 그리워하고 있습니다. 연습에 집중하지 못하는 날이 늘었습니다.`,
-    opts:[{t:"1주 귀국 휴가",d:"사기 +12, 피로 -30, 팀 합 -2."},{t:"가족 초청 지원 (534만원)",d:"사기 +10. 비용 534만원."},{t:"조금만 버티자고 설득",d:"사기 -4, 경험 +1."}]};
+    opts:[{t:"1주 귀국 휴가",d:"사기 +12, 피로 -30, 팀 합 -2."},{t:"가족 초청 지원 (534만원)",d:"사기 +10. 비용 534만원."},{t:"조금만 버티자고 설득",d:"사기 -4, 판단력 +1."}]};
   if(k==="pay") return {k,id:r.id,dflt:1,title:"연봉 불만",head:`${n}, 연봉 인상 요구`,body:`${n} 선수 측이 "팀 내 역할에 비해 대우가 낮다"며 연봉 조정을 요청했습니다. 현재 연봉은 ${short(sal)}입니다.`,
     opts:[{t:"연봉 10% 인상",d:`사기 +12. 연봉 ${short(Math.round(sal*1.1/1000)*1000)}로 인상.`},{t:"성적 보너스 약속",d:"사기 +5."},{t:"요구를 거절",d:"사기 -8."}]};
   if(k==="tradereq") return {k,id:r.id,dflt:1,title:"이적 요청",head:`${n}, 구단에 이적 요청`,body:`${n} 선수가 "새로운 환경에서 다시 시작하고 싶다"며 이적을 요청했습니다.`,
     opts:[{t:"트레이드 시장에 내놓는다",d:"사기 +8. 다른 구단 역오퍼를 받습니다."},{t:"면담으로 설득 (성공률 55%)",d:"성공하면 사기 +8, 실패하면 사기 -6."},{t:"요청을 거절",d:"사기 -10."}]};
   if(k==="benchreq") return {k,id:r.id,dflt:0,title:"선발 제외 요청",head:`${n}, "당분간 벤치에서 쉬고 싶다"`,body:`자신감을 잃은 ${n} 선수가 몇 경기 동안 선발에서 빼 달라고 요청했습니다.`,
-    opts:[{t:"벤치로 내린다",d:"사기 +6, 피로 -15. 벤치로 이동."},{t:"믿고 계속 기용",d:"사기 -4, 경험 +1."},{t:"멘탈 코치 상담 (356만원)",d:"사기 +10. 비용 356만원."}]};
+    opts:[{t:"벤치로 내린다",d:"사기 +6, 피로 -15. 벤치로 이동."},{t:"믿고 계속 기용",d:"사기 -4, 판단력 +1."},{t:"멘탈 코치 상담 (356만원)",d:"사기 +10. 비용 356만원."}]};
   if(k==="late") return {k,id:r.id,dflt:0,title:"규율 위반",head:`${n}, 숙소 무단 외출과 지각 반복`,body:`${n} 선수가 통금 시간을 어기고 외출해 다음 날 연습에 늦는 일이 반복됐습니다.`,
     opts:[{t:"벌금 부과",d:"사기 -5, 안정력 +1. 벌금 222만원 수입."},{t:"구두 경고만",d:"팀 합 -1."},{t:"선수단 통금 강화",d:"팀 전체 사기 -2, 팀 합 +2."}]};
   if(k==="rant") return {k,id:r.id,dflt:0,title:"방송 사고",head:`${n}, 개인 방송 중 욕설 논란`,body:`${n} 선수가 랭크 도중 흥분해 욕설을 했고, 해당 장면이 클립으로 퍼지고 있습니다.`,
@@ -14049,7 +14051,7 @@ function resolveLow2(e,i,r,n){ let msg="";
   if(e.k==="homesick"){ if(i===1&&G.budget<12000) i=0;
     if(i===0){ setMor(r,12); r.fat=Math.max(0,r.fat-30); G.synergy=Math.max(0,G.synergy-2); msg=`${n} 1주 귀국 휴가. 사기 +12.`; }
     if(i===1){ G.budget-=12000; setMor(r,10); msg=`${n} 가족 초청. 사기 +10.`; }
-    if(i===2){ setMor(r,-4); addAttr(e.id,"exp",1); msg=`${n} 설득. 사기 -4, 경험 +1.`; } }
+    if(i===2){ setMor(r,-4); addAttr(e.id,"iq",1); msg=`${n} 설득. 사기 -4, 판단력 +1.`; } }
   if(e.k==="pay"){ if(i===0){ r.salary=Math.round(r.salary*1.1/1000)*1000; setMor(r,12); msg=`${n} 연봉 인상 (${short(r.salary)}). 사기 +12.`; }
     if(i===1){ setMor(r,5); msg=`${n}에게 성적 보너스 약속. 사기 +5.`; } if(i===2){ setMor(r,-8); msg=`${n} 연봉 요구 거절. 사기 -8.`; } }
   if(e.k==="tradereq"){ if(i===0){ setMor(r,8); msg=`${n} 트레이드 시장 등록. 사기 +8.`; setTimeout(()=>{ try{ listBlock(e.id); }catch(x){} },50); }
@@ -14057,7 +14059,7 @@ function resolveLow2(e,i,r,n){ let msg="";
     if(i===2){ setMor(r,-10); msg=`${n} 이적 요청 거절. 사기 -10.`; } }
   if(e.k==="benchreq"){ if(i===2&&G.budget<8000) i=0;
     if(i===0){ setMor(r,6); r.fat=Math.max(0,r.fat-15); benchMe(r); msg=`${n} 벤치로 이동. 사기 +6.`; }
-    if(i===1){ setMor(r,-4); addAttr(e.id,"exp",1); msg=`${n} 계속 기용. 사기 -4, 경험 +1.`; }
+    if(i===1){ setMor(r,-4); addAttr(e.id,"iq",1); msg=`${n} 계속 기용. 사기 -4, 판단력 +1.`; }
     if(i===2){ G.budget-=8000; setMor(r,10); msg=`${n} 멘탈 코치 상담. 사기 +10.`; } }
   if(e.k==="late"){ if(i===0){ setMor(r,-5); addAttr(e.id,"stab",1); G.budget+=5000; msg=`${n} 벌금. 사기 -5, 안정력 +1.`; }
     if(i===1){ G.synergy=Math.max(0,G.synergy-1); msg=`${n} 구두 경고. 팀 합 -1.`; }
@@ -14078,13 +14080,13 @@ function mkLowEv(k,r,o){ const n=rName(r.id), on=o?rName(o.id):"";
     opts:[{t:"둘 다 불러 중재한다 (356만원)",d:`두 선수 사기 +8, 팀 합 -1. 비용 356만원.`},{t:"IGL에게 정리를 맡긴다",d:`${n} 사기 +3, 팀 합 -3. IGL의 판단력이 오릅니다.`},{t:"공개 경고와 벌금",d:`${n} 사기 -6, 안정력 +2 (규율 성장). 벌금 222만원 수입. 팀 합 +1.`}]};
   if(k==="refuse") return {k,id:r.id,dflt:0,title:"스크림 참여 거부",head:`${n}, 오늘 스크림 참여 거부`,
     body:`${n} 선수가 "지금은 게임이 손에 안 잡힌다"며 오늘 스크림에 나오지 않겠다고 합니다.`,
-    opts:[{t:"하루 쉬게 해 준다",d:"사기 +6, 피로 -20. 팀 합 -2."},{t:"그래도 참여시킨다",d:"사기 -8. 교전력 +1 (억지 훈련). 팀 합 -1."},{t:"1:1 상담과 개인 훈련 프로그램 (445만원)",d:"사기 +10. 유틸 +1, 경험 +1. 비용 445만원."}]};
+    opts:[{t:"하루 쉬게 해 준다",d:"사기 +6, 피로 -20. 팀 합 -2."},{t:"그래도 참여시킨다",d:"사기 -8. 교전력 +1 (억지 훈련). 팀 합 -1."},{t:"1:1 상담과 개인 훈련 프로그램 (445만원)",d:"사기 +10. 유틸 +1, 판단력 +1. 비용 445만원."}]};
   if(k==="sns") return {k,id:r.id,dflt:0,title:"SNS 논란",head:`${n}, 개인 방송에서 팀 운영 불만 토로`,
     body:`${n} 선수가 개인 방송에서 "기용 방식이 이해가 안 된다"는 발언을 했고, 클립이 커뮤니티에 퍼지고 있습니다.`,
-    opts:[{t:"공식 사과문을 내게 한다",d:"사기 +3, 명성 -1."},{t:"선수를 감싸준다",d:"사기 +10, 명성 -2, 팬 -5,000."},{t:"1경기 출전 정지급 징계",d:"사기 -10, 안정력 +2, 경험 +1. 벤치로 내려갑니다."}]};
+    opts:[{t:"공식 사과문을 내게 한다",d:"사기 +3, 명성 -1."},{t:"선수를 감싸준다",d:"사기 +10, 명성 -2, 팬 -5,000."},{t:"1경기 출전 정지급 징계",d:"사기 -10, 안정력 +2, 판단력 +1. 벤치로 내려갑니다."}]};
   return {k:"slump",id:r.id,dflt:2,title:"슬럼프",head:`${n}, 깊은 슬럼프`,
     body:`${n} 선수가 연습에서도 자신감을 잃었습니다. 코치진이 회복 방향을 정해 달라고 합니다.`,
-    opts:[{t:"에임 집중 훈련",d:"교전력 +2, 안정력 -1. 사기 +4. 피로 +15."},{t:"전술 공부와 VOD 분석",d:"유틸 +2, 경험 +1, 진입 -1. 사기 +4."},{t:"완전 휴식",d:"사기 +9, 피로 -25. 능력치 변화 없음."}]};
+    opts:[{t:"에임 집중 훈련",d:"교전력 +2, 안정력 -1. 사기 +4. 피로 +15."},{t:"전술 공부와 VOD 분석",d:"유틸 +2, 판단력 +1, 진입 -1. 사기 +4."},{t:"완전 휴식",d:"사기 +9, 피로 -25. 능력치 변화 없음."}]};
 }
 function mkRetireEv(r){ const n=rName(r.id); return {k:"retire",id:r.id,dflt:1,title:"기습 은퇴 선언",head:`${n}, 기습 은퇴 선언`,
   body:`사기가 바닥까지 떨어진 ${n} 선수가 "더는 대회를 뛸 자신이 없다"며 은퇴 의사를 밝혔습니다. 남은 계약은 ${r.years}년입니다.`,
@@ -14107,10 +14109,10 @@ function resolveMEv(i,auto){ const e=G.mEv; if(!e) return; G.mEv=null;
   if(e.k==="refuse"){ if(i===2&&G.budget<10000) i=0;
     if(i===0){ setMor(r,6); r.fat=Math.max(0,r.fat-20); G.synergy=Math.max(0,G.synergy-2); msg=`${n} 하루 휴식. 사기 +6.`; }
     if(i===1){ setMor(r,-8); addAttr(e.id,"fight",1); G.synergy=Math.max(0,G.synergy-1); msg=`${n} 억지로 참여. 사기 -8, 교전력 +1.`; }
-    if(i===2){ G.budget-=10000; setMor(r,10); addAttr(e.id,"util",1); addAttr(e.id,"exp",1); msg=`${n} 1:1 상담 후 개인 훈련. 사기 +10, 유틸/경험 +1.`; } }
+    if(i===2){ G.budget-=10000; setMor(r,10); addAttr(e.id,"util",1); addAttr(e.id,"iq",1); msg=`${n} 1:1 상담 후 개인 훈련. 사기 +10, 유틸/판단력 +1.`; } }
   if(e.k==="sns"){ if(i===0){ setMor(r,3); G.fame=Math.max(0,G.fame-1); msg=`${n} 사과문 게시. 명성 -1.`; }
     if(i===1){ setMor(r,10); G.fame=Math.max(0,G.fame-2); G.fans=Math.max(0,G.fans-5000); msg=`${n}을 감쌌습니다. 사기 +10, 명성 -2.`; }
-    if(i===2){ setMor(r,-10); addAttr(e.id,"stab",2); addAttr(e.id,"exp",1); const ix=G.roster.indexOf(r); if(ix<5&&G.roster.length>5){ G.roster.splice(ix,1); G.roster.splice(5,0,r); } msg=`${n} 징계, 벤치행. 사기 -10, 안정력 +2.`; } }
+    if(i===2){ setMor(r,-10); addAttr(e.id,"stab",2); addAttr(e.id,"iq",1); const ix=G.roster.indexOf(r); if(ix<5&&G.roster.length>5){ G.roster.splice(ix,1); G.roster.splice(5,0,r); } msg=`${n} 징계, 벤치행. 사기 -10, 안정력 +2.`; } }
   { const m2=resolveLow2(e,i,r,n); if(m2) msg=m2; const m3=resolveLow3(e,i,r,n); if(m3) msg=m3; }
   if(e.k==="slump"){ if(i===0){ addAttr(e.id,"fight",2); addAttr(e.id,"stab",-1); setMor(r,4); r.fat=Math.min(100,r.fat+15); msg=`${n} 에임 집중 훈련. 교전력 +2, 안정력 -1.`; }
     if(i===1){ addAttr(e.id,"util",2); addAttr(e.id,"iq",1); setMor(r,4); msg=`${n} 전술 공부. 유틸리티 +2, 판단력 +1.`; }
@@ -14430,7 +14432,7 @@ function acAddGen(seed){ const b=genCoach("ac_"+(G.team||"x")+"_"+seed+"_"+(G.se
   const c={id:acNewId(),n:b.n,nat:b.nat,role,r,pot:Math.min(90,r+rint(2,10)),y:0,age:rint(26,44),from:null,car:(b.car||[]).slice(0,3),gen:true};
   G.ac.co[c.id]=c; G.ac.fa.push(c.id); return c; }
 /* a retired player as a coach: ratings per role come from his attributes and experience */
-function acRoleRatings(pid){ const p=P(pid), A=p.A||{}, ex=A.exp||50, ov=p.ovr||65, base=38+ex*0.32+(ov-60)*0.28, cl=v=>Math.max(40,Math.min(86,Math.round(v)));
+function acRoleRatings(pid){ const p=P(pid), A=p.A||{}, ex=expOf(p), ov=p.ovr||65, base=38+ex*0.32+(ov-60)*0.28, cl=v=>Math.max(40,Math.min(86,Math.round(v)));
   return {tac:cl(base+((A.util||60)-60)*0.1+((A.iq||55)-55)*0.25+(p.role==="controller"?3:0)),
     ana:cl(base+((A.util||60)-60)*0.08+((A.iq||55)-55)*0.15+((A.stab||60)-60)*0.05+(p.role==="initiator"?4:0)),
     mind:cl(base+((A.stab||60)-60)*0.18+(ageOf(pid)>=29?3:0)+(p.role==="sentinel"?2:0)),
@@ -14478,7 +14480,7 @@ function acFire(k){ const a=acG(), c=acIn(k); if(!c) return; const pen=Math.roun
 function acOfferAdd(pid,why,silent){ const a=acG(); if(!a||a.off.some(o=>o.pid===pid)||a.co["acp_"+pid]) return;
   a.off.push({pid,why,until:absNow()+30}); if(!silent){ G.acPop=(G.acPop||[]).filter(x=>x!==pid).concat([pid]); } }
 function acOfferChance(o){ const p=P(o.pid), ten=(G.seaC&&G.seaC[o.pid]||[]).filter(x=>x[1]===G.team).length;
-  return Math.max(0.1,Math.min(0.95,0.5+Math.min(0.3,ten*0.06)+((p.A&&p.A.exp||50)-50)/300+((G.fame||50)-60)/300+(o.why==="advised"?0.15:0)-(o.why==="mil"?0.35:0))); }
+  return Math.max(0.1,Math.min(0.95,0.5+Math.min(0.3,ten*0.06)+(expOf(p)-50)/300+((G.fame||50)-60)/300+(o.why==="advised"?0.15:0)-(o.why==="mil"?0.35:0))); }
 function acOfferAnswer(pid,k){ const a=acG(), o=a.off.find(x=>x.pid===pid); if(!o) return; const p=P(pid);
   if(!k){ a.off=a.off.filter(x=>x!==o); acToFA(pid); save(); closeM(); renderAll(); return toast(LL(`${p.name}에게 코치 제안을 하지 않았습니다.`,`No coaching offer for ${p.name}.`)); }
   const ch=acOfferChance(o), old=acIn(k);
@@ -14529,7 +14531,7 @@ function retAdvise(id){ const p=P(id), r=G.roster.find(x=>x.id===id); if(!r) ret
         G.acPop=(G.acPop||[]).filter(x=>x!==id); save(); renderAll();
         infoBox(LL("은퇴 권유 수락","Retirement accepted"),LL(`${esc(p.name)}: "감독님 말씀이 맞습니다. 여기서 마무리하겠습니다. 그동안 감사했습니다."<br><br>공로금 ${short(bonus)}을 지급했습니다.`,`${esc(p.name)}: "You're right. I'll end it here. Thank you for everything."<br><br>Paid a ${short(bonus)} farewell bonus.`));
         setTimeout(()=>{ const ib=$("#infoBx"); if(ib) ib.classList.remove("on"); acOfferModal(id); },1600);
-      } else { setMor(r,-rint(12,18)); const vet=ageOf(id)>=29&&((p.A&&p.A.exp)||0)>=70;
+      } else { setMor(r,-rint(12,18)); const vet=ageOf(id)>=29&&expOf(p)>=70;
         if(vet) G.roster.forEach(x=>{ if(x.id!==id) setMor(x,-2); });
         G.log.push(`${p.name} 은퇴 권유 거절`); save(); renderAll();
         infoBox(LL("은퇴 권유 거절","Retirement refused"),LL(`${esc(p.name)}: "아직 더 뛸 수 있습니다. 증명해 보이겠습니다."<br><br>${esc(p.name)} 사기 ${morOf(r)}${vet?". 고참의 반발로 선수단 사기 -2.":"."}`,`${esc(p.name)}: "I can still play. I'll prove it."<br><br>${esc(p.name)} morale ${morOf(r)}${vet?". The veteran's pushback costs the squad 2 morale.":"."}`)); } }); }
@@ -14573,7 +14575,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.1 · 12/02 14:01";
+const APP_VER="VCT MANAGE v1.2 · 12/02 14:07";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
@@ -14680,5 +14682,5 @@ document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closes
 .sfxF{position:relative;overflow:hidden;cursor:pointer}.sfxF input{position:absolute;inset:0;opacity:0;cursor:pointer}`; document.head.appendChild(st); })();
 </script>
 <script>/* offline play: cache the game after the first visit */
-if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){ window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); }); }</script>
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){ window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){}); }); }</script>
 </body></html>
