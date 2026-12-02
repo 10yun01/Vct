@@ -7711,6 +7711,11 @@ const DB_TEAMS0=DB.teams.slice(), ROS0=new Map(DB.teams.map(t=>[t,(t.roster||[])
 /* hand-set attributes (shown values), applied last */
 const A_FIX={Boaster:{iq:89,util:67,fight:48,stab:40}};
 for(const id in A_FIX){ const p=DB.players[id]; if(p&&p.A) Object.assign(p.A,A_FIX[id]); }
+/* OVR overrides: detailed stats scale with the OVR change */
+const OVR_FIX={TenZ:75};
+for(const id in OVR_FIX){ const p=DB.players[id]; if(!p||!p.ovr) continue; const nv=OVR_FIX[id], d=nv-p.ovr, k=nv/p.ovr; if(!d) continue; p.ovr=nv;
+  for(const x in (p.A||{})) if(x!=="exp") p.A[x]=Math.max(5,Math.min(99,Math.round(p.A[x]*k)));
+  if(p.prof) p.prof=p.prof.map(v=>Math.max(1,Math.min(99,v+d))); }
 const BASE={}; for(const id in DB.players){ const p=DB.players[id]; BASE[id]={A:{...p.A},ovr:p.ovr,prof:(p.prof||[]).slice(),role:p.role}; }
 /* role drift: agents a player keeps playing (matches) and drilling (scrims/training) move his role, checked once a season */
 function roleUse(id,ag,w){ const a=DB.agents[ag]; if(!a) return; G.ru=G.ru||{}; const u=G.ru[id]=G.ru[id]||{}; u[a[2]]=(u[a[2]]||0)+(w||1); }
@@ -9350,6 +9355,7 @@ function renderTop(){ requestAnimationFrame(()=>{ const h=$("#top"); if(h) docum
   $("#tSeason").textContent=`${phaseLabel()} - WEEK ${G.week}`;
   $("#tDate").textContent=`${mdOf(absNow())} ${LANG==="ko"?DAYS[G.day]+"요일":dayName(G.day)} | ${evName(todayEvent())}`;
   { let tf=$("#tFat"); if(!tf){ tf=document.createElement("div"); tf.id="tFat"; tf.onclick=()=>openSheet("squad"); const mo=$("#tMoney"); mo.parentNode.insertBefore(tf,mo); }
+    (G.roster||[]).forEach(r=>{ if(r&&typeof r.fat==="number"&&r.fat%1) r.fat=Math.round(r.fat); });
     const af=teamFat(), s0=fatState(af), hi=starters().filter(r=>r.fat>=70).length;
     tf.style.setProperty("--fc",s0.c); tf.innerHTML=`<span>팀 피로</span><b>${af}</b><em>${s0.t}${hi?` | 과로 ${hi}명`:""}</em><i style="width:${af}%"></i>`; tf.title="주전 평균 피로도. 누르면 선수단/훈련 화면으로 이동합니다."; }
   $("#tDday").innerHTML=`${G.dday>0?"D-"+G.dday:"D-DAY"}<small>${esc(G.sea&&G.sea.fx?G.sea.fx.label:fxLabel())}</small>`;
@@ -9368,7 +9374,7 @@ function renderRoster(){
     const fc=r.fat<=40?"var(--mint)":r.fat<=70?"#f5c542":"var(--red)";
     const fs=fatState(r.fat);
     return `<div class="pc lk ${r.fat>=70?"tired":""} ${isOut(r)?"out":""}" style="--fc:${fs.c}" onclick="openPlayer('${esc(r.id)}')" data-tip="${esc(statTip(r.id))}">${avatar(avKey(p),`var(--${reg})`,p.nat)}
-      <div class="mid"><div class="nm2">${ricon(p.role,14)}<span class="pnm">${esc(p.name)}</span><span class="fattag">${L("피로","Fatigue","疲労","疲劳")} ${r.fat} ${fs.t}</span>${injTag(r)}</div>
+      <div class="mid"><div class="nm2">${ricon(p.role,14)}<span class="pnm">${esc(p.name)}</span><span class="fattag">${L("피로","Fatigue","疲労","疲劳")} ${Math.round(r.fat)} ${fs.t}</span>${injTag(r)}</div>
         <div class="mini"><span>${L("컨디","Cond","調子","状态")} <b style="color:${cc}">${r.cond}</b></span><span>${L("사기","Morale","士気","士气")} <b style="color:${morCol(morOf(r))}">${morOf(r)}</b></span><span>${ROLE[p.role].k}</span></div></div>
       <div class="ovr" style="color:${p.ovr>=76?'var(--mint)':'var(--text)'}">${p.ovr}<small>OVR</small></div></div>`; }).join("");
   for(let i=starters().length;i<5;i++) h+=`<button class="pc empty" style="width:100%" onclick="openSheet('market')">+ 빈 자리 | 선수 영입 필요</button>`;
@@ -9470,7 +9476,7 @@ function runTraining(b,tr){
   if(up.length) b.push(L(`성장: ${up.join(", ")}.`,`Growth: ${trText(up.join(", "))}.`,`成長: ${trText(up.join(", "))}。`,`成长: ${trText(up.join(", "))}。`));
 }
 function fatState(f){ return f>=85?{t:"탈진",c:"var(--red)"}:f>=70?{t:"과로",c:"#f97316"}:f>=45?{t:"피곤",c:"#f5c542"}:{t:"양호",c:"var(--mint)"}; }
-function fatBadge(f){ const s=fatState(f); return `<span class="fatb" style="--fc:${s.c}"><i style="width:${f}%"></i><b>${f}</b><em>${s.t}</em></span>`; }
+function fatBadge(f){ f=Math.round(f||0); const s=fatState(f); return `<span class="fatb" style="--fc:${s.c}"><i style="width:${f}%"></i><b>${f}</b><em>${s.t}</em></span>`; }
 let trOpen=false;
 function trainHTML(){ const tp=trainPlan(), cur=curTrain(), I=TRAIN_INT[tp.int];
   return `<details class="fold" ${trOpen?"open":""} ontoggle="trOpen=this.open"><summary><b>훈련 프로그램</b><span class="fsum">${tp.mode==="auto"?"자동":TRAIN[tp.mode].n} | 강도 ${TRAIN_INT[tp.int].n} | 다음 훈련 <b style="color:${TRAIN[cur].c}">${TRAIN[cur].n}</b>, 피로 ${trainFatPreview()>0?"+":""}${trainFatPreview()}</span><span class="fbtn">바꾸기</span></summary>
@@ -14824,7 +14830,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.40 · 12/02 21:46";
+const APP_VER="VCT MANAGE v1.41 · 12/02 21:56";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
