@@ -13701,19 +13701,32 @@ function t2CoKey(c){ try{ t2Cat(); }catch(e){} const n=String(c.t2n||"").toLower
 function t2CoachSetup(){ if(!G||!G.co||G.coT2v>=2) return;
   if(G.coT2v===1){ G.coT2v=2; COACH_T2.forEach(c=>{ const x=G.co[c.id]; if(x){ Object.assign(x,{y:c.y,intl:c.intl,rb:c.rb,car:c.car}); Object.assign(x,mkCoachStats(x)); } }); return; }
   G.coT2v=2;
-  COACH_T2.forEach(c=>{ if(G.co[c.id]) return; G.co[c.id]=Object.assign({},c,mkCoachStats(c),{sty:c.st}); const k=t2CoKey(c);
+  COACH_T2.forEach(c=>{ if(G.co[c.id]||coIsCoachOnly(c)) return; G.co[c.id]=Object.assign({},c,mkCoachStats(c),{sty:c.st}); const k=t2CoKey(c);
     const cur=k&&G.coTeam[k]?G.co[G.coTeam[k]]:null;
     if(k&&(!cur||cur.gen)&&!(k===G.team&&cur&&!cur.gen)){ if(cur){ G.coFA.push(cur.id); } G.coTeam[k]=c.id; } else G.coFA.push(c.id); }); 
   /* Challengers clubs with no coach listed on vlr.gg/Liquipedia get a generated one */
   Object.values(T2X).forEach(x=>{ if(G.coTeam[x.key]||x.key===G.team) return; const c=addGenCoach("t2_"+x.key); c.y=Math.min(c.y||0,2); c.intl=0; Object.assign(c,mkCoachStats(c)); G.coFA=G.coFA.filter(i=>i!==c.id); G.coTeam[x.key]=c.id; }); }
 function coDBTeam(k){ const tt=T(k); if(tt&&tt.custom&&tt.rep){ const r=tt.rep; return COACH_DB.find(c=>c.team===r)||(tt.t2?COACH_T2.find(c=>t2CoKey(c)===r):null); } return COACH_DB.find(c=>c.team===k)||(T(k)&&T(k).t2?COACH_T2.find(c=>t2CoKey(c)===k):null); }
 function initCoaches(){
-  if(G.co){ try{ t2CoachSetup(); }catch(e){ console.error(e); } coDBMigrate(); return; }
+  if(G.co){ try{ t2CoachSetup(); }catch(e){ console.error(e); } coDBMigrate(); try{ coMoveCoachOnly(); }catch(e){ console.error(e); } return; }
   G.co={}; G.coTeam={}; G.coFA=[];
   COACH_DB.forEach(c=>{ G.co[c.id]=Object.assign({},c,mkCoachStats(c),{sty:c.st}); if(c.team) G.coTeam[c.team]=c.id; else G.coFA.push(c.id); });
   G.coDBv=3; for(let i=0;i<20;i++) addGenCoach(G.team+"_"+i);
   try{ t2CoachSetup(); }catch(e){ console.error(e); }
+  try{ coMoveCoachOnly(); }catch(e){ console.error(e); }
 }
+/* a "head coach" whose career lists only coach roles (no 감독) belongs on the assistant staff market instead */
+function coIsCoachOnly(c){ if(!c||c.gen) return false; const car=(c.car||[]).join(" "); return !/감독/.test(car)&&/코치/.test(car); }
+function coMoveCoachOnly(){ if(!G||!G.co||G.coMoveV>=1) return; G.coMoveV=1; const a=acG(); if(!a) return;
+  Object.keys(G.co).forEach(id=>{ const c=G.co[id]; if(!coIsCoachOnly(c)) return;
+    const tk=Object.keys(G.coTeam||{}).find(k=>G.coTeam[k]===id); if(tk===G.team) return;   /* our own head coach stays */
+    if(tk){ const g=addGenCoach("rp_"+tk); g.y=Math.min(g.y||0,2); g.intl=0; Object.assign(g,mkCoachStats(g)); G.coFA=G.coFA.filter(x=>x!==g.id); G.coTeam[tk]=g.id; }
+    G.coFA=(G.coFA||[]).filter(x=>x!==id); delete G.co[id]; acFromCoach(c); });
+  /* coach-only entries that were never seated (new games skip them) */
+  COACH_DB.concat(typeof COACH_T2!=="undefined"?COACH_T2:[]).forEach(c=>{ if(coIsCoachOnly(c)&&!G.co[c.id]) acFromCoach(c); }); }
+function acFromCoach(c){ const a=acG(); if(!a||a.co["acc_"+c.id]) return; const st=mkCoachStats(c), r=Math.max(45,Math.min(84,st.ovr));
+  const ac={id:"acc_"+c.id,n:c.n,nat:c.nat&&c.nat!=="-"?c.nat:"미국",role:{set:"tac",anti:"ana",dev:"mind",loose:"aim"}[c.st]||"tac",r,pot:Math.min(90,r+rint(2,7)),y:0,age:rint(25,38),from:null,real:c.real||"",car:(c.car||[]).slice()};
+  a.co[ac.id]=ac; a.fa.push(ac.id); }
 function coDBMigrate(){ if(!G||!G.co||G.coDBv>=3) return;
   if(G.coDBv===2){ G.coDBv=3; ["peu","stkj","mce","itopata","milan","gorilla","johnta"].forEach(id=>{ if(Object.values(G.coTeam||{}).includes(id)) return; G.coFA=G.coFA.filter(x=>x!==id); delete G.co[id]; }); return; }
   G.coDBv=3; const used=new Set(Object.values(G.coTeam||{}));
@@ -14550,7 +14563,7 @@ function acFAList(){ const a=acG(), F=AC_F; let fa=a.fa.map(id=>a.co[id]).filter
   const S={r:(x,y)=>y.r-x.r,pot:(x,y)=>y.pot-x.pot,sal:(x,y)=>acSal(x)-acSal(y),acc:(x,y)=>acAccept(y)-acAccept(x),ex:(x,y)=>(y.from?1:0)-(x.from?1:0)||y.r-x.r}; fa.sort(S[F.sort]||S.r);
   if(!fa.length) return `<div class="mute" style="padding:12px;font-size:13px">${LL("조건에 맞는 코치가 없습니다.","No coaches match.")}</div>`;
   return `<div style="overflow-x:auto"><table class="tbl" style="min-width:700px"><tr><th>${LL("코치","Coach")}</th><th>${LL("역할","Role")}</th><th>${LL("능력","Rating")}</th><th>${LL("성장","Pot")}</th><th>${LL("감독과 소통","With head coach")}</th><th>${LL("수락","Accept")}</th><th>${LL("연봉","Salary")}</th><th></th></tr>${fa.slice(0,40).map(c=>{ const lk=acLink(c), ac=(a.lock[c.id]||0)>absNow()?0:acAccept(c);
-    return `<tr><td style="white-space:nowrap"><b>${esc(c.n)}</b> <span class="mute" style="font-size:11px">${esc(natName(c.nat))}${c.from?" | "+LL("선수 출신","ex-player"):""} | ${c.age||"-"}${LL("세","y")}</span></td><td style="color:${AC_ROLES[c.role].c};white-space:nowrap">${AC_ROLES[c.role].n()}</td><td class="num">${c.r}</td><td class="num">${c.pot}</td><td style="font-size:12px;color:${lk>=0.95?"var(--mint)":lk>=0.85?"#f5c542":"var(--red)"}">${acLinkLabel(lk)}</td><td class="num">${Math.round(ac*100)}%</td><td class="num">${short(acSal(c))}</td><td><button class="sbtn" onclick="acHire('${esc(c.id)}')">${LL("영입","Hire")}</button></td></tr>`; }).join("")}</table></div>`; }
+    return `<tr><td style="white-space:nowrap"><b>${esc(c.n)}</b> <span class="mute" style="font-size:11px">${esc(natName(c.nat))}${c.from?" | "+LL("선수 출신","ex-player"):""}${c.car&&c.car.length&&!c.gen?` | <span title="${esc(c.car.join(" / "))}">${LL("실존 코치","real coach")}</span>`:""} | ${c.age||"-"}${LL("세","y")}</span></td><td style="color:${AC_ROLES[c.role].c};white-space:nowrap">${AC_ROLES[c.role].n()}</td><td class="num">${c.r}</td><td class="num">${c.pot}</td><td style="font-size:12px;color:${lk>=0.95?"var(--mint)":lk>=0.85?"#f5c542":"var(--red)"}">${acLinkLabel(lk)}</td><td class="num">${Math.round(ac*100)}%</td><td class="num">${short(acSal(c))}</td><td><button class="sbtn" onclick="acHire('${esc(c.id)}')">${LL("영입","Hire")}</button></td></tr>`; }).join("")}</table></div>`; }
 function acHTML(){ const a=acG(); const h=acHead();
   const slots=AC_KEYS.map(k=>{ const c=acIn(k), R=AC_ROLES[k];
     return `<div class="cocard" style="--c:${R.c};padding:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap"><div><div style="font-size:11px;letter-spacing:.12em;color:${R.c}">${esc(R.n())}</div>
@@ -14575,7 +14588,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.2 · 12/02 14:07";
+const APP_VER="VCT MANAGE v1.3 · 12/02 14:16";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
