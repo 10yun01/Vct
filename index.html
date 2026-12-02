@@ -14517,11 +14517,27 @@ function acAddGen(seed){ const b=genCoach("ac_"+(G.team||"x")+"_"+seed+"_"+(G.se
   const c={id:acNewId(),n:b.n,nat:b.nat,role,r,pot:Math.min(90,r+rint(2,10)),y:0,age:rint(26,44),from:null,car:(b.car||[]).slice(0,3),gen:true};
   G.ac.co[c.id]=c; G.ac.fa.push(c.id); return c; }
 /* a retired player as a coach: ratings per role come from his attributes and experience */
-function acRoleRatings(pid){ const p=P(pid), A=p.A||{}, ex=expOf(p), ov=p.ovr||65, base=38+ex*0.32+(ov-60)*0.28, cl=v=>Math.max(40,Math.min(86,Math.round(v)));
-  return {tac:cl(base+((A.util||60)-60)*0.1+((A.iq||55)-55)*0.25+(p.role==="controller"?3:0)),
-    ana:cl(base+((A.util||60)-60)*0.08+((A.iq||55)-55)*0.15+((A.stab||60)-60)*0.05+(p.role==="initiator"?4:0)),
-    mind:cl(base+((A.stab||60)-60)*0.18+(ageOf(pid)>=29?3:0)+(p.role==="sentinel"?2:0)),
-    aim:cl(base+((A.fight||60)-60)*0.28+(p.role==="duelist"?4:0))}; }
+/* coach rating of a (retiring) player = ability total + career results + extras.
+   ability: mean of the four stats and OVR. results: real titles (Champions 6, Masters 4, league 2), titles won in this save,
+   season awards (world MVP 6, league MVP 4, All-Star 2), international appearances, experience.
+   extras per role: IGL/game sense -> tactics, utility and agent pool -> analysis, stability, age and loyalty -> mental, firepower and rating -> combat */
+function acCareer(pid){ const p=P(pid), out={pts:0,notes:[]}; if(!p) return out; const add=(v,t)=>{ if(v){ out.pts+=v; out.notes.push(t); } };
+  const sc=e=>/Champions/.test(e)?6:/Masters|LOCK/.test(e)?4:2;
+  const rt=(typeof plTitles==="function"&&plTitles(p))||[]; if(rt.length){ const v=rt.reduce((a,e)=>a+sc(e[1]),0); add(v,LL(`실제 우승 ${rt.length}회`,`${rt.length} real titles`)); }
+  let gt=0, gn=0; ((G&&G.seaC&&G.seaC[pid])||[]).forEach(([y,k])=>{ const r=G.teamYr&&G.teamYr[y]&&G.teamYr[y][k]; (r&&r.w||[]).forEach(w=>{ gn++; gt+=sc(w); }); }); add(gt,LL(`게임 속 우승 ${gn}회`,`${gn} in-game titles`));
+  let aw=0, an=0; Object.values((G&&G.awards)||{}).forEach(A=>{ if(!A) return; if(A.world&&A.world.mvp&&A.world.mvp.id===pid){ aw+=6; an++; }
+    Object.values(A.leagues||{}).forEach(l=>{ if(l.mvp&&l.mvp.id===pid){ aw+=4; an++; } if((l.allstar||[]).some(x=>x.id===pid)){ aw+=2; an++; } }); if((A.world&&A.world.allstar||[]).some(x=>x.id===pid)){ aw+=2; an++; } });
+  add(aw,LL(`시즌 수상 ${an}회`,`${an} season awards`));
+  add(Math.min(5,p.intl||0),LL(`국제대회 경험`,`international experience`));
+  return out; }
+function acRoleRatings(pid){ const p=P(pid), A=p.A||{}, ex=expOf(p), ov=p.ovr||65, cl=v=>Math.max(40,Math.min(86,Math.round(v)));
+  const abil=((A.fight||55)+(A.util||55)+(A.stab||55)+(A.iq||55))/4, car=acCareer(pid), age=ageOf(pid);
+  const base=30+abil*0.35+(ov-60)*0.15+ex*0.12+Math.min(16,car.pts*0.8);
+  const pool=(p.prof||[]).filter(v=>v>=70).length, rating=(p.s&&p.s.r)||1, loyal=((G&&G.seaC&&G.seaC[pid])||[]).filter(x=>x[1]===G.team).length;
+  return {tac:cl(base+((A.iq||55)-55)*0.25+((A.iq||0)>=72?3:0)+(p.role==="controller"?2:0)+Math.min(4,proYears(pid)*0.4)),
+    ana:cl(base+((A.util||60)-60)*0.1+((A.iq||55)-55)*0.12+(p.role==="initiator"?3:0)+Math.min(4,pool/2)),
+    mind:cl(base+((A.stab||60)-60)*0.18+(age>=30?3:0)+Math.min(3,loyal)+(p.role==="sentinel"?1:0)),
+    aim:cl(base+((A.fight||60)-60)*0.25+(p.role==="duelist"?3:0)+Math.max(-4,Math.min(4,(rating-1)*20)))}; }
 function acBestRole(pid){ const r=acRoleRatings(pid); return AC_KEYS.slice().sort((a,b)=>r[b]-r[a])[0]; }
 function acFromPlayer(pid,role){ const p=P(pid), rr=acRoleRatings(pid), k=role||acBestRole(pid), r=Math.max(40,rr[k]-4);
   return {id:"acp_"+pid,n:p.name,nat:p.nat&&p.nat!=="-"?p.nat:"미국",role:k,r,pot:Math.min(90,rr[k]+rint(3,8)),y:0,age:ageOf(pid),from:pid,car:[]}; }
@@ -14589,7 +14605,7 @@ function acOfferAnswer(pid,k){ const a=acG(), o=a.off.find(x=>x.pid===pid); if(!
 function acToFA(pid){ const a=acG(); if(a.co["acp_"+pid]) return; const c=acFromPlayer(pid); c.r=Math.max(40,c.r-2); a.co[c.id]=c; a.fa.push(c.id); }
 function acOfferHTML(pid){ const a=acG(), o=a.off.find(x=>x.pid===pid); if(!o) return ""; const p=P(pid), rr=acRoleRatings(pid), best=acBestRole(pid), ch=acOfferChance(o);
   const why={age:LL("나이로 은퇴","retired (age)"),advised:LL("은퇴 권유 수락","accepted retirement advice"),mil:LL("병역으로 은퇴","retired for military service"),inj:LL("부상으로 은퇴","retired (injury)")}[o.why]||LL("은퇴","retired");
-  return `<div class="trp" style="cursor:default;align-items:flex-start;flex-wrap:wrap;gap:8px">${avatar(avKey(p),regColor(p),p.nat)}<div style="flex:1;min-width:200px;font-size:12px"><b>${esc(p.name)}</b> <span class="mute">${ageOf(pid)}${LL("세","y")} | ${why} | ${LL("수락 확률","acceptance")} ${Math.round(ch*100)}% | ${LL("남은 기간","expires in")} ${Math.max(0,o.until-absNow())}${LL("일","d")}</span>
+  return `<div class="trp" style="cursor:default;align-items:flex-start;flex-wrap:wrap;gap:8px">${avatar(avKey(p),regColor(p),p.nat)}<div style="flex:1;min-width:200px;font-size:12px"><b>${esc(p.name)}</b> <span class="mute">${ageOf(pid)}${LL("세","y")} | ${why} | ${LL("성적","results")} ${acCareer(pid).pts}${LL("점","")} | ${LL("수락 확률","acceptance")} ${Math.round(ch*100)}% | ${LL("남은 기간","expires in")} ${Math.max(0,o.until-absNow())}${LL("일","d")}</span>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${AC_KEYS.map(k=>{ const cur=acIn(k); return `<button class="sbtn ${k===best?"on":""}" style="border-color:${AC_ROLES[k].c}" onclick="acOfferAnswer('${esc(pid)}','${k}')" title="${cur?esc(LL(`지금 ${cur.n} (${cur.r}) 자리`,`replaces ${cur.n} (${cur.r})`)):""}">${AC_ROLES[k].n()} ${Math.max(40,rr[k]-4)}${cur?" *":""}</button>`; }).join("")}<button class="sbtn red" onclick="acOfferAnswer('${esc(pid)}',null)">${LL("제안 안 함","No offer")}</button></div></div></div>`; }
 function acOfferModal(pid){ const h=acOfferHTML(pid); if(!h) return; $("#md").style.setProperty("--c","#00F5D4");
   $("#md").innerHTML=`<button class="x" onclick="closeM()">x</button><div style="padding:20px 22px"><div style="font-size:12px;letter-spacing:.18em;color:#00F5D4">${LL("은퇴 선수 코치 제안","COACH OFFER")}</div>
@@ -14671,7 +14687,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.14 · 12/02 17:39";
+const APP_VER="VCT MANAGE v1.15 · 12/02 17:45";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
@@ -14744,6 +14760,7 @@ function acDirModal(id){ const p=P(id), a=acG(), rr=acRoleRatings(id), best=acBe
   $("#md").style.setProperty("--c","#00F5D4");
   $("#md").innerHTML=`<button class="x" onclick="closeM()">x</button><div style="padding:20px 22px"><div style="font-size:12px;letter-spacing:.18em;color:#00F5D4">${LL("코치 제안","COACH OFFER")}</div>
     <h2 style="margin:4px 0 6px">${esc(p.name)} <span class="mute" style="font-size:14px">${age}${LL("세","y")} | OVR ${p.ovr}</span></h2>
+    <p class="mute" style="font-size:12px;margin:2px 0">${(()=>{ const A=p.A||{}, cr=acCareer(id); return LL(`능력 총합 ${Math.round(((A.fight||55)+(A.util||55)+(A.stab||55)+(A.iq||55))/4)} (OVR ${p.ovr}) | 경험 ${expOf(p)} | 성적 ${cr.pts}점${cr.notes.length?" ("+cr.notes.join(", ")+")":""}`,`Ability ${Math.round(((A.fight||55)+(A.util||55)+(A.stab||55)+(A.iq||55))/4)} (OVR ${p.ovr}) | experience ${expOf(p)} | results ${cr.pts}${cr.notes.length?" ("+cr.notes.join(", ")+")":""}`); })()}</p>
     <p style="font-size:14px;margin:4px 0">${LL("수락 확률","Acceptance")} <b style="color:${ch>=0.4?"var(--mint)":ch>=0.15?"#f5c542":"var(--red)"};font-size:18px">${Math.round(ch*100)}%</b></p>
     <p class="mute" style="font-size:12.5px;margin-bottom:10px">${note} ${LL("숫자는 역할별 시작 능력입니다 (* = 이미 코치가 있는 자리, 기존 코치는 FA로 나갑니다). 거절하면 60일 동안 다시 제안할 수 없습니다.","Numbers are his starting rating per role (* = filled; the current coach leaves). After a refusal you must wait 60 days.")}</p>
     <div style="display:flex;gap:6px;flex-wrap:wrap">${AC_KEYS.map(k=>{ const cur=acIn(k); return `<button class="sbtn ${k===best?"on":""}" style="border-color:${AC_ROLES[k].c}" onclick="acDirAnswer('${esc(id)}','${k}')">${AC_ROLES[k].n()} ${Math.max(40,rr[k]-4)}${cur?" *":""}</button>`; }).join("")}</div>
