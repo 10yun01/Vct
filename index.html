@@ -5369,6 +5369,19 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 .pmini{background:rgba(0,0,0,.25);border:1px solid var(--line);padding:9px 10px;display:flex;align-items:center;gap:8px}
 .pmini b{font-family:Oswald;font-size:17px;font-weight:500}
 .pmini .o{margin-left:auto;font-family:Oswald;color:var(--mint)}
+.cfaces{display:flex;justify-content:center;gap:4px;margin:8px 0 2px;flex-wrap:wrap}
+.cfaces .cf{display:flex;flex-direction:column;align-items:center;width:44px;cursor:pointer}
+.cfaces .cf .av{width:34px;height:34px;border-radius:50%;overflow:hidden;border:1px solid var(--line);transition:transform .15s,border-color .15s}
+.cfaces .cf .av img{width:100%;height:100%;object-fit:cover}
+.cfaces .cf:hover .av{transform:scale(1.12);border-color:var(--c,var(--red))}
+.cfaces .cf i{font-style:normal;font-size:9.5px;color:var(--gray);max-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.pmini.pface{padding:7px 10px;cursor:pointer;transition:border-color .15s,background .15s}
+.pmini.pface:hover{border-color:var(--c,var(--red));background:rgba(255,255,255,.04)}
+.pmini.pface .av{width:40px;height:40px;border-radius:6px;flex:0 0 40px;overflow:hidden}
+.pmini.pface .av img{width:100%;height:100%;object-fit:cover}
+.pmini.pface .pfn{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.pmini.pface .pfn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pmini.pface .pfn small{font-size:11px;color:var(--gray);display:flex;align-items:center;gap:4px}
 .diffbox{margin-top:16px;padding:12px 14px;border-left:3px solid;font-size:14px;line-height:1.6;background:rgba(0,0,0,.25)}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 26px;border-top:1px solid var(--line);flex-wrap:wrap}
 .go{background:var(--red);color:#fff;border:none;padding:14px 28px;font-weight:900;font-size:16px;letter-spacing:.04em}
@@ -8722,7 +8735,7 @@ function v27Grid(){ return DB.teams.some(t=>t.n27); }
 function renderGrid(){ if(cur==="CL"&&!v27Grid()) cur="AM";
   const card=t=>{
     const flag = t.key==="loud"?`<span class="flag champ">WORLD CHAMP</span>`:CHAMPS.includes(t.key)?`<span class="flag cq">CHAMPS</span>`:!t.partner?`<span class="flag cq" style="border-color:#f5c542;color:#f5c542">${esc(t.cl?trText(t.cl):L("오픈 예선","OPEN QUAL.","オープン予選","公开预选"))}</span>`:"";
-    return `<button class="card" style="--c:var(--${t.region})" data-k="${t.key}">${flag}<div class="logo">${logoImg(t)}</div><div class="nm">${t.name}</div>${diffHTML(t)}${(()=>{ const c=coOf(t.key); return c?`<div class="cocard"><span>감독 <b>${esc(c.n)}</b></span><span style="color:${COACH_STYLES[c.st].c}">${COACH_STYLES[c.st].n}</span></div>`:`<div class="cocard mute">감독 공석</div>`; })()}</button>`;
+    return `<button class="card" style="--c:var(--${t.region})" data-k="${t.key}">${flag}<div class="logo">${logoImg(t)}</div><div class="nm">${t.name}</div>${diffHTML(t)}<div class="cfaces">${(t.roster||[]).slice().sort((a,b)=>(P(b).ovr||0)-(P(a).ovr||0)).slice(0,5).map(n=>{ const p=P(n); return `<span class="cf" title="${esc(p.name)} (${p.ovr})" onclick="event.stopPropagation();openPlayer('${esc(n)}')">${avatar(avKey(p),regColor(p),p.nat)}<i>${esc(p.name)}</i></span>`; }).join("")}</div>${(()=>{ const c=coOf(t.key); return c?`<div class="cocard"><span>감독 <b>${esc(c.n)}</b></span><span style="color:${COACH_STYLES[c.st].c}">${COACH_STYLES[c.st].n}</span></div>`:`<div class="cocard mute">감독 공석</div>`; })()}</button>`;
   };
   const open=DB.teams.filter(t=>!t.t2&&!t.custom&&!t.oqOnly&&!t.partner);
   if(cur==="CL"&&v27Grid()){ $("#grid").innerHTML=["AM","EM","PA","CN"].map(r=>{ const ts=open.filter(t=>t.region===r).sort((a,b)=>String(a.cl||"").localeCompare(String(b.cl||""))); return ts.length?`<div style="grid-column:1/-1;margin:14px 0 2px;font-family:Anton,Oswald,sans-serif;font-size:18px;letter-spacing:.04em;color:var(--${r})">${REG[r].n}</div>`+ts.map(card).join(""):""; }).join(""); }
@@ -8746,7 +8759,7 @@ function openTeam(k){
           ? `<b class='pos'>${DIFF_LBL[diffTier(t)][1]}</b> | 파트너 팀 | 시작 자금 <b>${krwText(startBudget(t.key))}</b>`
           : `<b class='neg'>${DIFF_LBL[diffTier(t)][1]}</b> | 비파트너 (오픈 예선부터) | 시작 자금 <b>${krwText(startBudget(t.key))}</b>`}</div></div>
       <div class="sec"><h3>${v27Grid()?"ROSTER | 2027 시즌 기준":"ROSTER | CHAMPIONS 2026 종료 기준"}</h3>
-        <div class="plist">${t.roster.map(n=>{const p=P(n);return `<div class="pmini lk" onclick="openPlayer('${esc(n)}')" data-tip="${esc(statTip(n))}">${ricon(p.role,14)}<b>${esc(p.name)}</b><span class="o">${p.ovr}</span></div>`}).join("")}</div>
+        <div class="plist">${t.roster.map(n=>{const p=P(n);return `<div class="pmini pface lk" onclick="openPlayer('${esc(n)}')" data-tip="${esc(statTip(n))}">${avatar(avKey(p),regColor(p),p.nat)}<div class="pfn"><b>${esc(p.name)}</b><small>${ricon(p.role,12)} ${esc(natName(p.nat))}</small></div><span class="o">${p.ovr}</span></div>`}).join("")}</div>
 </div></div>
     </div>
     <div class="foot"><span></span>
@@ -15002,7 +15015,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.58 · 12/03 08:38";
+const APP_VER="VCT MANAGE v1.59 · 12/03 08:46";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
