@@ -14691,7 +14691,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.19 · 12/02 17:56";
+const APP_VER="VCT MANAGE v1.20 · 12/02 17:59";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
@@ -14787,13 +14787,13 @@ function retireIdQuiet(id){ G.retYr=G.retYr||{}; G.retYr[id]=G.sea?G.sea.yr:2027
 /* coaches grow by working events: international events (Masters/Champions) give a little, league play and Challengers almost nothing */
 function coEventGrow(ph0,ph){ if(!ph0||ph0.type==="off"||!G.co) return; const intl=ph0.type==="intl";
   const field=new Set(intl?(G.sea.q[ph0.k]||[]):regionTeamsAll()), champ=ph&&ph.champ;
-  const gain=k=>{ if(intl) return field.has(k)?1:0; if(field.has(k)) return Math.random()<0.15?1:0; return Math.random()<0.12?1:0; };
+  const gain=k=>{ if(intl) return field.has(k)?1:0; if(field.has(k)) return Math.random()<0.15?1:0; return Math.random()<0.05?1:0; };
   const keys=DB.teams.filter(t=>!t.t2).map(t=>t.key); const mine=[];
   keys.forEach(k=>{ const id=G.coTeam&&G.coTeam[k], c=id&&G.co[id]; if(!c) return; const n=gain(k); if(!n) return;
     const st=["tac","read","mind","grow"]; for(let i=0;i<n;i++){ const s=st[Math.floor(Math.random()*4)]; if(c[s]!=null) c[s]=Math.min(97,c[s]+1); }
     if(st.every(x=>c[x]!=null)){ c.ovr=Math.round((c.tac+c.read+c.mind+c.grow)/4); if(c.pot!=null) c.pot=Math.max(c.pot,c.ovr); }
     if(k===G.team) mine.push(`${c.n} ${LL("감독","head coach")} +${n}`); });
-  const a=G.ac; if(a){ const n0=gain(G.team); AC_KEYS.forEach(k=>{ const c=a.slot[k]&&a.co[a.slot[k]]; if(!c) return; const n=intl?n0:(Math.random()<(field.has(G.team)?0.15:0.12)?1:0); if(!n) return;
+  const a=G.ac; if(a){ const n0=gain(G.team); AC_KEYS.forEach(k=>{ const c=a.slot[k]&&a.co[a.slot[k]]; if(!c) return; const n=intl?n0:(Math.random()<(field.has(G.team)?0.15:0.05)?1:0); if(!n) return;
     c.r=Math.min(90,c.r+n); c.pot=Math.max(c.pot||c.r,c.r); mine.push(`${c.n} +${n}`); }); }
   if(mine.length&&intl) G.brief=(G.brief||[]).concat([LL(`${ph0.n}을 치르며 코치진이 성장했습니다: ${mine.join(", ")}.`,`The staff grew through ${ph0.n}: ${mine.join(", ")}.`)]); }
 function regionTeamsAll(){ return ["AM","EM","PA","CN"].flatMap(r=>regionTeams(r)); }
