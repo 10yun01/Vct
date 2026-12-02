@@ -13623,7 +13623,7 @@ const COACH_DB=[
  {id:"pal",n:"PAL",real:"Gregor Morton",nat:"스코틀랜드",team:"",y:3,intl:2,st:"dev",car:["2025.11 - 2026.11 | Team Vitality 감독 (Champions 2026 준우승)","2025.06 - 2025.11 | BBL Esports 감독","2024.10 - 2025.06 | BBL Esports 코치","2023.10 - 2024.07 | FOKUS 감독","2023.04 - 2023.10 | WYLDE 감독"]},
  {id:"kundikundi",n:"KUNDIKUNDI",real:"Jiri Honkala",nat:"핀란드",team:"",y:3,intl:0,st:"dev",car:["2026.05 - 2026.11 | Gentle Mates 감독","2026.01 - 2026.05 | Gentle Mates 코치","2025.10 | FOKUS 코치","2023 - 2025 | MOUZ 코치","2021 - 2022 | BIG 감독"]},
  {id:"afronfire",n:"AfrOnfire",real:"Hakan Pınarbaşı",nat:"튀르키예",team:"ef",y:1,intl:0,st:"loose",car:["2026.03 - 현재 | Eternal Fire 감독","2025 - 2026.03 | ULF Esports 감독 (Ascension EMEA 2025 우승)"]},
- {id:"vorz",n:"Vorz",real:"Kakeru Ikarashi",nat:"일본",team:"",y:1,intl:0,st:"set",car:["2026.01 - 2026.11 | DetonatioN FocusMe 감독","2023.12 - 2026.01 | RIDDLE ORDER 코치","2021.12 - 2023.11 | ZETA DIVISION Academy 코치","2021.02 - 2021.12 | NORTHEPTION 코치"]},
+ {id:"vorz",n:"Vorz",real:"Kakeru Ikarashi",nat:"일본",team:"cr",y:1,intl:0,st:"set",car:["2026.11 - 현재 | Crazy Raccoon 감독","2026.01 - 2026.11 | DetonatioN FocusMe 감독","2023.12 - 2026.01 | RIDDLE ORDER 코치","2021.12 - 2023.11 | ZETA DIVISION Academy 코치","2021.02 - 2021.12 | NORTHEPTION 코치"]},
  {id:"termi",n:"termi",real:"편선호",nat:"한국",team:"",y:6,intl:2,st:"set",car:["2020 - 2026.11 | Vision Strikers / DRX 감독 (Champions 2022 3위, 챔피언스 5회 연속 진출)"]},
  {id:"solo",n:"solo",real:"강근철",nat:"한국",team:"gen",y:5,intl:5,st:"anti",car:["2024.01 - 현재 | Gen.G 감독 (Masters Shanghai 2024 우승, Masters Madrid 2024 준우승)","2021.12 - 2023.12 | DAMWON / Dplus 감독","NUTURN, PROPARTY"]},
  {id:"platoon",n:"Platoon",real:"Daniel Zhou",nat:"캐나다",team:"",y:1,intl:0,st:"anti",car:["2026.06 - 2026.11 | Global Esports 감독 (VCT Pacific 2026 Stage 2 우승)","2025.05 - 2026.06 | Global Esports 분석가 / 코치"]},
@@ -13724,11 +13724,12 @@ function genCoach(seed){ const rnd=k=>hash(seed+k), pools=coNamePools();
   const inReg=nats.filter(n=>natReg(n)===myReg), outReg=nats.filter(n=>natReg(n)&&natReg(n)!==myReg);
   const home=myReg&&inReg.length&&(rnd("reg")%100)<60, cand=home?inReg:(outReg.length?outReg:nats);
   const nat=cand[rnd("n")%cand.length];
-  const used=new Set(Object.values((G&&G.co)||{}).map(c=>c.n).concat(G&&G.gen?Object.values(G.gen).map(p=>p.name):[]).concat(DB.players?Object.values(DB.players).map(p=>p.name):[]));
+  const used=new Set(Object.values((G&&G.co)||{}).concat(Object.values((G&&G.ac&&G.ac.co)||{})).map(c=>String(c.n).replace(" (가상)","")).concat(G&&G.gen?Object.values(G.gen).map(p=>p.name):[]).concat(DB.players?Object.values(DB.players).map(p=>p.name):[]));
   const nm=pools[nat]; let n=null; for(let i=0;i<nm.length;i++){ const x=nm[(rnd("a")+i*7)%nm.length]; if(!used.has(x)){ n=x; break; } }
   for(let t=0;!n&&t<40;t++){ const x=nm[(rnd("x"+t))%nm.length], y=nm[(rnd("y"+t))%nm.length]; if(x===y) continue;
     const c=x.slice(0,Math.ceil(x.length/2))+y.slice(Math.floor(y.length/2)).toLowerCase(); const cc=c[0].toUpperCase()+c.slice(1); if(/^[A-Za-z]{4,10}$/.test(cc)&&!used.has(cc)) n=cc; }   // blend two names from the same pool
   if(!n) n=CO_NAMES_A[rnd("a")%CO_NAMES_A.length]+CO_NAMES_B[rnd("b")%CO_NAMES_B.length];
+  { const b0=n; let i=0; while(used.has(n)&&i<60){ n=CO_NAMES_A[(rnd("a")+i*13)%CO_NAMES_A.length]+CO_NAMES_B[(rnd("b")+i*7)%CO_NAMES_B.length]; i++; } if(used.has(n)) n=b0+(2+rnd("z")%97); }
   const rookie=(rnd("r")%100)<8, st=["set","loose","anti","dev"][rnd("s")%4];
   const t2=coT2Teams(nat), lgName=GEN_LG[nat]||"", car=[]; let y=0;
   if(!rookie){ const k=1+rnd("k")%3; let yr=2026; for(let i=0;i<k;i++){ const len=1+rnd("l"+i)%2;
@@ -13736,7 +13737,7 @@ function genCoach(seed){ const rnd=k=>hash(seed+k), pools=coNamePools();
       const role=i===0||rnd("h"+i)%2?"감독":"코치", ach=rnd("w"+i)%5===0?` (${lgName||"지역 리그"} 우승)`:rnd("w"+i)%3===0?` (${lgName||"2부 리그"} 4강)`:"";
       car.push(`${yr-len} - ${yr} | ${team} ${role}${ach}`); y+=len; yr-=len; }
     if(rnd("ex")%4===0) car.push(`${yr-2} - ${yr} | 전 프로 선수 (${lgName||"지역 리그"})`); }
-  return {id:"gc_"+seed,n,real:"",nat,team:null,y:rookie?0:Math.min(5,y),intl:0,st,car:rookie?["감독 경력 없음 (첫 지휘봉)"]:car,gen:true};
+  return {id:"gc_"+seed,n:n+" (가상)",real:"",nat,team:null,y:rookie?0:Math.min(5,y),intl:0,st,car:rookie?["감독 경력 없음 (첫 지휘봉)"]:car,gen:true};
 }
 
 /* coach state lives in G.co (per-save); before a game starts, COACH_DB is read directly */
@@ -13761,19 +13762,21 @@ function t2CoKey(c){ try{ t2Cat(); }catch(e){} const n=String(c.t2n||"").toLower
 function t2CoachSetup(){ if(!G||!G.co||G.coT2v>=2) return;
   if(G.coT2v===1){ G.coT2v=2; COACH_T2.forEach(c=>{ const x=G.co[c.id]; if(x){ Object.assign(x,{y:c.y,intl:c.intl,rb:c.rb,car:c.car}); Object.assign(x,mkCoachStats(x)); } }); return; }
   G.coT2v=2;
-  COACH_T2.forEach(c=>{ if(G.co[c.id]||coIsCoachOnly(c)) return; G.co[c.id]=Object.assign({},c,mkCoachStats(c),{sty:c.st}); const k=t2CoKey(c);
+  COACH_T2.forEach(c=>{ if(G.co[c.id]||coIsCoachOnly(c)) return; G.co[c.id]=Object.assign({},c,mkCoachStats(c),{sty:c.st}); const k=(DB.teams.find(t=>!t.t2&&t.name===c.t2n)||{}).key||t2CoKey(c);
     const cur=k&&G.coTeam[k]?G.co[G.coTeam[k]]:null;
     if(k&&(!cur||cur.gen)&&!(k===G.team&&cur&&!cur.gen)){ if(cur){ G.coFA.push(cur.id); } G.coTeam[k]=c.id; } else G.coFA.push(c.id); }); 
   /* Challengers clubs with no coach listed on vlr.gg/Liquipedia get a generated one */
   Object.values(T2X).forEach(x=>{ if(G.coTeam[x.key]||x.key===G.team) return; const c=addGenCoach("t2_"+x.key); c.y=Math.min(c.y||0,2); c.intl=0; Object.assign(c,mkCoachStats(c)); G.coFA=G.coFA.filter(i=>i!==c.id); G.coTeam[x.key]=c.id; }); }
 function coDBTeam(k){ const tt=T(k); if(tt&&tt.custom&&tt.rep){ const r=tt.rep; return COACH_DB.find(c=>c.team===r)||(tt.t2?COACH_T2.find(c=>t2CoKey(c)===r):null); } return COACH_DB.find(c=>c.team===k)||(T(k)&&T(k).t2?COACH_T2.find(c=>t2CoKey(c)===k):null); }
+function coGenTag(){ const f=c=>{ if(c&&c.gen&&!/가상/.test(c.n)) c.n+=" (가상)"; }; Object.values(G.co||{}).forEach(f); if(G.ac) Object.values(G.ac.co||{}).forEach(f); }
 function initCoaches(){
+  try{ if(G.co) coGenTag(); }catch(e){}
   if(G.co){ try{ t2CoachSetup(); }catch(e){ console.error(e); } coDBMigrate(); try{ coMoveCoachOnly(); }catch(e){ console.error(e); } return; }
   G.co={}; G.coTeam={}; G.coFA=[];
   COACH_DB.forEach(c=>{ G.co[c.id]=Object.assign({},c,mkCoachStats(c),{sty:c.st}); if(c.team) G.coTeam[c.team]=c.id; else G.coFA.push(c.id); });
   G.coDBv=3; for(let i=0;i<20;i++) addGenCoach(G.team+"_"+i);
-  DB.teams.forEach(t=>{ if(G.coTeam[t.key]) return; const g=addGenCoach("vac_"+t.key); G.coFA=G.coFA.filter(x=>x!==g.id); G.coTeam[t.key]=g.id; });
   try{ t2CoachSetup(); }catch(e){ console.error(e); }
+  DB.teams.forEach(t=>{ if(t.t2||G.coTeam[t.key]) return; const g=addGenCoach("vac_"+t.key); G.coFA=G.coFA.filter(x=>x!==g.id); G.coTeam[t.key]=g.id; });
   try{ coMoveCoachOnly(); }catch(e){ console.error(e); }
 }
 /* a "head coach" whose career lists only coach roles (no 감독) belongs on the assistant staff market instead */
@@ -14504,6 +14507,7 @@ function acG(){ if(!G) return null; if(!G.ac){ G.ac={slot:{tac:null,ana:null,min
     /* old "player-coach" saves: move them into the new staff */
     (G.pcs||[]).forEach(c=>{ const p=P(c.id); if(!p) return; const a=acFromPlayer(c.id); a.y=c.y||0; const k=acBestRole(c.id); G.ac.co[a.id]=a; a.role=k; if(!G.ac.slot[k]) G.ac.slot[k]=a.id; else G.ac.fa.push(a.id); });
     (G.pcOff||[]).forEach(id=>acOfferAdd(id,"age",true)); G.pcs=[]; G.pcOff=[]; }
+  try{ if(G.team&&v27()) acRealSeed(); }catch(e){ console.error(e); }
   return G.ac; }
 function acLang(c){ return LANG_OF[c.nat]||"영어"; }
 function acSal(c){ return Math.round((40000+Math.max(0,c.r-40)*2600)*[0.9,1,1.1,1.25,1.45][acTier(c)]/1000)*1000; }
@@ -14657,7 +14661,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.12 · 12/02 17:20";
+const APP_VER="VCT MANAGE v1.13 · 12/02 17:30";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
@@ -14697,6 +14701,28 @@ function bgLeague(ph0,ph,L0){ const my=T(G.team).region, regs=["AM","EM","PA","C
   try{ G.sea.lastLeague=JSON.parse(JSON.stringify({k:ph.k,st:ph.st,others:ph.others,po:ph.po,champ:ph.champ,round:ph.round,name:ph0.n})); }catch(e){}
   intlQualify(ph0,qr); G.sea.hist.push(`${G.sea.yr} ${ph0.n}: ${L("출전권 없음","did not qualify","出場権なし","未获参赛资格")}`);
   L0.push(L(`${ph0.n}에 나가지 못합니다. 대회가 열리는 동안 정비 기간입니다. 우승: ${T(o.champ).name}.`,`We are not in ${ph0.n}. Time to regroup. Champion: ${T(o.champ).name}.`,`${ph0.n}には出場できません。優勝: ${T(o.champ).name}。`,`我们未参加${ph0.n}。冠军: ${T(o.champ).name}。`)); setPhaseEnd(18); }
+
+/* real assistant / position coaches from vlr.gg staff moves (2026 offseason). [handle, real name, nationality, club key or "" (free), kind, coaching years]
+   kind: ac = assistant coach, co = coach, pf = performance coach (mental).
+   grade rule (rating r, then the shared 수습~마이스터 ladder): 56 + club level (VCT partner +8, Challengers/other +4, free 0) + 1.6 x years + 3 per real title, capped 84 */
+const AC_REAL=[["NorthernLights","Tsubasa Ando","일본","cr","co",3],["Jhein","Jhein Cristian Camaño","아르헨티나","lev","ac",2],["Novady","","일본","dfm","ac",1],["Mocchan","","일본","dfm","ac",1],
+ ["xeta","Son Seon-ho (손선호)","한국","drx","co",2],["JUNiOR","Sawada Yuya","일본","zeta","co",3],["Desmo","Casper Rasmussen","덴마크","m8","ac",4],["Zuzanna","Zuzanna Hejduk-Mostowy","폴란드","m8","pf",2],
+ ["jtay","Josh Taylor","영국","gx","ac",3],["slk","Aleksey Lynksov","러시아","vit","ac",2],["Szed","Philipp Schickor","독일","vit","pf",3],["Muggle","Tang Shijun","중국","te","ac",3],["3water","Liu Miao","중국","te","ac",2],
+ ["Meow","Ji Dong-jun (지동준)","한국","ts","co",3],["zelo","Harry Davies","영국","oq_flyquest","ac",2],["sungmin","So Seong-min (소성민)","한국","t1","co",1],["shhhack","Peter Belej","슬로바키아","g2","co",2],
+ ["wayLander","Jan Rahkonen","핀란드","","ac",3],["CheongGak","Lee Il-ho (이일호)","한국","","ac",2],["empty","Lee Won-bin (이원빈)","한국","","co",2],["Sushiboys","Panyawat Subsiriroj","태국","","ac",2],
+ ["Rebecca","Rebecca Wong","싱가포르","","pf",2],["Melofovia","Hirotaka Okazaki","일본","","co",2]];
+function acRealSeed(){ const a=G.ac; if(!a||a.realV>=1) return; a.realV=1;
+  AC_REAL.forEach(([n,real,nat,k,kind,yrs])=>{ const id="acr_"+n; if(a.co[id]) return; const t=k?T(k):null; if(k&&!t) return;
+    const lvl=!k?0:t.partner?8:4, ttl=(typeof CTITLES!=="undefined"&&CTITLES[n.toLowerCase()]||[]).length, r=Math.min(84,Math.round(56+lvl+1.6*yrs+3*ttl));
+    const role=kind==="pf"?"mind":kind==="co"?"tac":(hash(n+"role")%2?"ana":"tac");
+    const c={id,n,real,nat,role,r,pot:Math.min(90,r+2+hash(n+"p")%5),y:0,age:26+hash(n+"a")%12,from:null,car:[k?`2026.11 - 현재 | ${t.name} ${kind==="pf"?"퍼포먼스 코치":kind==="co"?"코치":"어시스턴트 코치"}`:`~ 2026.11 | ${kind==="pf"?"퍼포먼스 코치":"코치"} (현재 무소속)`, `코치 경력 약 ${yrs}년 (vlr.gg)`],club:k||null};
+    const same=x=>String(x.n).toLowerCase()===n.toLowerCase();
+    Object.keys(a.co).filter(x=>x!==id&&same(a.co[x])&&!Object.values(a.slot).includes(x)).forEach(x=>{ delete a.co[x]; a.fa=a.fa.filter(y=>y!==x); });
+    if(G.co) Object.keys(G.co).filter(x=>same(G.co[x])).forEach(x=>{ const tk=Object.keys(G.coTeam||{}).find(q=>G.coTeam[q]===x); if(tk&&!(T(tk)&&T(tk).t2)) return;
+      if(tk){ const g=addGenCoach("rp2_"+tk); G.coFA=G.coFA.filter(y=>y!==g.id); G.coTeam[tk]=g.id; } delete G.co[x]; G.coFA=(G.coFA||[]).filter(y=>y!==x); });
+    a.co[id]=c;
+    if(k===G.team){ if(!a.slot[role]) a.slot[role]=id; else { const free=AC_KEYS.find(x=>!a.slot[x]); if(free){ c.role=free; a.slot[free]=id; } else a.fa.push(id); } }
+    else if(!k) a.fa.push(id); }); }
 /* ================= ACADEMY (vlr.gg academy rosters: T1 Academy, DRX Academy, Gen.G Global Academy, ZETA DIVISION Academy, NRG Academy, KRÜ BLAZE ...) =================
    linked: the club's academy plays in Challengers (its roster is G.rosters[k]); otherwise a club-run squad of vlr-registered academy players + generated prospects */
 const ACAD_MAX=8;
