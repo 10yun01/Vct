@@ -78,11 +78,13 @@
 .pvtop em{font-style:normal;font-family:var(--mono);font-size:24px}
 .pvaggs{display:grid;grid-template-columns:1fr 1fr;gap:14px 22px}
 .pvagg h5{font-size:12px;color:var(--gray);letter-spacing:.08em;margin-bottom:6px;display:flex;align-items:center;gap:6px}
-.pvag{display:grid;grid-template-columns:16px 76px 1fr 28px;gap:8px;align-items:center;font-size:12.5px;margin:5px 0}
+.pvag{display:grid;grid-template-columns:16px 76px 1fr 28px 44px;gap:8px;align-items:center;font-size:12.5px;margin:5px 0}
 .pvag>div{height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden}
 .pvag i{display:block;height:100%}
 .pvag b{font-family:var(--mono);text-align:right}
 .pvag.dim{opacity:.45}
+.pvag em{font-style:normal;font-family:var(--mono);font-size:11.5px;color:var(--gray);text-align:right}
+.pvtop small{font-size:11px;color:var(--gray);font-family:var(--mono)}
 .pvstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .pvstats div{padding:12px 8px;text-align:center;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:8px}
 .pvstats span{display:block;font-size:10.5px;letter-spacing:.12em;color:var(--gray)}
@@ -7801,7 +7803,13 @@ for(const id in OVR_FIX){ const p=DB.players[id]; if(!p||!p.ovr) continue; const
   if(p.prof) p.prof=p.prof.map(v=>Math.max(1,Math.min(99,v+d))); }
 const BASE={}; for(const id in DB.players){ const p=DB.players[id]; BASE[id]={A:{...p.A},ovr:p.ovr,prof:(p.prof||[]).slice(),role:p.role}; }
 /* role drift: agents a player keeps playing (matches) and drilling (scrims/training) move his role, checked once a season */
-function roleUse(id,ag,w){ const a=DB.agents[ag]; if(!a) return; G.ru=G.ru||{}; const u=G.ru[id]=G.ru[id]||{}; u[a[2]]=(u[a[2]]||0)+(w||1); }
+function roleUse(id,ag,w){ const a=DB.agents[ag]; if(!a) return; G.ru=G.ru||{}; const u=G.ru[id]=G.ru[id]||{}; u[a[2]]=(u[a[2]]||0)+(w||1); G.au=G.au||{}; const v=G.au[id]=G.au[id]||{}; v[ag]=(v[ag]||0)+(w||1); }
+/* agent pick share: actual in-game picks once there are enough, otherwise estimated from proficiency (which itself comes from vlr.gg usage) */
+function agPct(id){ const p=P(id); if(!p||!p.prof) return {pct:[],src:"est"};
+  const au=G&&G.au&&G.au[id], tot=au?Object.values(au).reduce((a,b)=>a+b,0):0;
+  if(tot>=12) return {pct:p.prof.map((_,i)=>Math.round((au[i]||0)/tot*1000)/10),src:"game"};
+  const w=p.prof.map(v=>Math.pow(Math.max(0,v-45),2.6)), sw=w.reduce((a,b)=>a+b,0)||1;
+  return {pct:w.map(x=>Math.round(x/sw*1000)/10),src:"est"}; }
 function roleShift(L){ const out=[]; (G.roster||[]).forEach(r=>{ const u=(G.ru||{})[r.id]; if(!u) return; const p=P(r.id); const tot=Object.values(u).reduce((a,b)=>a+b,0); if(tot<18) return;
     const ks=Object.keys(u).sort((a,b)=>u[b]-u[a]), top=ks[0], s1=u[top]/tot, s2=ks[1]?u[ks[1]]/tot:0;
     let nr=s1>=0.6?top:(s1+s2>=0.85&&s2>=0.3?"flex":null); if(!nr||nr===p.role) return;
@@ -8841,8 +8849,10 @@ function openPlayer(id){
   const sd=formSd(p.A.stab), swing=sd<=3?L("거의 없음","Very steady","ほぼなし","很小"):sd<=5?L("적음","Steady","少ない","较小"):sd<=7?L("보통","Average","普通","一般"):L("큼","Streaky","大きい","较大");
   const traits=`<div class="pvtraits"><div><span>${L("IGL 적합도","IGL fit","IGL適性","IGL适合度")}</span><b style="color:${iglVal(p)>=66?"var(--mint)":iglVal(p)>=56?"#f5c542":"var(--red)"}">${iglFitLabel(iglVal(p))} (${Math.round(iglVal(p))})</b></div><div><span>${L("기복","Form swings","波","波动")}</span><b>${swing}</b></div><div><span>${L("주력 요원","Main agents","主力","主力特工")}</span><b>${order.slice(0,3).map(i=>agNm(DB.agents[i])).join(", ")}</b></div></div>`;
   /* ---------- agents ---------- */
-  const agCard=i=>{ const [en,ko,rl]=DB.agents[i], v=p.prof[i]; return `<div class="pvag ${v<40?"dim":""}">${ricon(rl,14)}<span>${LANGK?ko:en}</span><div><i style="width:${v}%;background:${pvCol(v)}"></i></div><b>${v}</b></div>`; };
-  const top3=order.slice(0,3).map(i=>{ const [en,ko,rl]=DB.agents[i], v=p.prof[i]; return `<div class="pvtop">${ricon(rl,22)}<b>${LANGK?ko:en}</b><em style="color:${pvCol(v)}">${v}</em></div>`; }).join("");
+  const AP=agPct(id), pc=i=>{ const x=AP.pct[i]||0; return x>=10?Math.round(x)+"%":x>=0.1?x.toFixed(1)+"%":"-"; };
+  const agCard=i=>{ const [en,ko,rl]=DB.agents[i], v=p.prof[i]; return `<div class="pvag ${v<40?"dim":""}">${ricon(rl,14)}<span>${LANGK?ko:en}</span><div><i style="width:${v}%;background:${pvCol(v)}"></i></div><b>${v}</b><em>${pc(i)}</em></div>`; };
+  const top3=order.slice(0,3).map(i=>{ const [en,ko,rl]=DB.agents[i], v=p.prof[i]; return `<div class="pvtop">${ricon(rl,22)}<b>${LANGK?ko:en}</b><em style="color:${pvCol(v)}">${v}</em><small>${L("픽률","Pick","使用率","使用率")} ${pc(i)}</small></div>`; }).join("");
+  const apNote=AP.src==="game"?L("픽률은 이 세이브에서 경기와 연습에 실제로 쓴 비율입니다.","Pick % from actual use in this save (matches and practice).","使用率はこのセーブでの実績です。","使用率为本存档实际数据。"):L("픽률은 숙련도로 추정한 값입니다. 이 세이브에서 경기를 충분히 뛰면 실제 사용 비율로 바뀝니다.","Pick % is estimated from proficiency until he has played enough in this save.","使用率は熟練度からの推定。十分出場すると実績に切り替わります。","使用率按熟练度估算，出场足够后改为实际数据。");
   const byRole=["duelist","initiator","controller","sentinel"].map(rl=>{ const ids=order.filter(i=>DB.agents[i][2]===rl); if(!ids.length) return ""; return `<div class="pvagg"><h5>${ricon(rl,13)} ${ROLE[rl]?ROLE[rl].k:rl}</h5>${ids.map(agCard).join("")}</div>`; }).join("");
   /* ---------- stats ---------- */
   const st=s?[["Rating",s.r.toFixed(2)],["ACS",Math.round(s.acs)],["K:D",s.kd.toFixed(2)],["KAST",Math.round(s.kast)+"%"],["ADR",s.adr.toFixed(0)],["KPR",s.kpr.toFixed(2)],["APR",s.apr.toFixed(2)],["FK:FD",s.fkfd.toFixed(2)]]:null;
@@ -8865,7 +8875,7 @@ function openPlayer(id){
   const body=
     panel("ov",`<div class="pvcols"><div>${sec(L("능력치","Attributes","能力値","能力"),bars+traits)}</div><div>${sec(L("주력 요원","Top agents","主力エージェント","主力特工"),`<div class="pvtops">${top3}</div>`)}${st?sec(stTitle,quick):""}${titles?`<div class="pvsec">${titles}</div>`:""}${p.memo?`<p class="mute pvnote">${L("이적 기록","Transfer note","移籍記録","转会记录")}: ${esc(p.memo)}</p>`:""}</div></div>`)+
     panel("at",`<div class="pvcols"><div>${sec(L("능력치","Attributes","能力値","能力"),bars)}${traits}</div><div>${sec(L("능력치 그래프","Attribute chart","能力チャート","能力图"),hexBox(id))}</div></div>`)+
-    panel("ag",`<div class="pvtops wide">${top3}</div><div class="pvaggs">${byRole}</div><p class="mute pvnote">${L("숙련도는 vlr.gg 2026 요원 사용 비율과 레이팅으로 산출했습니다.","Proficiency is derived from vlr.gg 2026 agent usage and rating.","熟練度はvlr.gg 2026の使用率とレーティングから算出。","熟练度根据vlr.gg 2026特工使用率与评分计算。")}</p>`)+
+    panel("ag",`<div class="pvtops wide">${top3}</div><div class="pvaggs">${byRole}</div><p class="mute pvnote">${apNote} ${L("숙련도는 vlr.gg 2026 요원 사용 비율과 레이팅으로 산출했습니다.","Proficiency is derived from vlr.gg 2026 agent usage and rating.","熟練度はvlr.gg 2026の使用率とレーティングから算出。","熟练度根据vlr.gg 2026特工使用率与评分计算。")}</p>`)+
     panel("st",sec(stTitle,stGrid)+(pss?`<div class="pvsec">${pss}</div>`:"")+(stg?`<div class="pvsec">${stg}</div>`:""))+
     panel("cr",(titles?`<div class="pvsec">${titles}</div>`:"")+sec(L("경력","Career","経歴","经历"),car))+
     (G?panel("sc",`<div class="pvsec">${scoutBox(id)}</div>`):"");
@@ -14957,7 +14967,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.48 · 12/03 00:22";
+const APP_VER="VCT MANAGE v1.49 · 12/03 00:24";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
