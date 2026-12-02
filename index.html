@@ -14728,13 +14728,19 @@ function acOfferChance(o){ return acChanceP(o.pid,o.why); }
 function acChanceP(pid,why){ const p=P(pid); if(!p) return 0; const age=ageOf(pid), retired=(G.retired||[]).includes(pid);
   let c=age<=24?0.01:age<=28?0.03:age===29?0.15:age===30?0.25:age===31?0.38:age===32?0.5:0.6;
   if(retired) c+=age<=28?0.01:0.15;
-  const ten=(G.seaC&&G.seaC[pid]||[]).filter(x=>x[1]===G.team).length; c+=Math.min(0.2,ten*0.05);
+  const lb=acLoyal(pid); c+=lb;
   if(why==="advised") c+=0.15; if(why==="mil") c-=0.3;
   c+=((G.fame||50)-60)/300;
   const tk=retired?null:teamOf(pid); if(tk&&tk!==G.team) c-=0.12; if(tk===G.team) c+=0.05;
   if(!retired&&p.ovr>80) c-=(p.ovr-80)/60;
-  if(age<=28) c=Math.min(c,0.05);
+  if(age<=28) c=Math.min(c,0.05+lb*0.4);
   return Math.max(0.01,Math.min(0.95,c)); }
+/* loyalty: years played for my club (career history + seasons in this save) -> acceptance bonus, +6%/year up to +30% */
+function acTenureY(pid){ const p=P(pid); if(!p||!G.team) return 0; let m=0;
+  try{ const tb=tenureByTeam(p), nm=(T(G.team).name||"").toLowerCase(); for(const k in tb) if(k.toLowerCase()===nm) m=Math.max(m,tb[k]); }catch(e){}
+  const sc=(G.seaC&&G.seaC[pid]||[]).filter(x=>x[1]===G.team).length;
+  return Math.round(Math.max(m/12,sc)*10)/10; }
+function acLoyal(pid){ return Math.min(0.3,acTenureY(pid)*0.06); }
 function acOfferAnswer(pid,k){ const a=acG(), o=a.off.find(x=>x.pid===pid); if(!o) return; const p=P(pid);
   if(!k){ a.off=a.off.filter(x=>x!==o); acToFA(pid); save(); closeM(); renderAll(); return toast(LL(`${p.name}에게 코치 제안을 하지 않았습니다.`,`No coaching offer for ${p.name}.`)); }
   const ch=acOfferChance(o), old=acIn(k);
@@ -14830,7 +14836,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.42 · 12/02 21:58";
+const APP_VER="VCT MANAGE v1.43 · 12/02 22:02";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
@@ -14904,7 +14910,7 @@ function acDirModal(id){ const p=P(id), a=acG(), rr=acRoleRatings(id), best=acBe
   $("#md").innerHTML=`<button class="x" onclick="closeM()">x</button><div style="padding:20px 22px"><div style="font-size:12px;letter-spacing:.18em;color:#00F5D4">${LL("코치 제안","COACH OFFER")}</div>
     <h2 style="margin:4px 0 6px">${esc(p.name)} <span class="mute" style="font-size:14px">${age}${LL("세","y")} | OVR ${p.ovr}</span></h2>
     <p class="mute" style="font-size:12px;margin:2px 0">${(()=>{ const A=p.A||{}, cr=acCareer(id); return LL(`능력 총합 ${Math.round(((A.fight||55)+(A.util||55)+(A.stab||55)+(A.iq||55))/4)} (OVR ${p.ovr}) | 경험 ${expOf(p)} | 성적 ${cr.pts}점${cr.notes.length?" ("+cr.notes.join(", ")+")":""}`,`Ability ${Math.round(((A.fight||55)+(A.util||55)+(A.stab||55)+(A.iq||55))/4)} (OVR ${p.ovr}) | experience ${expOf(p)} | results ${cr.pts}${cr.notes.length?" ("+cr.notes.join(", ")+")":""}`); })()}</p>
-    <p style="font-size:14px;margin:4px 0">${LL("수락 확률","Acceptance")} <b style="color:${ch>=0.4?"var(--mint)":ch>=0.15?"#f5c542":"var(--red)"};font-size:18px">${Math.round(ch*100)}%</b></p>
+    <p style="font-size:14px;margin:4px 0">${LL("수락 확률","Acceptance")} <b style="color:${ch>=0.4?"var(--mint)":ch>=0.15?"#f5c542":"var(--red)"};font-size:18px">${Math.round(ch*100)}%</b>${(()=>{ const y=acTenureY(id); return y>=0.5?` <span class="mute" style="font-size:12px">| ${LL(`우리 팀 ${y}년 활동: 충성 보너스 +${Math.round(acLoyal(id)*100)}%`,`${y} yrs with us: loyalty +${Math.round(acLoyal(id)*100)}%`)}</span>`:""; })()}</p>
     <p class="mute" style="font-size:12.5px;margin-bottom:10px">${note} ${LL("숫자는 역할별 시작 능력입니다 (* = 이미 코치가 있는 자리, 기존 코치는 FA로 나갑니다). 거절하면 60일 동안 다시 제안할 수 없습니다.","Numbers are his starting rating per role (* = filled; the current coach leaves). After a refusal you must wait 60 days.")}</p>
     <div style="display:flex;gap:6px;flex-wrap:wrap">${AC_KEYS.map(k=>{ const cur=acIn(k); return `<button class="sbtn ${k===best?"on":""}" style="border-color:${AC_ROLES[k].c}" onclick="acDirAnswer('${esc(id)}','${k}')">${AC_ROLES[k].n()} ${Math.max(40,rr[k]-4)}${cur?" *":""}</button>`; }).join("")}</div>
     <div class="foot" style="margin-top:12px"><span></span><button class="ghost" onclick="closeM()">${LL("취소","Cancel")}</button></div></div>`;
