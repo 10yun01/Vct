@@ -12607,7 +12607,6 @@ function tradeEval(k,mine,theirs,cash){
   let block=null;
   if(!mine.length&&!theirs.length) block="주고받을 선수를 한 명 이상 고르세요.";
   else if(!theirs.length&&cash>=0) block="선수만 보내려면 상대가 현금을 내야 합니다 (현금 슬라이더를 왼쪽으로).";
-  else if(aiAfter<5) block=`${T(k).name}의 로스터가 5명 미만이 되어 거래할 수 없습니다.`;
   else if(aiAfter>MAXR) block=`${T(k).name}의 로스터가 ${MAXR}명을 넘습니다.`;
   else if(meAfter>MAXR) block=`우리 로스터가 ${MAXR}명을 넘습니다. 먼저 정리하세요.`;
   else if(cash>0&&G.budget<cash) block="자금이 부족합니다.";
@@ -12721,6 +12720,8 @@ function execTrade(k,mine,theirs,cash,quiet,sal){
   mine.forEach(id=>{ G.roster=G.roster.filter(r=>r.id!==id); if(!G.rosters[k].includes(id)) G.rosters[k].push(id); if(G.iglId===id) G.iglId=null; if(G.tBlock) delete G.tBlock[id]; });
   theirs.forEach(id=>{ try{ phTrack(id,2,"trade"); }catch(e){} G.rosters[k]=G.rosters[k].filter(x=>x!==id); G.roster.push({id,signD:absNow(),cond:75,fat:20,salary:Math.round(marketAsk(P(id))*((sal||{})[id]||1)/1000)*1000,years:2}); });
   G.budget-=cash; sortRoster(k);
+  /* trades may leave a club short: the AI side signs free agents right away to get back to five */
+  try{ let g=0; while((G.rosters[k]||[]).length<5&&g++<5){ if(!aiSign(k,true)) break; } sortRoster(k); }catch(e){ console.error(e); }
   const s=`트레이드: ${T(G.team).name} <-> ${T(k).name} | 영입 ${theirs.map(id=>P(id).name).join(", ")||"-"} / 이적 ${mine.map(id=>P(id).name).join(", ")||"-"}${cash?` / 현금 ${cash>0?"지급":"수령"} ${short(Math.abs(cash))}`:""}`;
   txNews(s); G.log.push(s); G.trades=(G.trades||[]).concat([{k,mine,theirs,cash,w:G.week}]).slice(-20); cleanTradeState();
   closeM(); TR=null; renderAll(); save();
@@ -14836,7 +14837,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.45 · 12/02 22:12";
+const APP_VER="VCT MANAGE v1.46 · 12/02 22:15";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
