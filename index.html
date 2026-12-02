@@ -8566,17 +8566,23 @@ function introHTML(t){
   return out.map(x=>`<p>${esc(x)}</p>`).join("");
 }
 function renderTabs(){
-  $("#tabs").innerHTML = Object.keys(REG).map(r=>`<button class="tab cut ${r===cur?'on':''}" style="--c:var(--${r})" data-r="${r}">VCT ${REG[r].n}<span>${REG[r].k}</span></button>`).join("");
+  $("#tabs").innerHTML = Object.keys(REG).map(r=>`<button class="tab cut ${r===cur?'on':''}" style="--c:var(--${r})" data-r="${r}">VCT ${REG[r].n}<span>${REG[r].k}</span></button>`).join("")
+    +`<button class="tab cut ${cur==="CL"?'on':''}" style="--c:#f5c542" data-r="CL">CHALLENGERS<span>${L("오픈 예선 도전","Open Qualifier","オープン予選","公开预选")}</span></button>`;
   document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{cur=b.dataset.r;renderTabs();renderGrid();});
   let li=$("#legIntro"); if(!li){ li=document.createElement("div"); li.id="legIntro"; $("#tabs").after(li); }
+  if(cur==="CL"){ li.style.setProperty("--c","#f5c542"); li.innerHTML=`<b>CHALLENGERS</b> ${L("파트너가 아닌 팀들입니다. 매 시즌 오픈 예선(킥오프 전)과 오픈 플레이오프(컵 전)를 통과해야 VCT 대회에 나갈 수 있습니다. 지역별 Challengers 대표 팀과 파트너에서 빠진 팀을 고를 수 있습니다.","Non-partner clubs. They must win the Open Qualifier (before Kickoff) and Open Playoffs (before each Cup) to play VCT events.","パートナー外のチーム。オープン予選・オープンプレーオフを突破しないとVCT大会に出られません。","非合作伙伴战队，需通过公开预选赛和公开季后赛才能参加VCT赛事。")}`; return; }
   li.style.setProperty("--c",`var(--${cur})`);
   { const full=String(LEAGUE_INTRO[cur]||""), m=/^(.+?[.。])\s/.exec(full), first=m?m[1]:full; li.innerHTML=`<b>VCT ${REG[cur].n}</b> ${first}${m?` <a class="lk" style="font-size:12px" onclick="this.parentNode.innerHTML='<b>VCT ${REG[cur].n}</b> '+LEAGUE_INTRO[cur]">더 보기</a>`:""}`; }
 }
-function renderGrid(){
-  $("#grid").innerHTML = DB.teams.filter(t=>t.region===cur&&!t.t2&&!t.custom&&!t.oqOnly).map(t=>{
+function v27Grid(){ return DB.teams.some(t=>t.n27); }
+function renderGrid(){ if(cur==="CL"&&!v27Grid()) cur="AM";
+  const card=t=>{
     const flag = t.key==="loud"?`<span class="flag champ">WORLD CHAMP</span>`:CHAMPS.includes(t.key)?`<span class="flag cq">CHAMPS</span>`:!t.partner?`<span class="flag cq" style="border-color:#f5c542;color:#f5c542">${esc(t.cl?trText(t.cl):L("오픈 예선","OPEN QUAL.","オープン予選","公开预选"))}</span>`:"";
     return `<button class="card" style="--c:var(--${t.region})" data-k="${t.key}">${flag}<div class="logo">${logoImg(t)}</div><div class="nm">${t.name}</div>${diffHTML(t)}${(()=>{ const c=coOf(t.key); return c?`<div class="cocard"><span>감독 <b>${esc(c.n)}</b></span><span style="color:${COACH_STYLES[c.st].c}">${COACH_STYLES[c.st].n}</span></div>`:`<div class="cocard mute">감독 공석</div>`; })()}</button>`;
-  }).join("")+custCard();
+  };
+  const open=DB.teams.filter(t=>!t.t2&&!t.custom&&!t.oqOnly&&!t.partner);
+  if(cur==="CL"&&v27Grid()){ $("#grid").innerHTML=["AM","EM","PA","CN"].map(r=>{ const ts=open.filter(t=>t.region===r).sort((a,b)=>String(a.cl||"").localeCompare(String(b.cl||""))); return ts.length?`<div style="grid-column:1/-1;margin:14px 0 2px;font-family:Anton,Oswald,sans-serif;font-size:18px;letter-spacing:.04em;color:var(--${r})">${REG[r].n}</div>`+ts.map(card).join(""):""; }).join(""); }
+  else $("#grid").innerHTML = DB.teams.filter(t=>t.region===cur&&!t.t2&&!t.custom&&!t.oqOnly&&(!v27Grid()||t.partner)).map(card).join("")+custCard();
   document.querySelectorAll("#grid .card:not(.ccard)").forEach(c=>c.onclick=()=>openTeam(c.dataset.k));
 }
 function teamOvr(ids){ const a=ids.map(n=>P(n).ovr).sort((x,y)=>y-x).slice(0,5); return a.length?Math.round(a.reduce((s,v)=>s+v,0)/a.length):0; }
@@ -14651,7 +14657,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.10 · 12/02 17:03";
+const APP_VER="VCT MANAGE v1.11 · 12/02 17:10";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
