@@ -8718,7 +8718,7 @@ function openPlayer(id){
         ${G?`<div style="margin-top:14px">${scoutBox(id)}</div>`:""}</div>
     </div>
     <div class="mf"><span class="mute" style="font-size:12px">${signable?`희망 연봉 수준: 약 ${short(marketAsk(p))}/년${p.status==="T2"?" | 이적료 별도":""}`:""}</span>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${G?`<button class="ghost" onclick="openCompare(${mine?`'${esc(id)}',null`:`(G.roster.find(r=>P(r.id).role==='${p.role}')||G.roster[0]||{}).id,'${esc(id)}'`})">${L("선수 비교","Compare","選手比較","对比")}</button>`:""}${mine?`<button class="ghost" onclick="reSignId('${esc(id)}')">재계약 제의</button>`:""}${mine?retAdvBtn(id):""}${mine&&!(G.tBlock||{})[id]?`<button class="ghost" onclick="listBlock('${esc(id)}')">트레이드 시장에 내놓기</button>`:""}${(()=>{const tk=G&&teamOf(id); return tk&&tk!==G.team?`<button class="ghost" onclick="openRFA('${esc(id)}')">RFA 영입 제의</button><button class="ghost" onclick="openTrade('${tk}','${esc(id)}')">트레이드 문의</button>`:"";})()}${G&&!mine?`<button class="ghost wbtn ${isWatched(id)?"on":""}" data-w="${esc(id)}" onclick="stoveWatch('${esc(id)}',event)">${isWatched(id)?"찜 해제":"찜"}</button>`:""}${signable?`<button class="go cut" style="padding:10px 20px;font-size:14px" onclick="openNego('${esc(id)}')">협상 시작</button>`:""}<button class="ghost" onclick="closePM()">닫기</button></div></div>`;
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${G?`<button class="ghost" onclick="openCompare(${mine?`'${esc(id)}',null`:`(G.roster.find(r=>P(r.id).role==='${p.role}')||G.roster[0]||{}).id,'${esc(id)}'`})">${L("선수 비교","Compare","選手比較","对比")}</button>`:""}${mine?`<button class="ghost" onclick="reSignId('${esc(id)}')">재계약 제의</button>`:""}${mine?retAdvBtn(id):""}${(()=>{ try{ return acDirBtn(id); }catch(e){ return ""; } })()}${mine&&!(G.tBlock||{})[id]?`<button class="ghost" onclick="listBlock('${esc(id)}')">트레이드 시장에 내놓기</button>`:""}${(()=>{const tk=G&&teamOf(id); return tk&&tk!==G.team?`<button class="ghost" onclick="openRFA('${esc(id)}')">RFA 영입 제의</button><button class="ghost" onclick="openTrade('${tk}','${esc(id)}')">트레이드 문의</button>`:"";})()}${G&&!mine?`<button class="ghost wbtn ${isWatched(id)?"on":""}" data-w="${esc(id)}" onclick="stoveWatch('${esc(id)}',event)">${isWatched(id)?"찜 해제":"찜"}</button>`:""}${signable?`<button class="go cut" style="padding:10px 20px;font-size:14px" onclick="openNego('${esc(id)}')">협상 시작</button>`:""}<button class="ghost" onclick="closePM()">닫기</button></div></div>`;
   $("#pm").classList.add("on");
 }
 function closePM(){ $("#pm").classList.remove("on"); }
@@ -14564,8 +14564,18 @@ function acFire(k){ const a=acG(), c=acIn(k); if(!c) return; const pen=Math.roun
 /* ---------- coach offers to retired players ---------- */
 function acOfferAdd(pid,why,silent){ const a=acG(); if(!a||a.off.some(o=>o.pid===pid)||a.co["acp_"+pid]) return;
   a.off.push({pid,why,until:absNow()+30}); if(!silent){ G.acPop=(G.acPop||[]).filter(x=>x!==pid).concat([pid]); } }
-function acOfferChance(o){ const p=P(o.pid), ten=(G.seaC&&G.seaC[o.pid]||[]).filter(x=>x[1]===G.team).length;
-  return Math.max(0.1,Math.min(0.95,0.5+Math.min(0.3,ten*0.06)+(expOf(p)-50)/300+((G.fame||50)-60)/300+(o.why==="advised"?0.15:0)-(o.why==="mil"?0.35:0))); }
+function acOfferChance(o){ return acChanceP(o.pid,o.why); }
+/* will he take a staff job? Age drives it: 28 or younger almost always says no (max 5%). */
+function acChanceP(pid,why){ const p=P(pid); if(!p) return 0; const age=ageOf(pid), retired=(G.retired||[]).includes(pid);
+  let c=age<=24?0.01:age<=28?0.03:age===29?0.15:age===30?0.25:age===31?0.38:age===32?0.5:0.6;
+  if(retired) c+=age<=28?0.01:0.15;
+  const ten=(G.seaC&&G.seaC[pid]||[]).filter(x=>x[1]===G.team).length; c+=Math.min(0.2,ten*0.05);
+  if(why==="advised") c+=0.15; if(why==="mil") c-=0.3;
+  c+=((G.fame||50)-60)/300;
+  const tk=retired?null:teamOf(pid); if(tk&&tk!==G.team) c-=0.12; if(tk===G.team) c+=0.05;
+  if(!retired&&p.ovr>80) c-=(p.ovr-80)/60;
+  if(age<=28) c=Math.min(c,0.05);
+  return Math.max(0.01,Math.min(0.95,c)); }
 function acOfferAnswer(pid,k){ const a=acG(), o=a.off.find(x=>x.pid===pid); if(!o) return; const p=P(pid);
   if(!k){ a.off=a.off.filter(x=>x!==o); acToFA(pid); save(); closeM(); renderAll(); return toast(LL(`${p.name}에게 코치 제안을 하지 않았습니다.`,`No coaching offer for ${p.name}.`)); }
   const ch=acOfferChance(o), old=acIn(k);
@@ -14582,9 +14592,9 @@ function acOfferHTML(pid){ const a=acG(), o=a.off.find(x=>x.pid===pid); if(!o) r
   return `<div class="trp" style="cursor:default;align-items:flex-start;flex-wrap:wrap;gap:8px">${avatar(avKey(p),regColor(p),p.nat)}<div style="flex:1;min-width:200px;font-size:12px"><b>${esc(p.name)}</b> <span class="mute">${ageOf(pid)}${LL("세","y")} | ${why} | ${LL("수락 확률","acceptance")} ${Math.round(ch*100)}% | ${LL("남은 기간","expires in")} ${Math.max(0,o.until-absNow())}${LL("일","d")}</span>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${AC_KEYS.map(k=>{ const cur=acIn(k); return `<button class="sbtn ${k===best?"on":""}" style="border-color:${AC_ROLES[k].c}" onclick="acOfferAnswer('${esc(pid)}','${k}')" title="${cur?esc(LL(`지금 ${cur.n} (${cur.r}) 자리`,`replaces ${cur.n} (${cur.r})`)):""}">${AC_ROLES[k].n()} ${Math.max(40,rr[k]-4)}${cur?" *":""}</button>`; }).join("")}<button class="sbtn red" onclick="acOfferAnswer('${esc(pid)}',null)">${LL("제안 안 함","No offer")}</button></div></div></div>`; }
 function acOfferModal(pid){ const h=acOfferHTML(pid); if(!h) return; $("#md").style.setProperty("--c","#00F5D4");
-  $("#md").innerHTML=`<button class="x" onclick="closeM()">x</button><div style="font-size:12px;letter-spacing:.18em;color:#00F5D4">${LL("은퇴 선수 코치 제안","COACH OFFER")}</div>
+  $("#md").innerHTML=`<button class="x" onclick="closeM()">x</button><div style="padding:20px 22px"><div style="font-size:12px;letter-spacing:.18em;color:#00F5D4">${LL("은퇴 선수 코치 제안","COACH OFFER")}</div>
     <h2 style="margin:4px 0 8px">${esc(P(pid).name)}</h2><p class="mute" style="font-size:13px;margin-bottom:10px">${LL("은퇴한 선수에게 코치진 자리를 제안할 수 있습니다. 숫자는 역할별 시작 능력입니다 (* = 이미 코치가 있는 자리, 기존 코치는 FA로 나갑니다). 지금 정하지 않으면 구단 탭에서 30일 안에 답할 수 있습니다.","Offer a staff role to the retired player. Numbers are his starting rating per role (* = filled; the current coach leaves). You can also answer within 30 days from the Club tab.")}</p>${h}
-    <div class="foot" style="margin-top:12px"><span></span><button class="ghost" onclick="closeM()">${LL("나중에","Later")}</button></div>`;
+    <div class="foot" style="margin-top:12px"><span></span><button class="ghost" onclick="closeM()">${LL("나중에","Later")}</button></div></div>`;
   $("#ov").classList.add("on"); }
 function acPopCheck(tries){ if(!G||!G.acPop||!G.acPop.length) return; tries=tries||0;
   const busy=(typeof AUTO!=="undefined"&&AUTO)||(typeof FAST!=="undefined"&&FAST)||$("#ov").classList.contains("on")||($("#mt")&&$("#mt").classList.contains("on"))||($("#cfm")&&$("#cfm").classList.contains("on"));
@@ -14661,7 +14671,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.13 · 12/02 17:30";
+const APP_VER="VCT MANAGE v1.14 · 12/02 17:39";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
@@ -14723,6 +14733,35 @@ function acRealSeed(){ const a=G.ac; if(!a||a.realV>=1) return; a.realV=1;
     a.co[id]=c;
     if(k===G.team){ if(!a.slot[role]) a.slot[role]=id; else { const free=AC_KEYS.find(x=>!a.slot[x]); if(free){ c.role=free; a.slot[free]=id; } else a.fa.push(id); } }
     else if(!k) a.fa.push(id); }); }
+
+/* ---------- coaching offer from the player page (any player, playing or retired) ---------- */
+function acDirBtn(id){ if(!G||!G.team) return ""; const p=P(id); if(!p) return ""; const a=acG(); if(Object.values(a.slot).includes("acp_"+id)) return `<button class="ghost" disabled style="opacity:.45">${LL("우리 코치진","On our staff")}</button>`;
+  const lk=(a.lock[id]||0)>absNow(); if(lk) return `<button class="ghost" disabled style="opacity:.45">${LL(`코치 제안 (거절됨, ${a.lock[id]-absNow()}일 후 가능)`,`Coach offer (declined, ${a.lock[id]-absNow()}d)`)}</button>`;
+  return `<button class="ghost" onclick="acDirModal('${esc(id)}')">${LL("코치 제안","Offer a coaching job")} ${Math.round(acChanceP(id)*100)}%</button>`; }
+function acDirModal(id){ const p=P(id), a=acG(), rr=acRoleRatings(id), best=acBestRole(id), ch=acChanceP(id), age=ageOf(id), retired=(G.retired||[]).includes(id), tk=retired?null:teamOf(id);
+  try{ closePM(); }catch(e){}
+  const note=age<=28?LL("아직 젊어서 현역 생활을 이어가고 싶어 합니다. 거의 거절합니다.","Still young and wants to keep playing. Almost always says no."):retired?LL("은퇴한 선수입니다.","Already retired."):tk===G.team?LL("우리 선수입니다. 수락하면 현역에서 은퇴하고 코치진으로 옮깁니다.","Our player. If he accepts he retires and joins the staff."):tk?LL(`${T(tk).name} 소속입니다. 수락하면 현역 은퇴 후 우리 코치진으로 옵니다. 소속 선수라 확률이 낮습니다.`,`Plays for ${T(tk).name}. If he accepts he retires and joins us; lower odds while under contract.`):LL("FA 선수입니다. 수락하면 현역에서 은퇴하고 코치진으로 옵니다.","Free agent. If he accepts he retires and joins the staff.");
+  $("#md").style.setProperty("--c","#00F5D4");
+  $("#md").innerHTML=`<button class="x" onclick="closeM()">x</button><div style="padding:20px 22px"><div style="font-size:12px;letter-spacing:.18em;color:#00F5D4">${LL("코치 제안","COACH OFFER")}</div>
+    <h2 style="margin:4px 0 6px">${esc(p.name)} <span class="mute" style="font-size:14px">${age}${LL("세","y")} | OVR ${p.ovr}</span></h2>
+    <p style="font-size:14px;margin:4px 0">${LL("수락 확률","Acceptance")} <b style="color:${ch>=0.4?"var(--mint)":ch>=0.15?"#f5c542":"var(--red)"};font-size:18px">${Math.round(ch*100)}%</b></p>
+    <p class="mute" style="font-size:12.5px;margin-bottom:10px">${note} ${LL("숫자는 역할별 시작 능력입니다 (* = 이미 코치가 있는 자리, 기존 코치는 FA로 나갑니다). 거절하면 60일 동안 다시 제안할 수 없습니다.","Numbers are his starting rating per role (* = filled; the current coach leaves). After a refusal you must wait 60 days.")}</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${AC_KEYS.map(k=>{ const cur=acIn(k); return `<button class="sbtn ${k===best?"on":""}" style="border-color:${AC_ROLES[k].c}" onclick="acDirAnswer('${esc(id)}','${k}')">${AC_ROLES[k].n()} ${Math.max(40,rr[k]-4)}${cur?" *":""}</button>`; }).join("")}</div>
+    <div class="foot" style="margin-top:12px"><span></span><button class="ghost" onclick="closeM()">${LL("취소","Cancel")}</button></div></div>`;
+  $("#ov").classList.add("on"); }
+function acDirAnswer(id,k){ const p=P(id), a=acG(), ch=acChanceP(id), retired=(G.retired||[]).includes(id), tk=retired?null:teamOf(id), old=acIn(k);
+  if(Math.random()>ch){ a.lock[id]=absNow()+60; G.log.push(`${p.name} 코치 제안 거절`); save(); closeM(); renderAll();
+    const age=ageOf(id); return infoBox(LL("코치 제안 거절","Offer declined"),LL(`${esc(p.name)}: "${age<=28?"아직은 선수로 더 뛰고 싶습니다. 제안은 감사합니다.":tk&&tk!==G.team?"지금 팀과의 약속이 있어서요. 죄송합니다.":"조금 더 생각해 보고 싶습니다."}"`,`${esc(p.name)}: "${age<=28?"I still want to play. Thanks for the offer.":"Not right now, sorry."}"`)); }
+  if(!retired){ const i=G.roster.findIndex(x=>x.id===id); retireIdQuiet(id); for(const q in G.rosters) G.rosters[q]=G.rosters[q].filter(x=>x!==id); if(i>-1){ G.roster.splice(i,1); if(G.iglId===id) G.iglId=null; }
+    txNews(LL(`${p.name}, 현역 은퇴 후 ${T(G.team).name} 코치진 합류`,`${p.name} retires and joins ${T(G.team).name}'s staff`)); }
+  a.off=a.off.filter(o=>o.pid!==id); G.acPop=(G.acPop||[]).filter(x=>x!==id);
+  Object.keys(a.co).filter(x=>a.co[x].from===id&&x!=="acp_"+id).forEach(x=>{ delete a.co[x]; a.fa=a.fa.filter(y=>y!==x); });
+  a.fa=a.fa.filter(y=>y!=="acp_"+id);
+  const c=acFromPlayer(id,k); a.co[c.id]=c; if(old) a.fa.push(old.id); a.slot[k]=c.id;
+  G.log.push(`${p.name} ${AC_ROLES[k].n()}로 합류`); save(); closeM(); renderAll();
+  infoBox(LL("코치 합류","New coach"),LL(`${esc(p.name)}이 ${AC_ROLES[k].n()}로 합류했습니다. 능력 ${c.r} (성장 가능 ${c.pot}), 연봉 ${short(acSal(c))}.${old?` ${esc(old.n)} 코치는 FA로 나갔습니다.`:""}`,`${esc(p.name)} joins as ${AC_ROLES[k].n()}. Rating ${c.r}, salary ${short(acSal(c))}.`)); }
+/* retire without the automatic offer pop-up (we already made the offer) */
+function retireIdQuiet(id){ G.retYr=G.retYr||{}; G.retYr[id]=G.sea?G.sea.yr:2027; G.retired=(G.retired||[]).concat([id]); G.signedElsewhere=(G.signedElsewhere||[]).concat([id]); G.retWhy=G.retWhy||{}; G.retWhy[id]="coach"; try{ retNumCheck(id); }catch(e){} }
 /* ================= ACADEMY (vlr.gg academy rosters: T1 Academy, DRX Academy, Gen.G Global Academy, ZETA DIVISION Academy, NRG Academy, KRÜ BLAZE ...) =================
    linked: the club's academy plays in Challengers (its roster is G.rosters[k]); otherwise a club-run squad of vlr-registered academy players + generated prospects */
 const ACAD_MAX=8;
