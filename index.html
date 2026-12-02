@@ -13889,13 +13889,14 @@ function coDBTeam(k){ const tt=T(k); if(tt&&tt.custom&&tt.rep){ const r=tt.rep; 
 function coNatTxt(c){ return natName(c.nat)+(c&&c.gen?" (가상)":""); }
 function coGenTag(){ const f=c=>{ if(c&&c.n) c.n=String(c.n).replace(" (가상)",""); }; Object.values(G.co||{}).forEach(f); if(G.ac) Object.values(G.ac.co||{}).forEach(f); }
 function initCoaches(){
+  try{ if(G.co&&(G.coVacV||0)<1){ G.coVacV=1; Object.keys(G.coTeam||{}).forEach(k=>{ const id=G.coTeam[k]; if(/^gc_vac_/.test(id)&&k!==G.team){ delete G.coTeam[k]; if(!G.coFA.includes(id)) G.coFA.push(id); } }); } }catch(e){}
   try{ if(G.co) coGenTag(); if(G.co&&G.co.c2c_7780&&G.co.c2c_7780.intl>1.5){ G.co.c2c_7780.intl=1.5; } if(G.co&&(G.coIntlV||0)<1){ G.coIntlV=1; ["c2c_60652","c2c_51477","c2c_2368","c2c_36971","c2c_2210","c2c_2196","c2c_62377","c2c_46549","c2c_3869","c2c_46195","c2c_10878","c2c_29669","c2c_48982","c2c_14661","c2c_39524","c2c_20847","c2c_4854","c2c_2741","c2c_333","c2c_30830","c2c_6313","c2c_6274","c2c_5642","c2c_23184","c2c_4337","c2c_14316","c2c_706","c2c_20401","c2c_26200","c2c_21914","c2c_15749","c2c_44768","c2c_22613","c2c_3157","c2c_9123","c2c_8479","c2c_3461","c2c_1289","c2c_23560","c2c_39252","c2c_9476","c2c_20578","c2c_45821","c2c_30379","c2c_8819","c2c_44105","c2c_lq_hype"].forEach(id=>{ if(G.co[id]){ G.co[id].intl=0; try{ Object.assign(G.co[id],mkCoachStats(G.co[id])); }catch(e){} } }); } }catch(e){}
   if(G.co){ try{ t2CoachSetup(); }catch(e){ console.error(e); } coDBMigrate(); try{ coMoveCoachOnly(); }catch(e){ console.error(e); } return; }
   G.co={}; G.coTeam={}; G.coFA=[];
   COACH_DB.forEach(c=>{ G.co[c.id]=Object.assign({},c,mkCoachStats(c),{sty:c.st}); if(c.team) G.coTeam[c.team]=c.id; else G.coFA.push(c.id); });
   G.coDBv=3; for(let i=0;i<20;i++) addGenCoach(G.team+"_"+i);
   try{ t2CoachSetup(); }catch(e){ console.error(e); }
-  DB.teams.forEach(t=>{ if(t.t2||G.coTeam[t.key]) return; const g=addGenCoach("vac_"+t.key); G.coFA=G.coFA.filter(x=>x!==g.id); G.coTeam[t.key]=g.id; });
+  /* clubs without a confirmed real head coach are left without one (no generated stand-in) */
   try{ coMoveCoachOnly(); }catch(e){ console.error(e); }
 }
 /* a "head coach" whose career lists only coach roles (no 감독) belongs on the assistant staff market instead */
@@ -14811,7 +14812,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.34 · 12/02 21:16";
+const APP_VER="VCT MANAGE v1.35 · 12/02 21:26";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
