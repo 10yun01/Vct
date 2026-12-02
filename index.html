@@ -14572,6 +14572,13 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
     ${vets.length?`<div style="margin-top:8px"><b>${LL("은퇴 권유 대상 (29세 이상)","Veterans (29+)")}</b><div style="display:flex;flex-direction:column;gap:4px;margin-top:4px">${vets.map(r=>{ const p=P(r.id); return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px"><span style="min-width:150px"><b>${esc(p.name)}</b> ${ageOf(r.id)}${LL("세","y")} | OVR ${p.ovr} | ${LL("사기","morale")} ${morOf(r)}</span>${retAdvBtn(r.id)}</div>`; }).join("")}</div></div>`:""}</div>`; }
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
+/* version tag on the start screens (bottom-left); release.py fills in the version */
+const APP_VER="VCT MANAGE v1.1 · 12/02 14:01";
+(function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
+  d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
+  document.body.appendChild(d); const lob=document.getElementById("lobby");
+  const f=()=>{ const inGame=lob&&lob.style.display&&lob.style.display!=="none"; d.style.display=inGame?"none":""; };
+  f(); if(lob&&typeof MutationObserver!=="undefined") new MutationObserver(f).observe(lob,{attributes:true,attributeFilter:["style"]}); })();
 /* notice when this viewer blocks storage: the game runs, but progress is lost when the page closes */
 (function(){ if(!window.__noStore) return; setTimeout(function(){ if(document.getElementById("noStoreBar")) return; const d=document.createElement("div"); d.id="noStoreBar";
   d.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#7c2d12;color:#fff;font:600 13px/1.5 sans-serif;padding:10px 40px 10px 14px;text-align:center";
