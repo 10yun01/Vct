@@ -8186,18 +8186,18 @@ function genCareer(p){
 function teamLabel(p){ return p.gen&&p.teamFull&&p.teamFull!==p.team ? `${p.team} (${p.teamFull})` : (p.team||"-"); }
 /* --- ownership --- */
 /* academy link: a VCT club's academy roster ("T1 Academy", "Gen.G Global Academy", "KC Blue Stars" ...) */
-const ACAD_ALIAS={kc:["kcbluestars"]};
+const ACAD_ALIAS={kc:["kcbluestars"],kru:["krblaze"],dfm:["dfmacademy"],gen:["gengglobalacademy"]};
 function acadOfTeam(k,teamName){ const t=T(k); if(!t||t.t2||!teamName) return false; const n=String(teamName).toLowerCase().replace(/[^a-z0-9]/g,""), b=t.name.toLowerCase().replace(/[^a-z0-9]/g,"");
   if((ACAD_ALIAS[k]||[]).includes(n)) return true; return n.length>b.length&&n.startsWith(b)&&/academy|academia|akademi|youth|junior|bluestars/.test(n); }
 /* players under contract at a Challengers club can be bought by VCT clubs at any time */
 function t2Held(id){ for(const k in (G&&G.rosters||{})) if(T(k)&&T(k).t2&&G.rosters[k].includes(id)) return k; return null; }
 function t2Release(id,to){ const k=t2Held(id); if(!k) return null; G.rosters[k]=G.rosters[k].filter(x=>x!==id); if(G.t2mem&&k===G.team) return k; try{ G.aiPlan=G.aiPlan||{}; (G.aiPlan[k]=G.aiPlan[k]||[]).unshift(absNow()+2); }catch(e){} return k; }
-function ownedSet(){ const s=new Set(G.roster.map(r=>r.id)); for(const k in G.rosters) G.rosters[k].forEach(id=>s.add(id)); (G.signedElsewhere||[]).forEach(id=>s.add(id)); return s; }
-function isFree(p){ return p.status==="FA"||p.status==="T2"||p.gen||(G&&G.freed&&G.freed.includes(p.id)); }
+function ownedSet(){ const s=new Set(G.roster.map(r=>r.id)); if(G.acad&&G.acad.ros) G.acad.ros.forEach(id=>s.add(id)); for(const k in G.rosters) G.rosters[k].forEach(id=>s.add(id)); (G.signedElsewhere||[]).forEach(id=>s.add(id)); return s; }
+function isFree(p){ if(G&&G.acad&&!G.acad.k&&G.acad.ros&&G.acad.ros.includes(p.id)) return false; return p.status==="FA"||p.status==="T2"||p.gen||(G&&G.freed&&G.freed.includes(p.id)); }
 /* current club tracking: remembers each player's last club so released players show as FA (ex-club) */
 function trackTeams(){ if(!G||!G.roster) return; G.curT=G.curT||{}; G.roster.forEach(r=>G.curT[r.id]=G.team); for(const k in (G.rosters||{})) G.rosters[k].forEach(id=>G.curT[id]=k); }
 function lastTeamName(p){ const k=G&&G.curT&&G.curT[p.id]; return k&&T(k)?T(k).name:(p.team||"-"); }
-function curTeamTag(p){ const k=teamOf(p.id); if(k) return (k===G.team?L("내 구단","My club","自クラブ","本队"):L("소속","Club","所属","所属")+" "+T(k).name);
+function curTeamTag(p){ if(G&&G.acad&&acadRos().includes(p.id)) return L("내 아카데미","My academy","自アカデミー","本队青训"); const k=teamOf(p.id); if(k) return (k===G.team?L("내 구단","My club","自クラブ","本队"):L("소속","Club","所属","所属")+" "+T(k).name);
   if(p.gen) return p.team==="무소속"?"무소속":"소속 "+teamLabel(p);
   if(p.status==="T2"&&!(G&&G.curT&&G.curT[p.id])) return L("2부","Tier 2","2部","二级")+" "+(p.team||"-");
   return "FA ("+L("이전 ","ex-","前","前")+lastTeamName(p)+")"; }
@@ -9528,7 +9528,7 @@ function advance0(){ if(!G||!G.sea) return;
     else if(ev==="media"){ r.fat=Math.min(100,r.fat+mediaFat()); }
     if(r.fat>75) r.cond=Math.max(15,r.cond-6);
   });
-  try{ moraleDay(ev,b); }catch(e){ console.error(e); } try{ acDaily(); acOffersTick(); }catch(e){ console.error(e); }
+  try{ moraleDay(ev,b); }catch(e){ console.error(e); } try{ acDaily(); acOffersTick(); }catch(e){ console.error(e); } try{ acadDaily(); }catch(e){ console.error(e); }
   try{ injuryDay(b); }catch(e){ console.error(e); }
   { const st=starters().map(r=>r.id), bn=G.roster.slice(5).map(r=>r.id); let up=[];
     if(ev==="scrim"){ up=useXP(st,14,true).concat(useXP(bn,3)); }
@@ -9601,7 +9601,7 @@ function openSheet(k,keep){
   const titles={squad:"선수단 / 훈련",market:"이적시장 / 스카우팅",tactic:"전술 / 스크림",club:"구단 / 시설",league:"리그 / 일정",trophy:"트로피 전시장"};
   $("#shTitle").textContent=titles[k];
   const sc=body.scrollTop;
-  if(k==="squad") body.innerHTML=squadHTML();
+  if(k==="squad") body.innerHTML=squadHTML()+(()=>{ try{ return acadHTML(); }catch(e){ console.error(e); return ""; } })();
   if(k==="market") { body.innerHTML=marketHTML(); bindMarket(); }
   if(k==="tactic") body.innerHTML=tacticHTML();
   if(k==="club") body.innerHTML=jobHTML()+phPanelHTML()+coachHTML()+`<div style="height:18px"></div>`+clubHTML();
@@ -14620,12 +14620,70 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.5 · 12/02 16:10";
+const APP_VER="VCT MANAGE v1.6 · 12/02 16:27";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
   const f=()=>{ const inGame=lob&&lob.style.display&&lob.style.display!=="none"; d.style.display=inGame?"none":""; };
   f(); if(lob&&typeof MutationObserver!=="undefined") new MutationObserver(f).observe(lob,{attributes:true,attributeFilter:["style"]}); })();
+
+/* ================= ACADEMY (vlr.gg academy rosters: T1 Academy, DRX Academy, Gen.G Global Academy, ZETA DIVISION Academy, NRG Academy, KRÜ BLAZE ...) =================
+   linked: the club's academy plays in Challengers (its roster is G.rosters[k]); otherwise a club-run squad of vlr-registered academy players + generated prospects */
+const ACAD_MAX=8;
+function acadName(k){ const t=T(k); if(!t) return "Academy"; const lk=acadLinkKey(k); if(lk) return T(lk).name;
+  const reg=acadVlr(k); if(reg.length) return reg[0].team; return t.name+" Academy"; }
+function acadLinkKey(k){ for(const x in (G&&G.rosters||{})){ const t=T(x); if(t&&t.t2&&acadOfTeam(k,t.name)) return x; } return null; }
+function acadVlr(k){ const own=ownedSet(); return Object.values(DB.players).filter(p=>p.status!=="RET"&&p.status!=="VCT"&&p.team&&acadOfTeam(k,p.team)&&!own.has(p.id)&&!(G.retired||[]).includes(p.id)); }
+function acadG(){ if(!G||!G.team) return null; if(G.acad&&G.acad.team===G.team) return G.acad;
+  const k=G.team, lk=acadLinkKey(k); const a=G.acad={v:1,team:k,k:lk,name:null,ros:[],lv:1,joined:{}}; a.name=lk?T(lk).name:acadName(k);
+  if(!lk){ const t=T(k); acadVlr(k).sort((x,y)=>y.ovr-x.ovr).slice(0,6).forEach(p=>a.ros.push(p.id));
+    const nats={}; (G.roster||[]).forEach(r=>{ const n=P(r.id).nat; nats[n]=(nats[n]||0)+1; }); const nat=Object.keys(nats).sort((x,y)=>nats[y]-nats[x])[0]||"한국";
+    while(a.ros.length<5){ const p=acadGen(nat); if(!p) break; a.ros.push(p.id); } }
+  (a.k?G.rosters[a.k]:a.ros).forEach(id=>a.joined[id]=absNow());
+  return a; }
+function acadGen(nat){ if(!G.gen) G.gen={}; const taken=new Set(allPlayers().map(p=>String(p.name).toLowerCase())); const h=procHandle(nat,taken); if(!h) return null;
+  const p=makeGen(h,nat); p.ay=G.ageY||0; p.rk=G.sea?G.sea.yr:2027; p.team=G.acad?G.acad.name:"Academy"; p.ovr=Math.max(50,Math.min(72,p.ovr+rint(6,12))); p.pot=Math.min(92,Math.max(p.pot||0,p.ovr)+rint(6,14)); G.gen[p.id]=p; return p; }
+function acadRos(){ const a=G&&G.acad; if(!a) return []; if(a.k) return (G.rosters[a.k]||[]); return a.ros; }
+function acadWeek(){ const a=G.acad; if(!a) return 0; return 4000*a.lv+(a.k?0:acadRos().length*1500); }
+function acadDaily(){ const a=acadG(); if(!a) return; if(a.k&&!G.rosters[a.k]){ a.k=null; }
+  if(absNow()%7) return;
+  G.budget-=acadWeek();
+  acadRos().forEach(id=>{ const p=P(id); if(!p||p.ovr>=potOf(id)) return; const age=ageOf(id), ch=(0.16+0.07*a.lv)*(age<=20?1.25:age<=23?1:0.6); if(Math.random()<ch){ ovrAdd(id,1); } }); }
+function acadCallUp(id){ const a=acadG(); if(!acadRos().includes(id)) return; const p=P(id);
+  if(G.roster.length>=MAXR) return toast(L(`1군 정원(${MAXR}명)이 찼습니다.`,`First team is full (${MAXR}).`,`1軍の枠(${MAXR}人)が埋まっています。`,`一队名额(${MAXR}人)已满。`));
+  const sal=Math.max(30000,Math.round(marketAsk(p)*0.6/1000)*1000);
+  confirmBox(L(`${esc(p.name)} 콜업`,`Call up ${esc(p.name)}`,`${esc(p.name)}を昇格`,`提拔${esc(p.name)}`),
+    L(`아카데미에서 1군으로 올립니다. 이적료 없이 2년 계약, 연봉 ${short(sal)}.`,`Promote from the academy. No fee, 2-year deal at ${short(sal)}.`,`アカデミーから1軍へ。移籍金なし、2年契約、年俸${short(sal)}。`,`从青训提拔至一队。无转会费，2年合同，年薪${short(sal)}。`),
+    L("콜업","Call up","昇格","提拔"),()=>{ if(a.k) G.rosters[a.k]=G.rosters[a.k].filter(x=>x!==id); else a.ros=a.ros.filter(x=>x!==id);
+      if(a.k){ try{ G.aiPlan=G.aiPlan||{}; (G.aiPlan[a.k]=G.aiPlan[a.k]||[]).unshift(absNow()+2); }catch(e){} }
+      G.roster.push({id,cond:85,fat:10,salary:sal,years:2,signD:absNow(),acad:1}); try{ phTrack(id,2,"sign"); }catch(e){}
+      G.log.push(`${p.name} 아카데미에서 콜업`); try{ txNews(`${T(G.team).name}, 아카데미의 ${p.name}를 1군으로 콜업`); }catch(e){}
+      G.brief=(G.brief||[]).concat([L(`${p.name} 선수를 아카데미에서 1군으로 콜업했습니다.`,`${p.name} was called up from the academy.`,`${p.name}をアカデミーから1軍に昇格させました。`,`${p.name}已从青训提拔至一队。`)]);
+      renderAll(); save(); openSheet("squad",true); }); }
+function acadSendDown(id){ const a=acadG(); const i=G.roster.findIndex(r=>r.id===id); if(i<0) return; const p=P(id);
+  if(acadRos().length>=ACAD_MAX) return toast(L("아카데미 정원이 찼습니다.","Academy is full.","アカデミーの枠が埋まっています。","青训名额已满。"));
+  if(ageOf(id)>23) return toast(L("만 23세 이하만 아카데미로 내려보낼 수 있습니다.","Only players aged 23 or under can be sent down.","23歳以下のみ降格できます。","只有23岁及以下选手可下放。"));
+  confirmBox(L(`${esc(p.name)} 아카데미행`,`Send ${esc(p.name)} down`,`${esc(p.name)}をアカデミーへ`,`下放${esc(p.name)}`),
+    L("1군 계약을 정리하고 아카데미에서 키웁니다. 언제든 다시 콜업할 수 있습니다.","Ends the first-team deal; he develops in the academy and can be called up again any time.","1軍契約を解消してアカデミーで育成します。いつでも再昇格できます。","解除一队合同，在青训培养，可随时再次提拔。"),
+    L("내려보내기","Send down","降格","下放"),()=>{ G.roster.splice(i,1); if(a.k) G.rosters[a.k].push(id); else a.ros.push(id); a.joined[id]=absNow();
+      G.log.push(`${p.name} 아카데미로 이동`); renderAll(); save(); openSheet("squad",true); }); }
+function acadUpgrade(){ const a=acadG(); if(a.lv>=3) return; const cost=[0,300000,700000][a.lv];
+  if(G.budget<cost) return toast(L("예산이 부족합니다.","Not enough budget.","予算が足りません。","预算不足。"));
+  G.budget-=cost; a.lv++; G.log.push(`아카데미 Lv.${a.lv}`); renderAll(); save(); openSheet("squad",true); }
+function acadScout(){ const a=acadG(); if(a.k) return; if(acadRos().length>=ACAD_MAX) return toast(L("아카데미 정원이 찼습니다.","Academy is full.","アカデミーの枠が埋まっています。","青训名额已满。"));
+  const cost=25000; if(G.budget<cost) return toast(L("예산이 부족합니다.","Not enough budget.","予算が足りません。","预算不足。"));
+  const nats={}; G.roster.forEach(r=>{ const n=P(r.id).nat; nats[n]=(nats[n]||0)+1; }); const nat=Object.keys(nats).sort((x,y)=>nats[y]-nats[x])[0]||"한국";
+  const p=acadGen(nat); if(!p) return; G.budget-=cost; a.ros.push(p.id); a.joined[p.id]=absNow(); toast(L(`유망주 ${p.name} 입단 (OVR ${p.ovr})`,`Prospect ${p.name} joined (OVR ${p.ovr})`,`有望株${p.name}が入団 (OVR ${p.ovr})`,`新秀${p.name}加入 (OVR ${p.ovr})`)); save(); openSheet("squad",true); }
+function acadHTML(){ const a=acadG(); if(!a) return ""; const ros=acadRos().map(P).filter(Boolean).sort((x,y)=>y.ovr-x.ovr);
+  const src=a.k?L(`Challengers에서 뛰는 실제 아카데미 팀입니다 (vlr.gg 등록). 콜업하면 2부 팀이 빈자리를 채웁니다.`,`A real academy team playing in Challengers (registered on vlr.gg). It refills its roster after a call-up.`,`Challengersに出場する実在のアカデミー (vlr.gg登録)。`,`在Challengers比赛的真实青训队 (vlr.gg登记)。`)
+    :L(`vlr.gg에 이 구단 아카데미로 등록된 선수와 구단이 직접 키우는 유망주로 꾸린 팀입니다.`,`Built from players registered on vlr.gg as this club's academy plus prospects the club develops.`,`vlr.gg登録のアカデミー選手とクラブ育成の有望株で構成。`,`由vlr.gg登记的青训选手和俱乐部自培新秀组成。`);
+  const row=p=>{ const pot=potOf(p.id), vlr=!p.gen; return `<tr><td style="white-space:nowrap"><b class="lp" onclick="openPlayer('${esc(p.id)}')" style="cursor:pointer">${esc(p.name)}</b> <span class="mute" style="font-size:11px">${esc(natName(p.nat))} | ${ageOf(p.id)}${L("세","y","歳","岁")}${vlr?" | vlr.gg":" | "+L("육성","prospect","育成","自培")}</span></td><td>${ROLE[p.role]?ROLE[p.role].k:p.role}</td><td class="num">${p.ovr}</td><td class="num">${pot>p.ovr+8?"A":pot>p.ovr+4?"B":"C"}</td><td><button class="sbtn" onclick="acadCallUp('${esc(p.id)}')">${L("콜업","Call up","昇格","提拔")}</button></td></tr>`; };
+  const down=G.roster.filter(r=>ageOf(r.id)<=23);
+  return `<div class="sub" style="margin-top:18px">${L("아카데미","Academy","アカデミー","青训")} | ${esc(a.name)} <span class="mute" style="font-size:12px">Lv.${a.lv} | ${ros.length}/${ACAD_MAX}${a.k?" | Challengers":""}</span></div>
+    <p class="mute" style="font-size:12px;margin:2px 0 8px">${src} ${L(`매주 훈련으로 성장합니다 (레벨이 높을수록 빠름). 주간 운영비 ${short(acadWeek())}.`,`Players grow with weekly training (faster at higher levels). Weekly cost ${short(acadWeek())}.`,`毎週の練習で成長 (レベルが高いほど速い)。週間費用${short(acadWeek())}。`,`每周训练成长 (等级越高越快)。每周费用${short(acadWeek())}。`)}</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${a.lv<3?`<button class="sbtn" onclick="acadUpgrade()">${L("시설 업그레이드","Upgrade","施設強化","升级设施")} Lv.${a.lv+1} (${short([0,300000,700000][a.lv])})</button>`:""}${a.k?"":`<button class="sbtn" onclick="acadScout()">${L("유망주 영입","Sign a prospect","有望株を獲得","签下新秀")} (${short(25000)})</button>`}</div>
+    ${ros.length?`<div style="overflow-x:auto"><table class="tbl" style="min-width:520px"><tr><th>${L("선수","Player","選手","选手")}</th><th>${L("역할","Role","役割","位置")}</th><th>OVR</th><th>${L("잠재","Pot","潜在","潜力")}</th><th></th></tr>${ros.map(row).join("")}</table></div>`:`<div class="mute" style="font-size:13px">${L("아카데미 선수가 없습니다.","No academy players.","アカデミー選手がいません。","暂无青训选手。")}</div>`}
+    ${down.length?`<div class="mute" style="font-size:12px;margin:10px 0 4px">${L("아카데미로 내려보내기 (만 23세 이하)","Send down (23 or under)","アカデミーへ降格 (23歳以下)","下放青训 (23岁及以下)")}</div><div style="display:flex;gap:6px;flex-wrap:wrap">${down.map(r=>`<button class="sbtn" onclick="acadSendDown('${esc(r.id)}')">${esc(P(r.id).name)} ↓</button>`).join("")}</div>`:""}`; }
 /* notice when this viewer blocks storage: the game runs, but progress is lost when the page closes */
 (function(){ if(!window.__noStore) return; setTimeout(function(){ if(document.getElementById("noStoreBar")) return; const d=document.createElement("div"); d.id="noStoreBar";
   d.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#7c2d12;color:#fff;font:600 13px/1.5 sans-serif;padding:10px 40px 10px 14px;text-align:center";
