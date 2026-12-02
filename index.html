@@ -14836,7 +14836,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.44 · 12/02 22:08";
+const APP_VER="VCT MANAGE v1.45 · 12/02 22:12";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
@@ -14959,12 +14959,25 @@ function acadG(){ if(!G||!G.team) return null; if(G.acad&&G.acad.team===G.team) 
 function acadReg(){ const t=G&&G.team&&T(G.team); return (t&&t.region)||natReg(majorNat((G.roster||[]).map(r=>r.id),"PA")); }
 function acadNat(){ const reg=acadReg(), c={};
   Object.values(DB.players).forEach(p=>{ if(!p.nat||GEN_GENERIC.has(p.nat)||p.status==="RET") return; if(natReg(p.nat)!==reg) return; c[p.nat]=(c[p.nat]||0)+1; });
-  const home=majorNat((G.roster||[]).map(r=>r.id),reg);
-  if(natReg(home)===reg&&Math.random()<0.35) return home;
+  const home=acadHome(), ros=(G.acad&&!G.acad.k&&G.acad.ros)||[];
+  if(ros.filter(id=>P(id)&&P(id).nat===home).length<ACAD_HOME_MIN) return home;
+  if(Math.random()<0.35) return home;
   const e=Object.entries(c).filter(x=>x[1]>=3); if(!e.length) return REG_NAT[reg]||"한국";
   let tot=e.reduce((s,x)=>s+Math.sqrt(x[1]),0), r=Math.random()*tot; for(const [n,v] of e){ r-=Math.sqrt(v); if(r<=0) return n; } return e[0][0]; }
-function acadNatFix(){ const a=G&&G.acad; if(!a||a.k||a.natFix===G.team) return; a.natFix=G.team; const reg=acadReg();
-  (a.ros||[]).forEach(id=>{ const p=G.gen&&G.gen[id]; if(!p||p.status==="RET") return; if(natReg(p.nat)!==reg){ p.nat=acadNat(); p.region=reg; } }); }
+const ACAD_HOME_MIN=3;
+/* the club's own nationality (most common nation on the senior roster within its region), fixed once per club */
+const TEAM_NAT={"100t":"미국",kru:"아르헨티나",loud:"브라질",mibr:"브라질",nrg:"미국",sen:"미국",g2:"미국",c9:"미국",envy:"미국",
+  bbl:"튀르키예",fnc:"영국",fut:"튀르키예",kc:"프랑스",th:"스페인",vit:"프랑스",m8:"프랑스",navi:"우크라이나",gx:"스페인",pcf:"튀르키예",ef:"튀르키예",oq_galatasaraye:"튀르키예",oq_eintrachtfra:"독일",
+  gen:"한국",t1:"한국",drx:"한국",ns:"한국",prx:"싱가포르",rrq:"인도네시아",zeta:"일본",cr:"일본",dfm:"일본",varrel:"일본",fs:"태국",gam:"베트남",ts:"필리핀",oq_s8ulesports:"인도"};
+function acadHome(){ const a=G&&G.acad, reg=acadReg(); if(a&&a.hn&&a.hnT===G.team) return a.hn;
+  const fx=TEAM_NAT[G.team]||(T(G.team)&&T(G.team).region==="CN"?"중국":null); if(fx){ if(a){ a.hn=fx; a.hnT=G.team; } return fx; }
+  const c={}; (G.roster||[]).forEach(r=>{ const n=P(r.id)&&P(r.id).nat; if(n&&!GEN_GENERIC.has(n)&&natReg(n)===reg) c[n]=(c[n]||0)+1; });
+  const e=Object.entries(c).sort((x,y)=>y[1]-x[1]); const h=e.length?e[0][0]:(REG_NAT[reg]||"한국"); if(a){ a.hn=h; a.hnT=G.team; } return h; }
+function acadNatFix(){ const a=G&&G.acad; if(!a||a.k) return; const reg=acadReg();
+  if(a.natFix!==G.team){ a.natFix=G.team; (a.ros||[]).forEach(id=>{ const p=G.gen&&G.gen[id]; if(!p||p.status==="RET") return; if(natReg(p.nat)!==reg){ p.nat=acadNat(); p.region=reg; } }); }
+  /* at least 3 prospects share the club's nationality: convert generated (never real) players if short */
+  const home=acadHome(); let have=(a.ros||[]).filter(id=>P(id)&&P(id).nat===home).length;
+  if(have<ACAD_HOME_MIN) for(const id of (a.ros||[])){ if(have>=ACAD_HOME_MIN) break; const p=G.gen&&G.gen[id]; if(!p||p.nat===home) continue; p.nat=home; p.region=natReg(home); have++; } }
 function acadGen(nat){ if(!G.gen) G.gen={}; const taken=new Set(allPlayers().map(p=>String(p.name).toLowerCase())); const h=procHandle(nat,taken); if(!h) return null;
   const p=makeGen(h,nat); p.ay=G.ageY||0; p.rk=G.sea?G.sea.yr:2027; p.team=G.acad?G.acad.name:"Academy"; p.ovr=Math.max(50,Math.min(72,p.ovr+rint(6,12))); p.pot=Math.min(92,Math.max(p.pot||0,p.ovr)+rint(6,14)); G.gen[p.id]=p; return p; }
 function acadRos(){ const a=G&&G.acad; if(!a) return []; try{ acadNatFix(); }catch(e){} if(a.k) return (G.rosters[a.k]||[]); return a.ros; }
