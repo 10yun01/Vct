@@ -6546,6 +6546,16 @@ img.lgdk{filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 0 4px r
 .kf span{padding:4px 9px;color:#fff}.kf .me{background:linear-gradient(90deg,rgba(255,70,85,.92),rgba(255,70,85,.65))}.kf .op{background:linear-gradient(90deg,rgba(59,130,246,.92),rgba(59,130,246,.65))}
 .kf em{font:700 10px var(--mono);color:#ece8e1;padding:4px 9px;font-style:normal;display:flex;align-items:center}
 @keyframes kfIn{from{transform:translateX(20px);opacity:0}}
+.gunI{display:block;color:#ece8e1}
+#mtOp .gunI{transform:scaleX(-1)}
+.kf em .gunI{color:#fff}
+.bpSk{display:inline-flex;gap:3px;align-items:center;margin-left:auto;color:#dfe4ea}
+#mtOp .bpSk{margin-left:0;margin-right:auto}
+.skI{display:block}.skI.used{opacity:.22}
+.bpHpR{display:flex;align-items:center;gap:6px}.bpHpR .bpHp{flex:1}.bpHpR .bpUlt{margin:0!important}#mtOp .bpHpR{flex-direction:row-reverse}
+.bpTop .bpKda{margin-left:auto;font:700 11px var(--mono);color:#ece8e1;white-space:nowrap}#mtOp .bpTop .bpKda{margin-left:0;margin-right:auto}
+.bpUlt{gap:2px}.bpUlt i{width:4px;height:4px}
+
 #mtCast{position:absolute;left:8px;bottom:8px;display:flex;flex-direction:column;gap:3px;max-width:62%;pointer-events:none;z-index:3}
 #mtCast div{background:rgba(13,19,28,.9);border-left:3px solid #ece8e1;color:#dfe4ea;font:600 11.5px var(--body);padding:4px 9px}
 #mtCast div.cmt{border-left-color:#ff4655;font-style:italic}
@@ -6558,7 +6568,7 @@ img.lgdk{filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 0 4px r
 #mt .sbtn.red{background:#ff4655;border-color:#ff4655;color:#fff}
 #mt .plan>div{background:rgba(9,13,19,.9);border:1px solid #1d2633}
 @media(max-width:1100px){#mt .mbody2{grid-template-columns:200px minmax(0,1fr) 200px!important}.bp{grid-template-columns:40px minmax(0,1fr)}#mtOp .bp{grid-template-columns:minmax(0,1fr) 40px}.bcNm small{display:none}}
-@media(max-width:900px){#mt .mbody2{grid-template-columns:1fr!important}#mt .mside{grid-template-columns:repeat(5,minmax(0,1fr))}.bp,#mtOp .bp{grid-template-columns:1fr;min-height:0}.bpPh{display:none}.bpBot .bpWp,.bpBot .bpCr,.bpBot .bpAr{display:none}.bpTop small{display:none}.bpTop .bpUlt{display:none}.bpHead{grid-column:1/-1}.bpTop b{font-size:10.5px}.bpMain{padding:4px 5px;gap:3px}.bpBot .bpKda{margin:0!important;font-size:10px}
+@media(max-width:900px){#mt .mbody2{grid-template-columns:1fr!important}#mt .mside{grid-template-columns:repeat(5,minmax(0,1fr))}.bp,#mtOp .bp{grid-template-columns:1fr;min-height:0}.bpPh{display:none}.bpBot .bpWp,.bpBot .bpCr,.bpBot .bpAr{display:none}.bpTop small{display:none}.bpTop .bpUlt{display:none}.bpHead{grid-column:1/-1}.bpTop b{font-size:10.5px}.bpMain{padding:4px 5px;gap:3px}.bpBot .bpKda{margin:0!important;font-size:10px}.bpSk,.bpHpR .bpUlt{display:none!important}.bpBot .bpWp{display:block!important}.bpBot .gunI{width:100%;max-width:44px;height:auto}.bpTop{flex-wrap:wrap}.bpTop .bpKda{margin:0!important;width:100%;font-size:10px}
   .kf{font-size:9.5px}.kf span,.kf em{padding:2px 5px}.kf:nth-child(n+4){display:none}#mtCast div{font-size:10px}#mtCast div:nth-child(n+3){display:none}
   .bcTop{height:54px}.bcNm b{font-size:20px}.bcScore{font-size:36px;min-width:40px}.bcTeam img{width:30px;height:30px}.bcMid{min-width:86px;padding:0 10px}.bcClk{font-size:24px}.bcTeam{gap:7px;padding:0 9px 4px}.bcSide{display:none}#mtCast{max-width:90%}}
 </style></head>
@@ -12089,7 +12099,7 @@ function useKit(pl,k){ const i=pl.kit?pl.kit.indexOf(k):-1; if(i<0) return false
 function hasKit(pl,k){ return !!(pl.kit&&pl.kit.includes(k)); }
 function addFx(R,o){ R.fx.push(o); if(o.k==="smoke"||o.k==="wall") R.smkDirty=true; }
 function abilInit(R){ const M=MX.M, sp=M.sp; R.fx=[]; R.smk=new Set(); R.traps=[]; R.sty={me:teamStyle("me"),op:teamStyle("op")};
-  R.pl.forEach(p=>{ p.kit=kitOf(p.ref); const st=R.sty[p.team]; if(st.main==="ctrl"&&p.kit.includes("smoke")&&Math.random()<0.5) p.kit.push("smoke"); if(st.main==="pp"&&p.kit.includes("molly")&&Math.random()<0.5) p.kit.push("molly"); });
+  R.pl.forEach(p=>{ p.kit=kitOf(p.ref); const st=R.sty[p.team]; if(st.main==="ctrl"&&p.kit.includes("smoke")&&Math.random()<0.5) p.kit.push("smoke"); if(st.main==="pp"&&p.kit.includes("molly")&&Math.random()<0.5) p.kit.push("molly"); p.kit0=p.kit.slice(); });
   const dsC=ctrOf(M.cells("DS"));
   /* sentinels set traps on the entry of the site they hold */
   R.pl.filter(p=>p.side==="def").forEach(p=>{ const n=p.kit.filter(k=>k==="trap").length+(R.sty[p.team].main==="lock"?1:0); if(!n) return;
@@ -13110,6 +13120,31 @@ function planText(team){
   const p=R.dp; return `<b class="${team}">${esc(nm)} 수비</b> ${DPAT[p.pat]} | 백업 ${SPEEDK[p.speed-1]} | ${Object.entries(p.dist).filter(x=>x[1]).map(([k,n])=>`${k==="Mid"?"미드":k} ${n}`).join("-")}${team==="me"?(!MX.manual.def?" (IGL)":(p.igl&&p.igl.length?` (IGL: ${p.igl.map(k=>FLABEL[k]).join(",")})`:"")):""}`;
 }
 function drawPlan(){ const el=$("#mtPlan"); if(el) el.innerHTML=`<div>${planText("me")}</div><div>${planText("op")}</div>`; }
+/* v1.83 weapon + ability icons (original silhouettes, drawn in SVG) */
+const GUN_SVG={
+  classic:'<path d="M20 6h24v3H30l-2 1-1 6h-5l1-6-3-1z"/>',
+  ghost:'<path d="M16 6h20v.5h14V9H28l-1 1-1 6h-5l1-6-6-1z"/>',
+  sheriff:'<path d="M18 6l10-1 2-1 2 1h18v3H34l-1 2h-5l-2 1-1 5h-5l1-5-3-2z"/><circle cx="30.5" cy="8" r="2.4"/>',
+  spectre:'<path d="M6 7h8l2-2h20v1h20v3H36l-2 1h-6l-1 7h-3v-7h-4l-2 4h-3v-4H8l-2-1z"/>',
+  bulldog:'<path d="M3 7l9-1 2-1h6V3h12v2h20v3H40l-2 2h-7l-1 5h-4v-5h-5l-2 3h-3l-1-3h-3l-8 2z"/>',
+  guardian:'<path d="M1 8l11-2 3-1h31v1h17v1.5H46L44 9H34l-1 5h-3V9h-8l-2 3h-3l-1-3h-4L2 12z"/><path d="M22 2h14v2H22z"/>',
+  phantom:'<path d="M2 8l11-2 3-1h26V4h4v1h16v4H42l-2 1h-7l-1 6h-4v-6h-6l-2 3h-3l-1-3h-3L3 13z"/>',
+  vandal:'<path d="M2 7l12-1 2-1h28l2-1h4v2h12v2H46l-2 2h-8l-2 7-4-1 1-6h-9l-2 3h-3l-1-3h-2L4 13z"/>'};
+function gunIcon(k,h){ const g=GUN_SVG[k]||GUN_SVG.classic; return `<svg class="gunI" viewBox="0 0 64 18" height="${h||12}" width="${Math.round((h||12)*64/18)}" fill="currentColor" aria-label="${esc((WPN[k]||WPN.classic).n)}">${g}</svg>`; }
+const SK_SVG={
+  smoke:'<circle cx="5.5" cy="9.5" r="3.8"/><circle cx="10.5" cy="9" r="4.2"/><circle cx="8" cy="5.6" r="3.4"/>',
+  smoke1:'<circle cx="6.3" cy="9.5" r="3.1"/><circle cx="10" cy="9" r="3.3"/>',
+  flash:'<path d="M8 1l1.6 4.6L14 4l-2.6 4L14 12l-4.4-1.6L8 15l-1.6-4.6L2 12l2.6-4L2 4l4.4 1.6z"/>',
+  molly:'<path d="M8 1c2 3 5 5 4 9-.5 3.5-2.5 5-4 5-2.5 0-4.5-2-4-5 .3-2 2-3 2-5 1 1 1.5 2 1.5 3 1-2 1-4 .5-7z"/>',
+  recon:'<path d="M2.5 13.5l8-8-2-1.5h5v5l-1.5-2-8 8z"/><path d="M2 8a6 6 0 0 1 6-6v1.6A4.4 4.4 0 0 0 3.6 8z"/>',
+  wall:'<rect x="2" y="3" width="3" height="11"/><rect x="6.5" y="2" width="3" height="12"/><rect x="11" y="3" width="3" height="11"/>',
+  trap:'<rect x="1.5" y="4" width="2.6" height="9"/><rect x="11.9" y="4" width="2.6" height="9"/><rect x="4" y="7.9" width="8" height="1.3"/><circle cx="8" cy="8.5" r="1.6"/>',
+  dash:'<path d="M2 4h7l3 4-3 4H2l3-4z"/><path d="M9.5 4H12l3 4-3 4H9.5l3-4z" opacity=".6"/>',
+  duel:'<path d="M8 1.5a6.5 6.5 0 1 0 .01 0zm0 1.8a4.7 4.7 0 1 1-.01 0z" fill-rule="evenodd"/><path d="M7.2 0h1.6v5H7.2zM7.2 11h1.6v5H7.2zM0 7.2h5v1.6H0zM11 7.2h5v1.6h-5z"/>'};
+const SK_NM={smoke:["연막","Smoke"],smoke1:["단발 연막","Quick smoke"],flash:["섬광","Flash"],molly:["화염/장판","Molly"],recon:["정찰","Recon"],wall:["벽","Wall"],trap:["덫","Trap"],dash:["대시","Dash"],duel:["결투 스킬","Duel skill"]};
+function skIcon(k,used,sz){ return `<svg class="skI ${used?"used":""}" viewBox="0 0 16 16" width="${sz||14}" height="${sz||14}" fill="currentColor"><title>${esc(L(SK_NM[k]?SK_NM[k][0]:k,SK_NM[k]?SK_NM[k][1]:k))}${used?L(" (사용함)"," (used)"):""}</title>${SK_SVG[k]||SK_SVG.flash}</svg>`; }
+function skRow(pl,ref){ const k0=(pl&&pl.kit0)||kitOf(ref), left={}; ((pl&&pl.kit)||k0).forEach(k=>left[k]=(left[k]||0)+1);
+  const seen={}; return k0.map(k=>{ seen[k]=(seen[k]||0)+1; return skIcon(k,seen[k]>(left[k]||0)); }).join(""); }
 /* v1.82 broadcast HUD helpers */
 const TTAG={"Paper Rex":"PRX","Gen.G":"GEN","Sentinels":"SEN","Fnatic":"FNC","Team Liquid":"TL","Team Heretics":"TH","G2 Esports":"G2","EDward Gaming":"EDG","Team Vitality":"VIT","Karmine Corp":"KC","FUT Esports":"FUT","KIWOOM DRX":"DRX","ZETA DIVISION":"ZETA","DetonatioN FocusMe":"DFM","Rex Regum Qeon":"RRQ","Talon Esports":"TLN","Global Esports":"GE","Nongshim RedForce":"NS","Bilibili Gaming":"BLG","FunPlus Phoenix":"FPX","Trace Esports":"TE","Dragon Ranger Gaming":"DRG","Wolves Esports":"WOL","JDG Esports":"JDG","TYLOO":"TYL","Titan Esports Club":"TEC","All Gamers":"AG","Xi Lai Gaming":"XLG","KRÜ Esports":"KRÜ","Leviatán":"LEV","Cloud9":"C9","Evil Geniuses":"EG","100 Thieves":"100T","2Game Esports":"2G","FURIA":"FUR","BBL Esports":"BBL","GIANTX":"GX","Natus Vincere":"NAVI","Movistar KOI":"KOI","Gentle Mates":"M8","Apeks":"APK","BOOM Esports":"BME","Team Secret":"TS","Nova Esports":"NOVA","Team Vitality ":"VIT"};
 function tTag(t){ const n=String(t&&t.name||""); if(TTAG[n]) return TTAG[n]; if(n.length<=5) return n.toUpperCase(); const w=n.replace(/[^A-Za-z0-9가-힣 ]/g," ").split(/\s+/).filter(x=>x&&!/^(esports|gaming|team|club|the)$/i.test(x));
@@ -13127,9 +13162,9 @@ function bcCard(p,pl){ const ro=p.ag!=null&&DB.agents[p.ag]?DB.agents[p.ag][2]:p
   const u=Math.min(ULT_NEED,(MX.ult||{})[p.id]||0), ult=`<span class="bpUlt ${u>=ULT_NEED?"rdy":""}" title="${L("궁극기","Ultimate")} ${u}/${ULT_NEED}">${Array.from({length:ULT_NEED},(_,i)=>`<i class="${i<u?"on":""}"></i>`).join("")}</span>`;
   const wp=(WPN[wpnOf(p)]||WPN.classic).n, ar=p.ar?`<span class="bpAr" title="${ARM[p.ar].n}">${p.ar===2?"◆":"◇"}</span>`:"";
   return `<div class="bp ${alive?"":"dead"}"><div class="bpPh">${ph?`<img src="${ph}" alt="">`:""}${ricon(ro,ph?12:22)}</div><div class="bpMain">
-    <div class="bpTop"><b>${esc(p.name)}</b><small>${p.ag!=null?esc(agNm(DB.agents[p.ag])):""}</small>${ult}</div>
-    <div class="bpHp"><i class="${hp<35?"lo":""}" style="width:${alive?hp:0}%"></i></div>
-    <div class="bpBot"><span class="bpWp">${esc(wp)}</span>${ar}<span class="bpCr">¤${p.cr||0}</span><span class="bpKda">${p.mk}/${p.md}/${p.ma}</span></div></div></div>`; }
+    <div class="bpTop"><b>${esc(p.name)}</b><small>${p.ag!=null?esc(agNm(DB.agents[p.ag])):""}</small><span class="bpKda">${p.mk}/${p.md}/${p.ma}</span></div>
+    <div class="bpHpR"><div class="bpHp"><i class="${hp<35?"lo":""}" style="width:${alive?hp:0}%"></i></div>${ult}</div>
+    <div class="bpBot"><span class="bpWp" title="${esc(wp)}">${gunIcon(wpnOf(p),15)}</span>${ar}<span class="bpCr">¤${p.cr||0}</span><span class="bpSk">${skRow(pl,p)}</span></div></div></div>`; }
 function drawHUD(light){
   if(!MX||!MX.R||!$("#bcTop")) return;
   const R=MX.R, meSide=sideOf("me"), opSide=meSide==="atk"?"def":"atk";
@@ -13145,7 +13180,7 @@ function drawHUD(light){
   $("#mtMe").innerHTML=`<div class="bpHead"><span>${esc(tTag(T(G.team)))} · ${alive("me")} ${L("생존","alive")}</span>${bl("me")}</div>`+MX.me.map(p=>bcCard(p,pm.get(p))).join("");
   $("#mtOp").innerHTML=`<div class="bpHead"><span>${esc(tTag(T(MX.o)))} · ${alive("op")} ${L("생존","alive")}</span>${bl("op")}</div>`+MX.op.map(p=>bcCard(p,pm.get(p))).join("");
   const kills=MX.feed.filter(f=>!f.sys).slice(0,6), sys=MX.feed.filter(f=>f.sys).slice(0,3);
-  $("#mtFeed").innerHTML=kills.map(f=>`<div class="kf"><span class="${f.team}">${esc(f.w)}</span><em>${f.wp?esc((WPN[f.wp]||{}).n||""):"▸"}</em><span class="${f.team==="me"?"op":"me"}">${esc(f.l)}</span></div>`).join("");
+  $("#mtFeed").innerHTML=kills.map(f=>`<div class="kf"><span class="${f.team}">${esc(f.w)}</span><em title="${f.wp?esc((WPN[f.wp]||{}).n||""):""}">${f.wp?gunIcon(f.wp,12):"▸"}</em><span class="${f.team==="me"?"op":"me"}">${esc(f.l)}</span></div>`).join("");
   const ca=$("#mtCast"); if(ca) ca.innerHTML=sys.map(f=>`<div class="${f.cmt?"cmt":""}">${esc(f.sys)}</div>`).join("");
   const bm=buffSum("me"), bo=buffSum("op");
   $("#mtBuff").innerHTML=`<span>${L("타임아웃","Timeouts")} ${MX.to[0]}</span>${bm?`<span class="pos">${L("우리 버프","Our buff")} ${bm>0?"+":""}${bm.toFixed(1)}</span>`:""}${bo?`<span class="neg">${L("상대 버프","Opp buff")} +${bo.toFixed(1)}</span>`:""}`;
@@ -15882,7 +15917,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.82 · 12/04 00:50";
+const APP_VER="VCT MANAGE v1.83 · 12/04 00:56";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
