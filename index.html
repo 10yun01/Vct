@@ -11604,13 +11604,13 @@ function buildGen2(name){ const D=MAPGEN[name]; const H=D.rows.length, W=D.rows[
   const tp={}, tpDir=[]; (D.tp||[]).forEach(([a,b])=>{ tpDir.push([a,b]); });
   /* movement scale: real layouts are larger than the old 36x24 boxes */
   const off=(D.off||[]).map(r=>{ const o=[]; for(let i=0;i<r.length;i+=2) o.push([(+r[i]+0.5)/10,(+r[i+1]+0.5)/10]); return o; });
-  const as=cells("AS"), M0={g,g0:g.map(r=>r.slice()),zone,sp,cells,feat:{doors:[],rot:[],drop:[],ropes:[]},tp,real:true,off,w:D.w||null};
+  const as=cells("AS"), M0={g,g0:g.map(r=>r.slice()),zone,sp,cells,feat:{doors:[],rot:[],drop:[],ropes:[]},tp,real:true,off,w:D.w?D.w.slice():null}; mapFxApply(name,M0);
   /* teleporters are one-way, like the real Bind: the end nearer the attacker spawn is the entrance */
   if(tpDir.length&&as.length){ const s0=as[Math.floor(as.length/2)]; const dist=c=>{ const pth=bfs(M0,s0,c); return pth.length||1e9; };
     tpDir.forEach(([a,b])=>{ const [i,o]=dist(a)<=dist(b)?[a,b]:[b,a]; tp[i[0]+","+i[1]]=o; }); M0.tpOne=true; }
   /* cells cut off by white-line walls are removed so nobody gets stuck there */
-  if(M0.w&&as.length){ const seen=new Set([as[0].join(",")]), q=[as[0]]; while(q.length){ const c=q.shift(); for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++){ if(!dx&&!dy) continue; const nx=c[0]+dx, ny=c[1]+dy, k=nx+","+ny; if(seen.has(k)||!stepOK(M0,c[0],c[1],nx,ny)) continue; seen.add(k); q.push([nx,ny]); }
-      const t=M0.tp[c.join(",")]; if(t&&!seen.has(t.join(","))){ seen.add(t.join(",")); q.push(t); } }
+  if(M0.w&&as.length){ M0._plan=1; const seen=new Set([as[0].join(",")]), q=[as[0]]; while(q.length){ const c=q.shift(); for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++){ if(!dx&&!dy) continue; const nx=c[0]+dx, ny=c[1]+dy, k=nx+","+ny; if(seen.has(k)||!stepOK(M0,c[0],c[1],nx,ny)) continue; seen.add(k); q.push([nx,ny]); }
+      const t=M0.tp[c.join(",")]; if(t&&!seen.has(t.join(","))){ seen.add(t.join(",")); q.push(t); } (M0.lk[c.join(",")]||[]).forEach(l=>{ const k2=l.to.join(","); if(!seen.has(k2)){ seen.add(k2); q.push(l.to); } }); } M0._plan=0;
     for(let y=0;y<g.length;y++) for(let x=0;x<g[0].length;x++) if(g[y][x]&&!seen.has(x+","+y)){ g[y][x]=0; M0.g0[y][x]=0; } }
   let sum=0,n=0; sites.forEach(s=>{ const p=bfs(M0,as[Math.floor(as.length/2)],cells(s)[0]); if(p.length){ sum+=p.length; n++; } });
   M0.spd=Math.max(0.9,Math.min(2.4,(n?sum/n:18)/17));
@@ -11641,15 +11641,81 @@ function bfs0(M,from,to){
   const key=from[0]+","+from[1], prev=new Map([[key,null]]), q=[from];
   while(q.length){ const c=q.shift(); if(c[0]===to[0]&&c[1]===to[1]) break;
     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
-      const nx=c[0]+dx, ny=c[1]+dy; if(!stepOK(M,c[0],c[1],nx,ny)) continue;
+      const nx=c[0]+dx, ny=c[1]+dy; if(!mvOK(M,c[0],c[1],nx,ny)) continue;
       const k=nx+","+ny; if(prev.has(k)) continue; prev.set(k,c); q.push([nx,ny]); }
-    const t=M.tp&&M.tp[c[0]+","+c[1]]; if(t){ const k=t[0]+","+t[1]; if(!prev.has(k)){ prev.set(k,c); q.push([t[0],t[1]]); } } }
+    const t=M.tp&&M.tp[c[0]+","+c[1]]; if(t){ const k=t[0]+","+t[1]; if(!prev.has(k)){ prev.set(k,c); q.push([t[0],t[1]]); } } (M.lk&&M.lk[c[0]+","+c[1]]||[]).forEach(l=>{ const k=l.to[0]+","+l.to[1]; if(!prev.has(k)){ prev.set(k,c); q.push([l.to[0],l.to[1]]); } }); }
   const out=[]; if(!prev.has(to[0]+","+to[1])) return [];
   let c=to; while(c && !(c[0]===from[0]&&c[1]===from[1])){ out.unshift(c); c=prev.get(c[0]+","+c[1]); }
   return out;
 }
+/* ================= v1.81 MAP MECHANICS: doors, breakable walls, ropes / ziplines, one-way drops ================= */
+/* coordinates are raw MAPGEN grid cells. gate edges: [x,y,nx,ny] (orthogonal neighbours).
+   k: rot = rotating door (closed, anyone can turn it: opens after a short wait, closes again later)
+      brk = breakable wall (closed each round, attackers can break it, stays open for the round)
+      door = switch door (open at round start, defenders may shut it; it can then be opened again by standing at the switch)
+   links: [x1,y1,x2,y2,kind] two-way ropes / ziplines with a travel delay. ow: one-way drops [x,y,nx,ny] = allowed only from (x,y) to (nx,ny). */
+const MAPFX={
+  Lotus:{gates:[{id:"Adoor",k:"rot",nm:["A 회전문","A door"],e:[[35,16,35,17],[36,16,36,17]]},
+      {id:"Cdoor",k:"rot",nm:["C 회전문","C door"],e:[[16,26,17,26],[16,27,17,27]]},
+      {id:"Alink",k:"brk",nm:["A 링크 파괴 벽","A link breakable wall"],e:[[32,21,33,21],[32,22,33,22],[32,23,33,23],[32,24,33,24]],clr:[[31,22],[31,23]]}],
+    ow:[[43,11,43,12],[44,11,44,12]]},
+  Split:{links:[[32,32,32,33,"rope"],[37,32,37,33,"rope"],[12,30,13,30,"rope"],[19,29,20,29,"rope"],[19,32,20,32,"rope"]]},
+  Icebox:{links:[[39,15,39,24,"zip"]]},
+  Ascent:{gates:[{id:"Bdoor",k:"door",nm:["B 문","B door"],e:[[12,10,13,10]]},
+      {id:"Adoor",k:"door",nm:["A 문","A door"],e:[[35,18,36,18],[36,19,37,19],[36,19,36,18]]}]}
+};
+const LINK_T={rope:2,zip:1};
+function ekey(x,y,nx,ny){ return x<nx||(x===nx&&y<ny)?x+","+y+"|"+nx+","+ny:nx+","+ny+"|"+x+","+y; }
+function mapFxApply(name,M){ const F=MAPFX[name]; M.gates=[]; M.gE=new Map(); M.ow=new Set(); M.lk={}; if(!F) return;
+  (F.gates||[]).forEach(g0=>{ const g={...g0,open:g0.k==="door",prog:0,until:0};
+    (g0.clr||[]).forEach(([x,y])=>{ if(M.w&&M.w[y]){ const r=M.w[y].split?M.w[y].split(""):M.w[y]; r[x]="0"; M.w[y]=Array.isArray(M.w[y])?r:r.join(""); } });
+    g.e.forEach(([x,y,nx,ny])=>{ if(M.g[y]&&M.g[y][x]&&M.g[ny]&&M.g[ny][nx]) M.gE.set(ekey(x,y,nx,ny),g); });
+    g.cells=[...new Set(g.e.flatMap(([x,y,nx,ny])=>[x+","+y,nx+","+ny]))].map(s=>s.split(",").map(Number)); M.gates.push(g); });
+  (F.ow||[]).forEach(([x,y,nx,ny])=>{ M.ow.add(nx+","+ny+">"+x+","+y); });
+  (F.links||[]).forEach(([x1,y1,x2,y2,k])=>{ if(!(M.g[y1]&&M.g[y1][x1]&&M.g[y2]&&M.g[y2][x2])) return; const a=x1+","+y1, b=x2+","+y2;
+    (M.lk[a]=M.lk[a]||[]).push({to:[x2,y2],k}); (M.lk[b]=M.lk[b]||[]).push({to:[x1,y1],k}); }); }
+/* a closed gate is a wall for sight and movement; while planning routes, usable gates count as open */
+function gateShut(M,x,y,nx,ny){ if(!M.gE||!M.gE.size) return false; const g=M.gE.get(ekey(x,y,nx,ny)); return !!g&&!g.open&&!(M._plan&&g.plan!==false); }
+function owBlock(M,x,y,nx,ny){ if(!M.ow||!M.ow.size) return false; const o=M.ow, k=(a,b,c,d)=>o.has(a+","+b+">"+c+","+d);
+  if(x===nx||y===ny) return k(x,y,nx,ny); return k(x,y,x,ny)||k(nx,y,nx,ny)||k(x,y,nx,y)||k(x,ny,nx,ny); }
+function mvOK(M,x,y,nx,ny){ return stepOK(M,x,y,nx,ny)&&!owBlock(M,x,y,nx,ny); }
+function linkAt(M,a,b){ const L=M.lk&&M.lk[a[0]+","+a[1]]; return L?L.find(l=>l.to[0]===b[0]&&l.to[1]===b[1]):null; }
+function gateBetween(M,a,b){ if(!M.gE||!M.gE.size) return null; const x=a[0],y=a[1],nx=b[0],ny=b[1]; const G=(p,q,r,s)=>M.gE.get(ekey(p,q,r,s));
+  if(x===nx||y===ny) return G(x,y,nx,ny)||null; return G(x,y,nx,y)||G(nx,y,nx,ny)||G(x,y,x,ny)||G(x,ny,nx,ny)||null; }
+function gateName(g){ return L(g.nm[0],g.nm[1]); }
+function gatesReset(M){ (M.gates||[]).forEach(g=>{ g.open=g.k==="door"; g.prog=0; g.until=0; g.by=null; g.shut=false; g.plan=g.k!=="brk"||Math.random()<0.35; }); }
+/* per-tick gate logic: rotating doors close again; defenders may shut switch doors early in the round */
+function gatesTick(R,M){ if(!M.gates||!M.gates.length) return;
+  M.gates.forEach(g=>{
+    if(g.k==="rot"&&g.open&&R.tick>=g.until){ g.open=false; if(!MX.skip) MX.feed.unshift({sys:L(`${gateName(g)}이 닫혔습니다`,`${gateName(g)} closed`)}); }
+    if(g.k==="door"&&g.open&&!g.shut&&R.tick>=6&&R.tick<=14&&Math.random()<0.04){ g.shut=true; g.open=false; if(!MX.skip) MX.feed.unshift({sys:L(`수비팀이 ${gateName(g)}을 닫았습니다`,`Defenders shut the ${gateName(g)}`)}); } }); }
+/* someone wants to go through a closed gate: wait at it until it opens */
+function gateUse(R,M,p,g){ if(g.open) return true; if(g.k==="brk"&&p.side!=="atk") return false;
+  g.prog=(g.by===p.team?g.prog:0)+1; g.by=p.team; const need={rot:3,brk:4,door:2}[g.k]||3;
+  if(g.prog>=need){ g.open=true; g.prog=0; g.until=R.tick+(g.k==="rot"?9:999);
+    if(!MX.skip) MX.feed.unshift({sys:g.k==="brk"?L(`${p.ref.name}이 ${gateName(g)}을 부쉈습니다`,`${p.ref.name} broke the ${gateName(g)}`):g.k==="rot"?L(`${p.ref.name}이 ${gateName(g)}을 돌렸습니다`,`${p.ref.name} turned the ${gateName(g)}`):L(`${gateName(g)}이 다시 열렸습니다`,`${gateName(g)} reopened`)});
+    try{ R.sfx=(R.sfx||[]).concat([{x:p.x,y:p.y,t:R.tick}]); }catch(e){} return true; }
+  return false; }
+function moveCheck(R,M,p,n){ const adj=Math.max(Math.abs(n[0]-p.x),Math.abs(n[1]-p.y))<=1;
+  if(adj){ const g=gateBetween(M,[p.x,p.y],n); if(g&&!g.open&&!gateUse(R,M,p,g)) return g.k==="brk"&&p.side!=="atk"?"repath":"wait";
+    return mvOK(M,p.x,p.y,n[0],n[1])?"ok":"repath"; }
+  const lk=linkAt(M,[p.x,p.y],n); if(lk){ p.wait=LINK_T[lk.k]||2; return "link"; }
+  const t=M.tp&&M.tp[p.x+","+p.y]; if(t&&t[0]===n[0]&&t[1]===n[1]){ p.wait=1; if(!MX.skip&&MX.feed&&!(R.tpFeed||{})[p.team]){ R.tpFeed=R.tpFeed||{}; R.tpFeed[p.team]=1; MX.feed.unshift({sys:L(`${p.ref.name} 순간이동기 사용`,`${p.ref.name} takes the teleporter`)}); } return "tp"; }
+  return "repath"; }
+function gatesDraw(c,M){ if(!M.gates) return; M.gates.forEach(g=>{ g.e.forEach(([x,y,nx,ny])=>{ const vert=x!==nx; c.lineWidth=4; c.lineCap="round";
+      c.strokeStyle=g.open?"rgba(52,211,153,.55)":g.k==="brk"?"#a16207":g.k==="rot"?"#f59e0b":"#e5e7eb";
+      if(vert){ const X=Math.max(x,nx)*CS; c.beginPath(); c.moveTo(X,y*CS+2); c.lineTo(X,y*CS+CS-2); c.stroke(); }
+      else { const Y=Math.max(y,ny)*CS; c.beginPath(); c.moveTo(x*CS+2,Y); c.lineTo(x*CS+CS-2,Y); c.stroke(); } });
+    if(g.k==="rot"&&!g.open){ const [x,y]=g.cells[0]; c.fillStyle="#f59e0b"; c.font="bold 10px sans-serif"; c.fillText("⟳",x*CS+CS/2,y*CS-2); } });
+  c.lineWidth=1; c.lineCap="butt";
+  if(M.lk){ const seen=new Set(); for(const a in M.lk) M.lk[a].forEach(l=>{ const b=l.to.join(","), kk=[a,b].sort().join("|"); if(seen.has(kk)) return; seen.add(kk); const [x,y]=a.split(",").map(Number);
+      c.strokeStyle=l.k==="zip"?"rgba(56,189,248,.8)":"rgba(245,158,11,.85)"; c.lineWidth=2; c.setLineDash(l.k==="zip"?[]:[3,2]); c.beginPath(); c.moveTo(x*CS+CS/2,y*CS+CS/2); c.lineTo(l.to[0]*CS+CS/2,l.to[1]*CS+CS/2); c.stroke(); c.setLineDash([]);
+      [[x,y],l.to].forEach(([px,py])=>{ c.fillStyle=c.strokeStyle; c.beginPath(); c.arc(px*CS+CS/2,py*CS+CS/2,2.6,0,Math.PI*2); c.fill(); }); }); c.lineWidth=1; }
+  if(M.ow&&M.ow.size){ c.fillStyle="rgba(250,204,21,.8)"; M.ow.forEach(k=>{ const [b,a]=k.split(">"), [bx,by]=b.split(",").map(Number), [ax,ay]=a.split(",").map(Number); /* stored as forbidden up-move b->a: arrow shows drop a->b */
+      const cx=(ax+bx)/2*CS+CS/2, cy=(ay+by)/2*CS+CS/2, dx=bx-ax, dy=by-ay; c.beginPath(); c.moveTo(cx+dx*5,cy+dy*5); c.lineTo(cx-dy*4-dx*2,cy+dx*4-dy*2); c.lineTo(cx+dy*4-dx*2,cy-dx*4-dy*2); c.fill(); }); } }
+
 /* walls: white lines on the map are walls. M.w[y][x] bit1 = wall to the right, bit2 = wall below */
-function wallE(M,x,y,nx,ny){ if(!M.w) return false; if(nx===x+1&&ny===y) return (+M.w[y][x]&1)>0; if(nx===x-1&&ny===y) return (+M.w[y][nx]&1)>0; if(ny===y+1&&nx===x) return (+M.w[y][x]&2)>0; if(ny===y-1&&nx===x) return (+M.w[ny][x]&2)>0; return false; }
+function wallE(M,x,y,nx,ny){ if(gateShut(M,x,y,nx,ny)) return true; if(!M.w) return false; if(nx===x+1&&ny===y) return (+M.w[y][x]&1)>0; if(nx===x-1&&ny===y) return (+M.w[y][nx]&1)>0; if(ny===y+1&&nx===x) return (+M.w[y][x]&2)>0; if(ny===y-1&&nx===x) return (+M.w[ny][x]&2)>0; return false; }
 function stepOK(M,x,y,nx,ny){ if(!M.g[ny]||!M.g[ny][nx]) return false; const dx=nx-x, dy=ny-y;
   if(dx&&dy){ /* no peeking or walking through corners: both L paths must be open */
     if(!M.g[y][nx]||!M.g[ny][x]) return false;
@@ -12073,7 +12139,7 @@ function postPlantAI(R){ const M=MX.M, s=R.plant; if(!s) return; const t=R.tick,
     const buddy=D.some(o=>o!==d&&cheb([o.x,o.y],[d.x,d.y])<=fxR(M,5)); if(!buddy) d.hold=true; }); }
 /* idle players shift around a little instead of standing frozen */
 function jiggle(R,p){ const M=MX.M; if(p.path.length||p.wait>0||p.save) return; if(!p.anc) p.anc=[p.x,p.y]; if(R.tick%rint(4,7)!==0) return;
-  const z=M.zone[p.anc[1]]&&M.zone[p.anc[1]][p.anc[0]]; const opts=[]; for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++){ const x=p.x+i,y=p.y+j; if((i||j)&&M.g[y]&&M.g[y][x]&&cheb([x,y],p.anc)<=2&&(!z||M.zone[y][x]===z||!M.zone[y][x])) opts.push([x,y]); }
+  const z=M.zone[p.anc[1]]&&M.zone[p.anc[1]][p.anc[0]]; const opts=[]; for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++){ const x=p.x+i,y=p.y+j; if((i||j)&&M.g[y]&&M.g[y][x]&&mvOK(M,p.x,p.y,x,y)&&cheb([x,y],p.anc)<=2&&(!z||M.zone[y][x]===z||!M.zone[y][x])) opts.push([x,y]); }
   if(opts.length&&Math.random()<0.6){ const c=rpick(opts); p.trail=(p.trail||[]).concat([c]); p.x=c[0]; p.y=c[1]; } }
 function abilDraw(c,M,R){ if(!R||!R.fx) return; const t=R.tick, px=cpx(M,1,0)[0]-cpx(M,0,0)[0]||CS;
   const badge=(x,y,ring,glyph)=>{ c.fillStyle="rgba(15,18,24,.9)"; c.strokeStyle=ring; c.lineWidth=1.5; c.beginPath(); c.arc(x,y,5.5,0,Math.PI*2); c.fill(); c.stroke(); c.strokeStyle="#fff"; c.fillStyle="#fff"; c.lineWidth=1.2; glyph(x,y); c.lineWidth=1; };
@@ -12096,7 +12162,7 @@ function abilDraw(c,M,R){ if(!R||!R.fx) return; const t=R.tick, px=cpx(M,1,0)[0]
 function startRound(){
   if(MX.handoff) ["atk","def"].forEach(sd=>{ const r=MX.handoff[sd]; if(r!=null&&(MX.rn||0)>=r){ delete MX.handoff[sd]; MX.manual[sd]=null; if(MX.combo) MX.combo[sd]=[]; if(MX.tacMeta) delete MX.tacMeta[sd]; if(MX.feed){ MX.feed.unshift({sys:L(`약속한 라운드가 지나 ${sd==="atk"?"공격":"수비"} 택틱을 IGL 판단에 넘깁니다`,`${sd==="atk"?"Attack":"Defense"} plan handed back to the IGL`,`${sd==="atk"?"攻撃":"守備"}タクティクをIGLに戻します`,`${sd==="atk"?"进攻":"防守"}战术交还IGL`)}); MX.feed=MX.feed.slice(0,6); } } });
   const M=MX.M, sp=M.sp;
-  M.g=M.g0.map(r=>r.slice());
+  M.g=M.g0.map(r=>r.slice()); gatesReset(M);
   const atkTeam=sideOf("me")==="atk"?"me":"op", defTeam=atkTeam==="me"?"op":"me";
   const R0={}; econStart(R0); MX.curBuy=R0.buy;
   const ap=planFor(atkTeam,"atk"), dp=planFor(defTeam,"def");
@@ -12307,6 +12373,7 @@ function step(){
   /* map features */
   if(R.tick===12) F.doors.forEach(cs=>{ if(Math.random()<0.5){ cs.forEach(([x,y])=>{ M.g[y][x]=0; }); R.closed.push(...cs); MX.feed.unshift({sys:`${MX.map} 폭탄 문 닫힘`}); } });
   if(F.rot.length && R.tick%25===0){ F.rot.forEach((cs,i)=>{ const open=((R.tick/25)+i)%2===0; cs.forEach(([x,y])=>{ M.g[y][x]=open?1:0; }); }); R.closed=F.rot.filter((cs,i)=>((R.tick/25)+i)%2!==0).flat(); }
+  try{ gatesTick(R,M); }catch(e){}
   if(F.drop.length && R.tick===45){ F.drop.forEach(([x,y])=>{ M.g[y][x]=0; }); R.closed.push(...F.drop); MX.feed.unshift({sys:"거대한 벽이 내려왔습니다"}); }
   R.pl.forEach(p=>{ p.px=p.x; p.py=p.y; p.trail=[]; });
   /* save logic: hopeless side stops taking fights */
@@ -12339,7 +12406,8 @@ function step(){
   try{ if(R.plant) postPlantAI(R); }catch(e){ console.error(e); }
   R.pl.forEach(p=>{ if(!p.alive||busy.has(p)) return; if(p.wait>0){ p.wait--; return; } if(p.hold) return; if(!p.path.length){ try{ if(R.fx&&R.tick>3) jiggle(R,p); }catch(e){} return; } if((R.tick%p.mv)!==0) return; p.anc=null;
     p.acc=(p.acc||0)+(M.spd||1);
-    while(p.acc>=1&&p.path.length){ p.acc-=1; const n=p.path[0]; if(!M.g[n[1]][n[0]]){ p.path=bfs(M,[p.x,p.y],p.goal); if(!p.path.length) break; } const m=p.path.shift(); p.x=m[0]; p.y=m[1]; p.trail.push([m[0],m[1]]); }
+    let guard=0; while(p.acc>=1&&p.path.length&&guard++<6){ const n=p.path[0]; if(!M.g[n[1]][n[0]]){ p.path=bfs(M,[p.x,p.y],p.goal); continue; } const mv=moveCheck(R,M,p,n); if(mv==='wait'){ p.acc=0; break; } if(mv==='repath'){ M._real=1; try{ p.path=bfs(M,[p.x,p.y],p.goal); } finally{ M._real=0; } if(!p.path.length){ p.acc=0; break; } continue; }
+      p.acc-=1; const m=p.path.shift(); p.x=m[0]; p.y=m[1]; p.trail.push([m[0],m[1]]); if(mv==='link'||mv==='tp'){ p.acc=0; break; } }
     if(!p.path.length) p.acc=0; });
   R.pl.forEach(p=>{ p.still=(p.x===p.px&&p.y===p.py)?(p.still||0)+1:0; });
   const atk=R.pl.filter(p=>p.side==="atk"&&p.alive), def=R.pl.filter(p=>p.side==="def"&&p.alive);
@@ -12905,7 +12973,7 @@ function sightDraw(c,M,R,a){ const rng=Math.round(7*(M.spd||1)), asC=ctrOf(M.cel
     c.setLineDash([]); c.lineWidth=1; }); }
 function ppos(M,p,a){ const pts=[[p.px,p.py]].concat(p.trail&&p.trail.length?p.trail:[[p.x,p.y]]); if(pts.length<2) return cpx(M,p.x,p.y);
   const n=pts.length-1, f=Math.min(0.9999,Math.max(0,a))*n, i=Math.floor(f), t=f-i; const A=cpx(M,pts[i][0],pts[i][1]), B=cpx(M,pts[i+1][0],pts[i+1][1]);
-  if(Math.abs(pts[i][0]-pts[i+1][0])>1||Math.abs(pts[i][1]-pts[i+1][1])>1) return t<0.5?A:B;   // teleport: no sliding through walls
+  if((Math.abs(pts[i][0]-pts[i+1][0])>1||Math.abs(pts[i][1]-pts[i+1][1])>1)&&!linkAt(M,pts[i],pts[i+1])) return t<0.5?A:B;   // teleport: no sliding through walls
   return [A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t]; }
 function draw(a){
   const cv=$("#mtCanvas"); if(!cv||!MX.M) return; const c=cv.getContext("2d"), M=MX.M, R=MX.R;
@@ -12922,6 +12990,7 @@ function draw(a){
     if(im&&im.complete) c.fillStyle=M.real?"rgba(0,0,0,0)":"rgba(255,255,255,.04)";
     c.fillRect(i*CS,j*CS,CS,CS); if(!M.real){ c.strokeStyle="rgba(255,255,255,.06)"; c.strokeRect(i*CS+.5,j*CS+.5,CS-1,CS-1); } }
   M.feat.ropes.forEach(([x,y])=>{ c.strokeStyle="rgba(245,158,11,.6)"; c.setLineDash([3,3]); c.beginPath(); c.moveTo(x*CS+CS/2,y*CS+2); c.lineTo(x*CS+CS/2,y*CS+CS-2); c.stroke(); c.setLineDash([]); });
+  try{ gatesDraw(c,M); }catch(e){}
   if(R&&R.closed) R.closed.forEach(([x,y])=>{ c.fillStyle="rgba(120,120,120,.9)"; c.fillRect(x*CS+1,y*CS+1,CS-2,CS-2); c.strokeStyle="#F59E0B"; c.strokeRect(x*CS+2.5,y*CS+2.5,CS-5,CS-5); });
   c.font="700 22px Anton, sans-serif"; c.textAlign="center"; c.textBaseline="middle";
   for(const k in M.sp.rooms){ const [x,y,w,h]=M.sp.rooms[k]; if(M.sp.sites.includes(k)){ c.fillStyle="rgba(248,113,113,.55)"; c.fillText(k,(x+w/2)*CS,(y+h/2)*CS); }
@@ -15471,7 +15540,8 @@ button,.sbtn{transition:transform .08s ease,background-color .15s ease,border-co
 @media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important} }`;
 document.head.appendChild(st); })();
 /* faster path search: same visiting order and same paths as before, with typed arrays instead of string keys */
-function bfs(M,from,to){
+function bfs(M,from,to){ const o=M._plan; if(o==null||o===0){ if(M._real){ return bfsCore(M,from,to); } M._plan=1; try{ return bfsCore(M,from,to); } finally{ M._plan=0; } } return bfsCore(M,from,to); }
+function bfsCore(M,from,to){
   if(!to) return [];
   const g=M.g, H=g.length; let W=M._bW; if(!W||M._bWg!==g){ W=0; for(let i=0;i<H;i++) if(g[i]&&g[i].length>W) W=g[i].length; M._bW=W; M._bWg=g; }
   const fx=from[0], fy=from[1], tx=to[0], ty=to[1];
@@ -15480,8 +15550,9 @@ function bfs(M,from,to){
   prev[fy*W+fx]=-1; qx[qt]=fx; qy[qt]=fy; qt++;
   const D=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]], tp=M.tp;
   while(qh<qt){ const cx=qx[qh], cy=qy[qh]; qh++; if(cx===tx&&cy===ty) break; const ci=cy*W+cx;
-    for(let d=0;d<8;d++){ const nx=cx+D[d][0], ny=cy+D[d][1]; if(nx<0||ny<0||nx>=W||ny>=H) continue; if(!stepOK(M,cx,cy,nx,ny)) continue; const k=ny*W+nx; if(prev[k]!==-2) continue; prev[k]=ci; qx[qt]=nx; qy[qt]=ny; qt++; }
-    if(tp){ const t=tp[cx+","+cy]; if(t&&t[0]>=0&&t[1]>=0&&t[0]<W&&t[1]<H){ const k=t[1]*W+t[0]; if(prev[k]===-2){ prev[k]=ci; qx[qt]=t[0]; qy[qt]=t[1]; qt++; } } } }
+    for(let d=0;d<8;d++){ const nx=cx+D[d][0], ny=cy+D[d][1]; if(nx<0||ny<0||nx>=W||ny>=H) continue; if(!mvOK(M,cx,cy,nx,ny)) continue; const k=ny*W+nx; if(prev[k]!==-2) continue; prev[k]=ci; qx[qt]=nx; qy[qt]=ny; qt++; }
+    if(tp){ const t=tp[cx+","+cy]; if(t&&t[0]>=0&&t[1]>=0&&t[0]<W&&t[1]<H){ const k=t[1]*W+t[0]; if(prev[k]===-2){ prev[k]=ci; qx[qt]=t[0]; qy[qt]=t[1]; qt++; } } }
+    if(M.lk){ const Lk=M.lk[cx+","+cy]; if(Lk) for(const l of Lk){ const k=l.to[1]*W+l.to[0]; if(prev[k]===-2){ prev[k]=ci; qx[qt]=l.to[0]; qy[qt]=l.to[1]; qt++; } } } }
   if(tx<0||ty<0||tx>=W||ty>=H||prev[ty*W+tx]===-2) return [];
   const out=[]; if(tx===fx&&ty===fy) return out; out.push(to); let k=prev[ty*W+tx];
   while(k>=0){ const x=k%W, y=(k-x)/W; if(x===fx&&y===fy) break; out.push([x,y]); k=prev[k]; }
@@ -15707,7 +15778,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.80 · 12/03 17:30";
+const APP_VER="VCT MANAGE v1.81 · 12/03 18:00";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
