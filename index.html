@@ -8418,12 +8418,12 @@ function aiShakeup(L0){ const outF=[], outT=[]; G.aiY=G.aiY||{};
     const want=pf>=0.9?3:pf>=0.72?2:pf>=0.55?1:0; if(!want) continue; const pre=(G._pre5&&G._pre5[k])||ros.slice(0,5), gone=pre.filter(id=>!ros.includes(id)).length;
     const extra=Math.max(pf>=0.72?1:0,want-gone); if(!extra) continue;
     const val=id=>{ const p=P(id); return p.ovr+(potOf(id)-p.ovr)*0.3-(ageOf(id)>=28?3:0); };
-    const cand=pre.filter(id=>ros.includes(id)).sort((a,b)=>val(a)-val(b)).slice(0,extra);
+    const cand=pre.filter(id=>ros.includes(id)&&!aiFresh(id)).sort((a,b)=>val(a)-val(b)).slice(0,extra);
     cand.forEach(id=>{ const p=P(id); if(!p) return; const t=T(k);
       const dest=Object.keys(G.rosters).filter(k2=>k2!==k&&k2!==G.team&&T(k2)&&!!T(k2).t2===!!t.t2&&G.rosters[k2].length>=5&&G.rosters[k2].length<8&&perfOf(k2)<pf).sort(()=>Math.random()-0.5)[0];
       G.rosters[k]=G.rosters[k].filter(x=>x!==id); G.relBy=G.relBy||{}; G.relBy[id]=k;
       if(dest&&Math.random()<0.5){ const back=G.rosters[dest].slice(5).sort((a,b)=>P(a).ovr-P(b).ovr)[0];
-        G.rosters[dest].push(id); if(back){ G.rosters[dest]=G.rosters[dest].filter(x=>x!==back); G.rosters[k].push(back); } G.aiY[id]=1+Math.floor(Math.random()*2);
+        G.rosters[dest].push(id); G.aiSD=G.aiSD||{}; G.aiSD[id]=absNow(); if(back){ G.rosters[dest]=G.rosters[dest].filter(x=>x!==back); G.rosters[k].push(back); } G.aiY[id]=1+Math.floor(Math.random()*2);
         txNews(`트레이드: ${p.name} -> ${T(dest).name}${back?` (${P(back).name} -> ${t.name})`:""}`); outT.push(`${p.name}(${t.name} -> ${T(dest).name})`); }
       else { delete G.aiY[id]; G.freed=(G.freed||[]).concat([id]); txNews(`${t.name}, 성적 부진으로 ${p.name} 방출`); outF.push(`${p.name}(${t.name})`); } });
     try{ sortRoster(k); }catch(e){} }
@@ -8442,7 +8442,7 @@ function aiPolicyShift(L0){ G.phT=G.phT||{}; const ch=[];
     if(nx&&nx!==cur&&Math.random()<pr){ G.phT[k]=nx; ch.push(`${T(k).name}: ${PH[cur].s} -> ${PH[nx].s}`); txNews(`${T(k).name}, 영입 기조 변경: ${PH[cur].n} -> ${PH[nx].n}`); } }
   if(ch.length) L0.push(L(`시즌 성적에 따라 영입 기조를 바꾼 구단 ${ch.length}곳: ${ch.slice(0,5).join(", ")}${ch.length>5?` 외 ${ch.length-5}곳`:""}.`,`${ch.length} clubs changed recruitment policy after the season: ${ch.slice(0,5).join(", ")}.`,`シーズン成績で獲得方針を変えたクラブ${ch.length}つ。`,`${ch.length}家俱乐部根据赛季成绩调整了引援方针。`)); }
 function aiExpire(L){ const out=[]; for(const k in G.rosters){ const ros=G.rosters[k]; if(!ros) continue;
-    ros.slice().forEach((id,i)=>{ const y=aiYrs(id)-1; if(y>0){ G.aiY[id]=y; return; } const p=P(id); if(!p) return;
+    ros.slice().forEach((id,i)=>{ const y=aiYrs(id)-1; if(y>0){ G.aiY[id]=y; return; } const p=P(id); if(!p) return; if(aiFresh(id)){ G.aiY[id]=1; return; }
       const a=ageOf(id), st=i<5, pf=perfOf(k); let keep=(st?0.62:0.22)+(p.ovr>=76?0.15:p.ovr<65?-0.15:0)-(a>=29?0.15:0)+(potOf(id)-p.ovr>=6?0.1:0)+(0.5-pf)*0.8; if(pf<=0.2&&st) keep=Math.max(keep,0.95); keep=Math.max(0.03,Math.min(0.97,keep));
       if(Math.random()<keep){ G.aiY[id]=1+Math.floor(Math.random()*2); return; }
       G.rosters[k]=G.rosters[k].filter(x=>x!==id); delete G.aiY[id]; G.freed=(G.freed||[]).concat([id]); if(G.lock) delete G.lock[id];
@@ -8509,7 +8509,8 @@ function dayNo(){ return (G.sea?G.sea.yr:2027)*1000+(G.week||0)*7+(G.day||0); }
 function bidsOf(id){ return ((G.bids||{})[id]||[]).filter(b=>G.rosters[b.k]); }
 function topBid(id){ const bs=bidsOf(id); return bs.length?bs.slice().sort((a,b)=>b.sal-a.sal)[0]:null; }
 /* spread n signing starts over the next `win` days (absolute day numbers) */
-function aiFresh(id){ const d=G.aiSD&&G.aiSD[id]; return d!=null&&absNow()-d<150; }
+/* v1.72: players an AI club signed within the last year are not released */
+function aiFresh(id){ const d=G.aiSD&&G.aiSD[id]; return d!=null&&absNow()-d<365; }
 function spreadDays(n,win){ const now=absNow(), out=[]; for(let i=0;i<n;i++){ out.push(now+Math.min(win,Math.round((i+Math.random()*0.8)*win/n))); } return out.sort((a,b)=>a-b); }
 function planDue(k){ const pl=G.aiPlan&&G.aiPlan[k]; if(!pl||!pl.length) return null; if(pl[0]>absNow()+60){ G.aiPlan[k]=pl.filter(x=>x<=absNow()+60); return planDue(k); } return pl[0]<=absNow(); }
 function pursuitN(k){ let n=0; for(const id in (G.bids||{})) if(G.bids[id].some(b=>b.k===k)) n++; return n; }
@@ -15172,7 +15173,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.72 · 12/03 13:18";
+const APP_VER="VCT MANAGE v1.73 · 12/03 13:35";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
