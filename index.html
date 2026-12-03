@@ -11902,6 +11902,7 @@ function startRound(){
     else if(ap.pat==="contact"){ pl.q.push({room:laneRoom,until:null}); pl.q.push({site:true,fast:true}); }
     else if(ap.pat==="fake"){ if(lane!==focusLane){ pl.faker=true; const fr=sp.lanes[laneForSite(sp,ap.fake)]; pl.q.push({room:fr,until:"t:22"}); pl.q.push({site:true}); } else { pl.q.push({room:laneRoom,until:"t:30"}); pl.q.push({site:true}); } }
     R.pl.push(pl); });
+  R.pl.forEach(p=>{ p.hp=100; p.still=0; }); R.trades=0;
   R.tac=tacBonus(ap,dp,{target:R.target||sp.sites[0]});
   try{ abilInit(R); }catch(e){ console.error(e); R.fx=null; }
   econStart(R); msRoundStart(R);
@@ -11919,6 +11920,30 @@ function nextGoal(R){
 /* 안정력: every map each player draws a form value; high stability keeps it near zero (fewer bad/great days) */
 function formSd(stab){ return Math.max(1.5,Math.min(9,9-((stab||42)-20)*0.12)); }   /* duel scale is 40, so 9 = clearly streaky, 1.5 = rock steady */
 function plFormOf(p){ if(typeof MX==="undefined"||!MX) return 0; const k=MX.mi||0; p.fm=p.fm||{}; if(p.fm[k]==null) p.fm[k]=gauss()*formSd(p.stab); return p.fm[k]; }
+/* v1.75 duel model: local crossfire, hold vs peek, HP damage, trade windows, consistency */
+function losN(R,p,foe,r){ const M=MX.M; let n=0; R.pl.forEach(o=>{ if(o===p||!o.alive||o.team!==p.team||o.save) return; const d=Math.max(Math.abs(o.x-foe.x),Math.abs(o.y-foe.y)); if(d<=r&&los(M,[o.x,o.y],[foe.x,foe.y])) n++; }); return n; }
+function duelEdge(R,p,foe){ const K=DUEL_K, q=p.ref; let e=0;
+  /* holding an angle (stood still) vs swinging into it; reading the fight well (iq) makes holds stronger */
+  if((p.still||0)>=2&&!(foe.still>=2)) e+=K*0.36*(0.7+((q.iq||55)-50)/80);
+  /* damaged players lose more fights */
+  e-=(100-(p.hp==null?100:p.hp))*0.07;
+  /* trade window: the enemy just got a kill and is exposed */
+  if(foe.expT>=R.tick&&foe.lastV&&foe.lastV.team===p.team) e+=K*0.32;
+  /* consistency: stable players have less variance */
+  const sd=K*0.28*(1.15-((q.stab||60)-50)/100); e+=(Math.random()+Math.random()+Math.random()-1.5)*sd*0.9;
+  return e; }
+function duelP(R,a,b,nA,nB){ const K=DUEL_K;
+  const cl=p=>(0.25+((p.ref.stab||60)-55)/45*0.45)*K, lone=nA===1&&nB>=2?1:nB===1&&nA>=2?-1:0;
+  const cf=Math.max(-2,Math.min(2,losN(R,a,b,7)-losN(R,b,a,7)));
+  const adv=(nA-nB)*K*(lone?0.1:0.2)+cf*K*0.18+(lone===1?cl(a):lone===-1?-cl(b):0)
+    -Math.max(0,(R.kills[a.ref.id]||0)-2)*K*0.22+Math.max(0,(R.kills[b.ref.id]||0)-2)*K*0.22;
+  return 1/(1+Math.exp(-(rating(a,R)-rating(b,R)+adv+duelEdge(R,a,b)-duelEdge(R,b,a)+(a.team==="me"?R.noise:-R.noise))/K)); }
+function duelDmg(R,w,l,pa){ const pw=w===l?0.5:(w===l?pa:Math.max(pa,1-pa)), margin=Math.abs(pa-0.5)*2; let both=false;
+  if(Math.random()<0.62*(1-margin*0.6)){ const dmg=Math.round(15+Math.random()*70*(1-margin*0.4)); w.hp=(w.hp==null?100:w.hp)-dmg; if(w.hp<=0){ if(Math.random()<0.35) both=true; w.hp=both?0:1+Math.floor(Math.random()*9); } }
+  /* trade bookkeeping */
+  if(l.expT>=R.tick&&l.lastV&&l.lastV.team===w.team){ R.trades=(R.trades||0)+1; const s=stOf(w.ref); s.tr=(s.tr||0)+1; }
+  w.expT=R.tick+3; w.lastV=l;
+  return {both}; }
 function rating(pl,R){
   const p=pl.ref; let r=p.ovr+(p.fight-50)*0.13+plFormOf(p)+teamMod(pl.team)+(p.agMod||0)+((MX.cb&&MX.cb[pl.team])||0)+((R.tc&&R.tc[pl.team])||0)+(p.kpr?(p.kpr-0.72)*10:0);
   const ap=R.ap, dp=R.dp;
@@ -11926,6 +11951,7 @@ function rating(pl,R){
   try{ r+=abilMod(pl,R); }catch(e){}
   r+=buyMod(R,pl.team);
   if(pl.side==="def"){
+    if(!R.plant) r+=9;   /* v1.75 side balance: defenders hold the map before the plant */
     if(!pl.path.length && !R.plant && dp.pat!=="retake") r+=1.5+(p.stab-50)*0.03;
     if(dp.pat==="retake") r+=R.plant?2.5:-0.8;
     if(pl.pusher && R.tick<30) r+=ap.speed<=3?2:-1.5;
@@ -11934,7 +11960,7 @@ function rating(pl,R){
     if(ap.pat==="rush" && R.tick<30) r+=1.5;
     if(ap.pat==="contact" && !R.contact) r+=1.5;
     if(pl.tail && R.plant) r+=2;
-    if(R.plant) r+=2;
+    if(R.plant) r+=6;
   }
   return r;
 }
@@ -11968,13 +11994,11 @@ function step(){
     const site=sp.sites.find(s=>M.zone[a.y][a.x]===s||M.zone[best.y][best.x]===s); if(site&&!R.hitSite) R.hitSite=site;
     if(Math.random()<(best.save||a.save?0.03:0.3+(7-bd/(M.spd||1))*0.035)){
       const nA=R.pl.filter(x=>x.alive&&x.team===a.team).length, nB=R.pl.filter(x=>x.alive&&x.team===best.team).length;
-      /* last man standing: the numbers edge counts for less (isolated duels), and composure (consistency) helps */
-      const cl=p=>(0.25+((p.ref.stab||60)-55)/45*0.45)*DUEL_K, lone=nA===1&&nB>=2?1:nB===1&&nA>=2?-1:0;
-      const adv=(nA-nB)*DUEL_K*(lone?0.15:0.45)+(lone===1?cl(a):lone===-1?-cl(best):0)
-        -Math.max(0,(R.kills[a.ref.id]||0)-2)*DUEL_K*0.22+Math.max(0,(R.kills[best.ref.id]||0)-2)*DUEL_K*0.22;   // multi-kill runs get harder (aces stay rare)
-      const pa=1/(1+Math.exp(-(rating(a,R)-rating(best,R)+adv+(a.team==="me"?R.noise:-R.noise))/DUEL_K));
-      const [w,l]=Math.random()<pa?[a,best]:[best,a];
+      const pa=duelP(R,a,best,nA,nB);
+      let [w,l]=Math.random()<pa?[a,best]:[best,a];
+      const dd=duelDmg(R,w,l,pa);
       l.alive=false; w.ref.k++; w.ref.mk++; l.ref.d++; l.ref.md++; onKill(R,w,l); try{ msKill(R,w,l); }catch(e){}
+      if(dd.both){ w.alive=false; l.ref.k++; l.ref.mk++; w.ref.d++; w.ref.md++; onKill(R,l,w); try{ msKill(R,l,w); }catch(e){} MX.feed.unshift({w:l.ref.name,l:w.ref.name,team:l.team}); }
       let ac=0; R.pl.filter(t=>t.alive&&t.team===w.team&&t!==w&&Math.max(Math.abs(t.x-l.x),Math.abs(t.y-l.y))<=8).sort(()=>Math.random()-0.5).forEach(t=>{
         if(ac>=2) return; const pr=(AST_ROLE[t.ref.ag!=null?DB.agents[t.ref.ag][2]:t.ref.role]||0.3)*(0.6+(t.ref.apr||0.25))*(0.8+(t.ref.util||40)/200);
         if(Math.random()<pr){ t.ref.a++; t.ref.ma++; ac++; try{ msAssist(R,t); }catch(e){} } });
@@ -11987,6 +12011,7 @@ function step(){
     p.acc=(p.acc||0)+(M.spd||1);
     while(p.acc>=1&&p.path.length){ p.acc-=1; const n=p.path[0]; if(!M.g[n[1]][n[0]]){ p.path=bfs(M,[p.x,p.y],p.goal); if(!p.path.length) break; } const m=p.path.shift(); p.x=m[0]; p.y=m[1]; p.trail.push([m[0],m[1]]); }
     if(!p.path.length) p.acc=0; });
+  R.pl.forEach(p=>{ p.still=(p.x===p.px&&p.y===p.py)?(p.still||0)+1:0; });
   const atk=R.pl.filter(p=>p.side==="atk"&&p.alive), def=R.pl.filter(p=>p.side==="def"&&p.alive);
   /* mid control -> pick site */
   if(!R.target && R.tick>=(R.ap.pat==="rush"?[14,14,16,20,24][R.ap.speed-1]:R.ap.pat==="contact"?26:32)){ const cnt={}; sp.sites.forEach(s=>cnt[s]=def.filter(d=>M.zone[d.y][d.x]===s).length); R.target=sp.sites.slice().sort((a,b)=>cnt[a]-cnt[b])[0];
@@ -12002,7 +12027,7 @@ function step(){
     R.faked=true; MX.feed.unshift({sys:`${R.ap.fake} 사이트에 스킬 소리`}); }
   if(!R.plant && R.target){
     const on=atk.filter(p=>M.zone[p.y][p.x]===R.target);
-    if(on.length && !atk.some(p=>busy.has(p))){ R.pp++; if(R.pp>=4){ R.plant=[on[0].x,on[0].y]; R.ptick=R.tick;
+    if(on.length && !atk.some(p=>busy.has(p))){ R.pp++; if(R.pp>=6){ R.plant=[on[0].x,on[0].y]; R.ptick=R.tick;
         def.forEach(d=>{ d.goal=R.plant; d.path=bfs(M,[d.x,d.y],R.plant); d.wait=R.dp.pat==="retake"?rint(4,7):rint(0,3); d.q=[]; });
         atk.forEach(a=>{ a.ppG=null; }); try{ postPlantAI(R); }catch(e){ atk.forEach(a=>{ if(!a.cur||!a.cur.site||!a.path.length){ a.q=[]; a.cur={site:true}; a.goal=rpick(M.cells(R.target)); a.path=bfs(M,[a.x,a.y],a.goal); } }); } } }
     if((on.length||R.hitSite===R.target) && !R.rotAt){ R.rotAt=R.tick;
@@ -12023,7 +12048,7 @@ function endRound(win){
   const R=MX.R, meWon = sideOf("me")===win;
   MX.igl[R.atkTeam].hist.push({side:"atk",pat:R.ap.pat,won:win==="atk"});
   MX.igl[R.defTeam].hist.push({side:"def",pat:R.dp.pat,won:win==="def"});
-  MX.rlog.push({rn:MX.rn+1,atk:R.atkTeam,ap:R.ap.pat,target:R.target,dp:R.dp.pat,win:meWon?"me":"op"});
+  MX.rlog.push({rn:MX.rn+1,atk:R.atkTeam,ap:R.ap.pat,target:R.target,dp:R.dp.pat,win:meWon?"me":"op",buy:R.buy?Object.assign({},R.buy):null,fb:R.fbTeam||null,k:(R.deaths||[]).length,tr:R.trades||0,plant:!!R.plant,dfz:!!R.defused,cl:R.clutch&&R.clutch[meWon?"me":"op"]?R.clutch[meWon?"me":"op"].n:0,tk:R.tick,hp:R.hpLog||null});
   MX.score[meWon?0:1]++;
   try{ econEnd(R,meWon?"me":"op"); roundHighlights(R,meWon?"me":"op"); msRoundEnd(R); }catch(e){ console.error(e); }
   if(meWon){ MX.streak[0]=Math.max(0,MX.streak[0])+1; MX.streak[1]=Math.min(0,MX.streak[1])-1; } else { MX.streak[1]=Math.max(0,MX.streak[1])+1; MX.streak[0]=Math.min(0,MX.streak[0])-1; }
@@ -12648,7 +12673,7 @@ function msRoundStart(R){ R.kd={}; R.deaths=[]; R.first=false; R.rk={}; }
 function msKill(R,w,l){ const sw=stOf(w.ref), sl=stOf(l.ref); R.kd=R.kd||{}; R.deaths=R.deaths||[];
   const hsP=Math.max(0.08,Math.min(0.55,((w.ref.hs||(P(w.ref.id).s?P(w.ref.id).s.hs:24))/100)+((w.ref.fight||50)-60)*0.003));
   if(Math.random()<hsP) sw.hs++;
-  if(!R.first){ R.first=true; sw.fk++; sl.fd++; }
+  if(!R.first){ R.first=true; sw.fk++; sl.fd++; R.fbTeam=w.team; }
   R.rk[w.ref.id]=(R.rk[w.ref.id]||0)+1; R.kd[w.ref.id]=1;
   R.deaths.forEach(d=>{ if(d.killer===l.ref.id&&R.tick-d.t<=3) R.kd[d.id]=1; });    // traded
   R.deaths.push({id:l.ref.id,killer:w.ref.id,t:R.tick}); }
@@ -15347,7 +15372,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.74 · 12/03 13:46";
+const APP_VER="VCT MANAGE v1.75 · 12/03 15:13";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
