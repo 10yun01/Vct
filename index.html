@@ -111,6 +111,18 @@
   .pvfoot{padding:12px 14px}
   .pvchip{flex-basis:45%}
 }
+
+/* ===== head coach v2 ===== */
+.md.mdpv{padding:0;max-width:900px;overflow:hidden}
+.cov2 .x{z-index:3;color:#fff}
+.av.cobig{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--rc),#111);font-family:var(--head);font-size:34px;color:#fff}
+.cophil{border:1px solid var(--line);border-left:3px solid var(--pc);border-radius:6px;padding:12px 14px;background:rgba(255,255,255,.03)}
+.cophil b{display:block;font-size:15px;color:var(--pc);margin-bottom:4px}.cophil span{font-size:12.5px;line-height:1.6;color:var(--text)}
+.cotip{margin:-2px auto 8px;display:inline-block;padding:5px 12px;border:1px solid #93B4FF;border-radius:999px;font-size:12px;color:#cfdcff;background:rgba(147,180,255,.08)}
+.cobrd{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12.5px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.02)}
+.cocmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.cocmp select{width:100%;height:34px}
+.cocmpt td,.cocmpt th{text-align:center}.cocmpt td.pos{color:var(--mint);font-weight:700}
+.cotr .pvbar{grid-template-columns:110px 1fr 34px}
 </style>
 <meta name="description" content="VCT 2026 실제 선수, 감독 데이터로 발로란트 프로게임단을 운영하는 웹 매니지먼트 게임">
 <meta property="og:title" content="VCT MANAGE 2.0 | 발로란트 프로게임단 키우기">
@@ -7370,6 +7382,7 @@ function logEventMatch(MXo,win,score){
   G.evLog=(G.evLog||[]); G.evK=G.evK||{};
   G.evLog.push({label:MXo.st.label,opp:T(MXo.o).name,s:score,win,maps:MXo.maplog.map(m=>`${m.map} ${m.s[0]}-${m.s[1]}`)});
   MXo.me.forEach(p=>{ G.evK[p.name]=(G.evK[p.name]||0)+p.k; });
+  try{ if(G.co) coBoardMatch(win,MXo.o); }catch(e){ console.error(e); }
 }
 function awardTrophy(kind){ 
   const p0=curPhase(), fin=(G.evLog||[]).filter(x=>x.win).slice(-1)[0]||null;
@@ -8159,7 +8172,7 @@ function openClub(k){
     <div class="hero"><div class="logo">${logoImg(t)}</div>
       <div style="flex:1;min-width:240px"><h2>${t.name}</h2>
         <div class="tags"><span class="tag reg">${t.t2?esc(t2LgName(t.lg)):"VCT "+REG[t.region].n}</span><span class="tag">팀 OVR ${teamOvr(ids)}</span><span class="tag">명성 ${clubFame(k)}</span><span class="tag">팀 언어 ${teamLang(ids,k)}</span><span class="tag">${t.partner?"파트너":"오픈 예선"}</span></div>
-        <div style="margin-top:8px;display:flex;gap:6px;align-items:center"><span class="mute" style="font-size:12px">최근 5경기</span>${formHTML(k)}</div>${(()=>{ const c=coOf(k); return c?`<p style="margin-top:6px;font-size:13px">감독 ${coName(c)} ${coBadge(c)} <span class="mute" style="font-size:12px">| ${COACH_STYLES[c.sty].n} | OVR ${c.ovr} | ${coLangTag(c)} | 선수단 소통 ${Math.round(coFit(k)*100)}%</span></p>`:`<p class="mute" style="margin-top:6px;font-size:12px">감독 공석</p>`; })()}</div></div>
+        <div style="margin-top:8px;display:flex;gap:6px;align-items:center"><span class="mute" style="font-size:12px">최근 5경기</span>${formHTML(k)}</div>${(()=>{ const c=coOf(k); return c?`<p style="margin-top:6px;font-size:13px">감독 ${coName(c)} ${coBadge(c)} <span class="mute" style="font-size:12px">| ${coPhilName(c)} | OVR ${c.ovr} | ${coLangTag(c)} | 선수단 소통 ${Math.round(coFit(k)*100)}%</span></p>`:`<p class="mute" style="margin-top:6px;font-size:12px">감독 공석</p>`; })()}</div></div>
     <div class="mbody">
       <div class="sec"><h3>구단 소개</h3><div class="tintro">${introHTML(t)}</div></div>
       <div class="sec"><h3>현재 로스터</h3><div class="mute" style="font-size:12px;margin-bottom:6px">선수 언어: ${langLine(ids)}</div>
@@ -8743,7 +8756,7 @@ function v27Grid(){ return DB.teams.some(t=>t.n27); }
 function renderGrid(){ if(cur==="CL"&&!v27Grid()) cur="AM";
   const card=t=>{
     const flag = t.key==="loud"?`<span class="flag champ">WORLD CHAMP</span>`:CHAMPS.includes(t.key)?`<span class="flag cq">CHAMPS</span>`:!t.partner?`<span class="flag cq" style="border-color:#f5c542;color:#f5c542">${esc(t.cl?trText(t.cl):L("오픈 예선","OPEN QUAL.","オープン予選","公开预选"))}</span>`:"";
-    return `<button class="card" style="--c:var(--${t.region})" data-k="${t.key}">${flag}<div class="logo">${logoImg(t)}</div><div class="nm">${t.name}</div>${diffHTML(t)}<div class="cfaces">${(t.roster||[]).slice().sort((a,b)=>(P(b).ovr||0)-(P(a).ovr||0)).slice(0,5).map(n=>{ const p=P(n); return `<span class="cf" title="${esc(p.name)} (${p.ovr})" onclick="event.stopPropagation();openPlayer('${esc(n)}')">${avatar(avKey(p),regColor(p),p.nat)}<i>${esc(p.name)}</i></span>`; }).join("")}</div>${(()=>{ const c=coOf(t.key); return c?`<div class="cocard"><span>감독 <b>${esc(c.n)}</b></span><span style="color:${COACH_STYLES[c.st].c}">${COACH_STYLES[c.st].n}</span></div>`:`<div class="cocard mute">감독 공석</div>`; })()}</button>`;
+    return `<button class="card" style="--c:var(--${t.region})" data-k="${t.key}">${flag}<div class="logo">${logoImg(t)}</div><div class="nm">${t.name}</div>${diffHTML(t)}<div class="cfaces">${(t.roster||[]).slice().sort((a,b)=>(P(b).ovr||0)-(P(a).ovr||0)).slice(0,5).map(n=>{ const p=P(n); return `<span class="cf" title="${esc(p.name)} (${p.ovr})" onclick="event.stopPropagation();openPlayer('${esc(n)}')">${avatar(avKey(p),regColor(p),p.nat)}<i>${esc(p.name)}</i></span>`; }).join("")}</div>${(()=>{ const c=coOf(t.key); return c?`<div class="cocard"><span>감독 <b>${esc(c.n)}</b></span><span style="color:${coPhilObj(c).c}">${coPhilName(c)}</span></div>`:`<div class="cocard mute">감독 공석</div>`; })()}</button>`;
   };
   const open=DB.teams.filter(t=>!t.t2&&!t.custom&&!t.oqOnly&&!t.partner);
   if(cur==="CL"&&v27Grid()){ $("#grid").innerHTML=["AM","EM","PA","CN"].map(r=>{ const ts=open.filter(t=>t.region===r).sort((a,b)=>String(a.cl||"").localeCompare(String(b.cl||""))); return ts.length?`<div style="grid-column:1/-1;margin:14px 0 2px;font-family:Anton,Oswald,sans-serif;font-size:18px;letter-spacing:.04em;color:var(--${r})">${REG[r].n}</div>`+ts.map(card).join(""):""; }).join(""); }
@@ -8759,7 +8772,7 @@ function openTeam(k){
     <div class="hero"><div class="logo">${logoImg(t)}</div>
       <div style="flex:1;min-width:240px"><h2>${t.name}</h2>
         <div class="tags"><span class="tag reg">${t.t2?esc(t2LgName(t.lg)):"VCT "+REG[t.region].n}</span>${diffHTML(t)}<span class="tag">팀 OVR ${teamOvr(t.roster)}</span>${phTag(t.key)}</div>
-        <p>${t.sintro||""}</p>${(()=>{ const c=coOf(t.key); return c?`<div class="diffbox" style="margin-top:8px;font-size:13px;line-height:1.7">감독 ${coName(c)} | 인지도 ${coBadge(c)} | 언어 ${esc(coLangTag(c))} | <b style="color:${COACH_STYLES[c.st].c}">${COACH_STYLES[c.st].n}</b></div>`:"<p class=\"mute\" style=\"margin-top:6px\">감독 공석</p>"; })()}</div></div>
+        <p>${t.sintro||""}</p>${(()=>{ const c=coOf(t.key); return c?`<div class="diffbox" style="margin-top:8px;font-size:13px;line-height:1.7">감독 ${coName(c)} | 인지도 ${coBadge(c)} | 언어 ${esc(coLangTag(c))} | <b style="color:${coPhilObj(c).c}">${coPhilName(c)}</b></div>`:"<p class=\"mute\" style=\"margin-top:6px\">감독 공석</p>"; })()}</div></div>
     <div class="mbody">
       <div class="sec"><h3>구단 소개</h3><div class="tintro">${(()=>{ const h=introHTML(t), ps=h.split("</p>").filter(Boolean); return ps.length>2?ps.slice(0,2).join("</p>")+`</p><details><summary class="lk" style="cursor:pointer;font-size:12px">더 보기</summary>${ps.slice(2).join("</p>")}</p></details>`:h; })()}</div></div>
       <div class="mcol"><div class="sec"><h3>2026 SEASON</h3><ul class="res">${t.t2?`<li>${esc(t2LgName(t.lg))} ${L("소속 2부 리그 팀","tier-2 club","所属の2部チーム","次级联赛队伍")}</li><li>${L("목표: Ascension 우승 후 VCT 승격","Goal: win Ascension and get promoted to VCT","目標: Ascension優勝でVCT昇格","目标: 赢得Ascension升入VCT")}</li><li>${L(`난이도: 팀 OVR ${teamOvr(t.roster)}을 VCT 팀 OVR과 비교 (VCT 하위 25% 수준 이상 보통, VCT 최하위권 수준 이상 어려움, 그 아래 매우 어려움)`,`Difficulty: team OVR ${teamOvr(t.roster)} compared with VCT teams (VCT lower-quartile level or better = Normal, near the VCT floor = Hard, below = Very hard)`,`難易度: チームOVR ${teamOvr(t.roster)}をVCTチームと比較`,`难度: 队伍OVR ${teamOvr(t.roster)}与VCT队伍比较`)}</li>`:t.results.map(r=>`<li>${r}</li>`).join("")}</ul>
@@ -8774,7 +8787,7 @@ function openTeam(k){
       <div style="display:flex;gap:8px"><button class="ghost" onclick="closeM()">다른 팀 보기</button><button class="ghost" onclick="startGame('${t.key}',true)" title="기존 선수 전원과 상호 합의로 계약을 해지하고 빈 로스터로 시작합니다">상호 합의 해지 후 시작</button><button class="go cut" onclick="startGame('${t.key}')">이 팀으로 시작</button></div></div>`;
   $("#ov").classList.add("on");
 }
-function closeM(){ const o=$("#ov"); o.classList.remove("on"); delete o.dataset.sticky; tip.style.display="none"; }
+function closeM(){ const o=$("#ov"); o.classList.remove("on"); $("#md").classList.remove("mdpv"); delete o.dataset.sticky; tip.style.display="none"; }
 /* a popup that opens under a click (e.g. right after pressing advance) must not close from that same click */
 let OV_LOCK=0; (function(){ const o=$("#ov"); let was=false; new MutationObserver(()=>{ const on=o.classList.contains("on"); if(on&&!was) OV_LOCK=Date.now()+700; was=on; }).observe(o,{attributes:true,attributeFilter:["class"]}); })();
 $("#ov").addEventListener("click",e=>{ if(e.target.id!=="ov") return; if(Date.now()<OV_LOCK||$("#ov").dataset.sticky) return; closeM(); });
@@ -9759,7 +9772,7 @@ function advance0(){ if(!G||!G.sea) return;
     else if(ev==="media"){ r.fat=Math.min(100,r.fat+mediaFat()); }
     if(r.fat>75) r.cond=Math.max(15,r.cond-6);
   });
-  try{ moraleDay(ev,b); }catch(e){ console.error(e); } try{ acDaily(); acOffersTick(); }catch(e){ console.error(e); } try{ acadDaily(); }catch(e){ console.error(e); }
+  try{ moraleDay(ev,b); }catch(e){ console.error(e); } try{ acDaily(); acOffersTick(); }catch(e){ console.error(e); } try{ if(G.co) coTrustDaily(); }catch(e){ console.error(e); } try{ acadDaily(); }catch(e){ console.error(e); }
   try{ injuryDay(b); }catch(e){ console.error(e); }
   { const st=starters().map(r=>r.id), bn=G.roster.slice(5).map(r=>r.id); let up=[];
     if(ev==="scrim"){ up=useXP(st,14,true).concat(useXP(bn,3)); }
@@ -10333,7 +10346,7 @@ function ivQuestions(p){ if(NG&&NG.re) return ivQuestionsRe(p);
   const strong=t.partner&&teamOvr(rosterOf(G.team))>=80, c=G.co?myCoach():null;
   const topAgI=(p.prof&&p.prof.length)?p.prof.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0])[0][1]:null, topAg=topAgI!=null?(LANG==="ko"?agNm(DB.agents[topAgI]):DB.agents[topAgI][0]):L("주력 요원","main agent","メインエージェント","主力特工");
   const rival=ros.filter(id=>id!==p.id&&P(id).role===p.role).sort((a,b)=>P(b).ovr-P(a).ovr)[0], rv=rival?esc(P(rival).name):"";
-  const cs=c?L(COACH_STYLES[c.st].n,...(TD[COACH_STYLES[c.st].n]||[COACH_STYLES[c.st].n,COACH_STYLES[c.st].n,COACH_STYLES[c.st].n])):"";
+  const cs=c?coPhilName(c):"";
   const A=(s,ko,en,ja,zh)=>({k:ko,t:L(ko,en,ja,zh),s});
   const sameNat=p.nat===G.myNat||nat===myNat, wf=foreign&&!sameNat;   // same country but different team language is not "foreign" for this question
   const tl=langName(myL)||myL;
@@ -10393,7 +10406,7 @@ function ivQuestions(p){ if(NG&&NG.re) return ivQuestionsRe(p);
      A(0,"메타를 보고 정하겠습니다.","We'll follow the meta.","メタを見て決めます。","看版本再定。"),
      A(-1,"그 요원은 우리 팀 스타일에 안 맞아서 바꿔야 합니다.","That agent doesn't fit our style. You'll have to switch.","そのエージェントはうちに合わないので変えてもらいます。","那个特工不适合我们的风格，得换。")]},
    coach:{ok:!!c,q:c?L(`"${esc(c.n)} 감독님은 어떤 분인가요? 저랑 잘 맞을까요?"`,`"What's coach ${esc(c.n)} like? Will we get along?"`,`「${esc(c.n)}監督はどんな方ですか？僕と合いますか？」`,`"${esc(c.n)}教练是怎样的人？我们合得来吗？"`):"",a:[
-     A(1,c?`${COACH_STYLES[c.st].n} 감독님이고, 당신 같은 선수를 직접 원했습니다. 영입도 감독님 요청으로 시작됐습니다.`:"-",c?`A ${cs} coach who asked for a player like you. This signing started with his request.`:"-",c?`${cs}の監督で、あなたのような選手を直接望んでいました。獲得も監督の要望から始まりました。`:"-",c?`一位${cs}的教练，他亲自点名要你这样的选手，这次签约就是他提出的。`:"-"),
+     A(1,c?`${coPhilName(c)} 감독님이고, 당신 같은 선수를 직접 원했습니다. 영입도 감독님 요청으로 시작됐습니다.`:"-",c?`A ${cs} coach who asked for a player like you. This signing started with his request.`:"-",c?`${cs}の監督で、あなたのような選手を直接望んでいました。獲得も監督の要望から始まりました。`:"-",c?`一位${cs}的教练，他亲自点名要你这样的选手，这次签约就是他提出的。`:"-"),
      A(0,"직접 만나 보면 알 수 있을 겁니다.","You'll see when you meet.","会えば分かると思います。","见面就知道了。"),
      A(0,"선수들과 대부분 잘 지내십니다.","He gets along with most players.","ほとんどの選手と上手くやっています。","和大多数选手相处得不错。"),
      A(-1,"감독님 스타일에 맞추지 못하면 힘들 겁니다.","If you can't adapt to his style, it'll be tough.","監督のスタイルに合わせられないと厳しいですよ。","适应不了教练的风格会很辛苦。")]},
@@ -11268,7 +11281,7 @@ function renderVeto(){
   const title=st[0]==="ban"?"밴할 맵을 고르세요":st[0]==="pick"?`${V.maps.length+1}세트 맵을 고르세요`:`${V.maps[st[2]]} (${st[2]+1}세트) 시작 진영을 고르세요`;
   const btns=st[0]==="side"?`<button class="vbtn" onclick="vetoAct('atk')"><b>공격</b><span>스파이크 설치</span></button><button class="vbtn" onclick="vetoAct('def')"><b>수비</b><span>사이트 방어</span></button>`
     :V.pool.map(m=>`<button class="vbtn ${st[0]}" onclick="vetoAct('${m}')"><img src="${mapThumb(m)}" alt=""><b>${m}</b><small class="mute">${(buildGrid(m).sp||{}).note||""}</small><span>우리 숙련 ${G.maps[m]} | 상대 숙련 ${Math.round(aiMap(MX.o,m))}</span></button>`).join("");
-  $("#mtBox").innerHTML=`<div class="mpre">${vetoHead()}<div class="mk" style="color:#F5F5F5">${title}</div><div class="mute" style="font-size:11px;margin:-4px 0 8px">${VETO_GUIDE[vetoKind()]} | ${L(`현재 ${V.i+1}/${V.steps.length}단계`,`step ${V.i+1}/${V.steps.length}`,`現在 ${V.i+1}/${V.steps.length}段階`,`当前 ${V.i+1}/${V.steps.length}步`)}</div><div class="vgrid">${btns}</div>
+  $("#mtBox").innerHTML=`<div class="mpre">${vetoHead()}<div class="mk" style="color:#F5F5F5">${title}</div>${coVetoTip()}<div class="mute" style="font-size:11px;margin:-4px 0 8px">${VETO_GUIDE[vetoKind()]} | ${L(`현재 ${V.i+1}/${V.steps.length}단계`,`step ${V.i+1}/${V.steps.length}`,`現在 ${V.i+1}/${V.steps.length}段階`,`当前 ${V.i+1}/${V.steps.length}步`)}</div><div class="vgrid">${btns}</div>
     <div style="display:flex;gap:8px;justify-content:center"><button class="ghost" ${MX.vhist&&MX.vhist.length?"":"disabled style=\"opacity:.35\""} onclick="vetoUndo()">이전으로</button><button class="ghost" onclick="vetoExit()">나가기</button></div>
     <div class="vlog">${V.log.map(l=>`<div>${esc(l)}</div>`).join("")||`<div class="mute">${VETO_GUIDE[vetoKind()]}</div>`}</div></div>`;
 }
@@ -11591,7 +11604,7 @@ function openMatch(){
 }
 function initMapState(){
   const m=MX.maps[MX.mi]; MX.M=buildGrid(m); MX.map=m;
-  MX.score=[0,0]; MX.halfAsk=false; MX.rn=0; MX.cuse={atk:{sig:"",n:0},def:{sig:"",n:0}}; MX.cash={me:800,op:800}; MX.lossN={me:0,op:0}; MX.to=[2,2]; MX.buff={me:[],op:[]}; MX.streak=[0,0]; MX.feed=[]; MX.paused=false; MX.read=0; MX.rlog=[];
+  MX.score=[0,0]; MX.coLog=[]; MX.halfAsk=false; MX.rn=0; MX.cuse={atk:{sig:"",n:0},def:{sig:"",n:0}}; MX.cash={me:800,op:800}; MX.lossN={me:0,op:0}; MX.to=[2,2]; MX.buff={me:[],op:[]}; MX.streak=[0,0]; MX.feed=[]; MX.paused=false; MX.read=0; MX.rlog=[];
   MX.igl={me:{hist:[],cur:{},keep:{atk:0,def:0}},op:{hist:[],cur:{},keep:{atk:0,def:0}}};
   MX.meAtk=MX.meAtkArr?!!MX.meAtkArr[MX.mi]:Math.random()<0.5;
   MX.me.concat(MX.op).forEach(p=>{ p.mk=0; p.md=0; p.ma=0; });
@@ -12018,12 +12031,13 @@ function endRound(win){
   const [a,b]=MX.score, done=(a>=13||b>=13)&&Math.abs(a-b)>=2;
   if(done){ MX.pauseUntil=performance.now()+900; MX.pendingEnd=true; return; }
   MX.pauseUntil=performance.now()+(MX.skip?0:700);
-  if(MX.skip) return startRound();
+  if(MX.skip){ try{ if(MX.rn===12) coHalfTime(); coAutoTO(); }catch(e){} return startRound(); }
   if(MX.rn===12||(MX.rn===24&&a===12&&b===12)) MX.halfAsk=true;
-  if(MX.rn===12||MX.rn===24){ MX.feed.unshift({sys:MX.rn===12?"하프타임, 공수 교대":"연장전 돌입"}); MX.igl.me.keep={atk:0,def:0}; MX.igl.op.keep={atk:0,def:0}; }
+  if(MX.rn===12||MX.rn===24){ MX.feed.unshift({sys:MX.rn===12?"하프타임, 공수 교대":"연장전 돌입"}); MX.igl.me.keep={atk:0,def:0}; MX.igl.op.keep={atk:0,def:0}; if(MX.rn===12) try{ coHalfTime(); }catch(e){ console.error(e); } }
   const toBlock=MX.rn<2||MX.rn===12||MX.rn===13||MX.rn===24||MX.rn===25;
-  if(!toBlock && MX.to[1]>0 && ((MX.streak[0]>=3 && Math.random()<0.7)||(MX.score[0]-MX.score[1]>=4 && MX.streak[0]>=2 && Math.random()<0.35))){ MX.to[1]--; MX.buff.op.push({v:2,n:3,src:"상대 타임아웃"}); MX.igl.op.keep={atk:0,def:0}; MX.streak[0]=0; MX.feed.unshift({sys:`${T(MX.o).name} 타임아웃 (상대 팀 전술 정비)`}); if(!MX.skip) MX.opTOAsk=true; }
+  if(!toBlock && MX.to[1]>0 && ((MX.streak[0]>=3 && Math.random()<0.7)||(MX.score[0]-MX.score[1]>=4 && MX.streak[0]>=2 && Math.random()<0.35))){ MX.to[1]--; { const oc=coOf(MX.o); MX.buff.op.push({v:oc?Math.round((0.8+oc.read/45)*10)/10:1.5,n:3,src:"상대 타임아웃"}); if(oc) MX.coLog.push({team:"op",rn:MX.rn,txt:`${oc.n} 타임아웃`}); } MX.igl.op.keep={atk:0,def:0}; MX.streak[0]=0; MX.feed.unshift({sys:`${T(MX.o).name} 타임아웃 (상대 팀 전술 정비)`}); if(!MX.skip) MX.opTOAsk=true; }
   
+  try{ coAutoTO(); }catch(e){ console.error(e); }
   if(MX.streak[1]<3) MX.offered=false;
   MX.nextRound=true;
 }
@@ -12458,6 +12472,7 @@ function tfApply(){
   ["atk","def"].forEach(sd=>{ const c=MX.combo[sd]; if(c.length&&MX.feed) MX.feed.unshift({sys:`${sd==="atk"?L("공격","Attack","攻撃","进攻"):L("수비","Defense","守備","防守")} ${L("연계","chain","連携","连携")}: `+c.map(s=>{ const ag=plAg(mePl(s.id)); return ag!=null?agNm(DB.agents[ag])+" "+s.k:"-"; }).join(" > ")}); });
   const talks=mode==="opTO"?TALK_OP:TALK; const x=talks.find(t=>t.k===TF.talk);
   if(x){ const r=x.f(); if(r.v) MX.buff.me.push({v:r.v,n:r.n,src:x.t}); if(MX.feed) MX.feed.unshift({sys:r.msg}); }
+  if(mode==="me"||mode==="op"){ const c=G.co&&myCoach(); if(c){ const v=Math.round(Math.max(0,(c.read-55)/25)*coFitMul(G.team)*10)/10; if(v>=0.2){ MX.buff.me.push({v,n:2,src:L("감독 조정","Coach adjustment")}); coLogPush("me",L(`${c.n} 감독 타임아웃 조정 +${v} (2R)`,`${c.n} timeout adjustment +${v} (2R)`)); } } }
   const desc=side=>{ const m=MX.manual[side]; if(!m) return "IGL 자율"; const fixed=AFIELDS[side].filter(k=>!m._auto[k]).map(k=>FLABEL[k]); return `직접(${fixed.join(", ")})`; };
   if(MX.feed){ MX.feed.unshift({sys:`작전: 공격 ${desc("atk")} / 수비 ${desc("def")}`}); MX.feed=MX.feed.slice(0,6); }
   if(MX.igl){ MX.igl.me.keep={atk:0,def:0}; }
@@ -12687,7 +12702,7 @@ function endMap(){
   MX.R=null;
   $("#mtBox").innerHTML=`<div class="mpre"><div class="mk">${MX.map} ${L("종료","final","終了","结束")}</div><div class="big2 ${won?"pos":"neg"}">${MX.score[0]} : ${MX.score[1]}</div>
     <div class="mk">${L("세트 스코어","Series","セットスコア","系列赛比分")} ${MX.series[0]} : ${MX.series[1]}</div>
-    ${boxScore()}
+    ${boxScore()}${(()=>{ try{ return coMapSummary(); }catch(e){ return ""; } })()}
     <div style="display:flex;gap:8px;justify-content:center;margin-top:10px">${over?`<button class="go" onclick="finishSeries()">경기 종료</button>`:`<button class="go" onclick="MX.mi++;startMap()">${L("다음 맵","Next map","次のマップ","下一张地图")}: ${MX.maps[MX.mi+1]}</button><button class="ghost" onclick="quickSeries()">남은 맵 결과로 (보상 50%)</button>`}</div></div>`;
 }
 function boxScore(){
@@ -13325,8 +13340,8 @@ function newsArticle2(tag,text,ref,R,pick,n,src,ana){
       P_.push(`${jo(src,'은')} "${pick(["이사회가 더는 기다릴 수 없다는 입장이었다","선수단 장악력에도 의문이 제기됐다","시즌 목표와 결과 차이가 너무 컸다"])}"고 전했다.${/후임/.test(text)?` 후임 감독은 곧바로 선임됐다.`:""}`);
     } else if(/결별/.test(text)){ P_.push(`${jo(tn,'이')} ${c?c.n:"감독"} 감독과 결별했다. 성적보다는 프런트와의 운영 방향 차이가 원인이었다는 이야기가 나온다.`);
       P_.push(`${jo(src,'은')} "선수 기용과 예산 문제로 여러 차례 부딪혔다"고 전했다. ${jo(ana,'은')} "시즌 도중 감독 교체는 전술 재정비 비용이 크다"고 우려했다.`);
-    } else { P_.push(`${jo(tn,'이')} 새 감독으로 ${c?c.n:"새 인물"}을 선임했다.${c?` 인지도는 ${COACH_TIERS[coTier(c)]}, 전술 스타일은 ${COACH_STYLES[c.st].n}, 사용 언어는 ${coLangTag(c)}.`:""}`);
-      P_.push(`${/같은 언어/.test(text)?"선수단과 같은 언어를 쓰는 지도자를 우선했다는 점이 눈에 띈다. ":""}${jo(ana,'은')} "${c?COACH_STYLES[c.st].d:"새 감독의 색깔이 경기에 드러나기까지 몇 주가 걸린다"}"고 설명했다.`); }
+    } else { P_.push(`${jo(tn,'이')} 새 감독으로 ${c?c.n:"새 인물"}을 선임했다.${c?` 인지도는 ${COACH_TIERS[coTier(c)]}, 전술 스타일은 ${coPhilName(c)}, 사용 언어는 ${coLangTag(c)}.`:""}`);
+      P_.push(`${/같은 언어/.test(text)?"선수단과 같은 언어를 쓰는 지도자를 우선했다는 점이 눈에 띈다. ":""}${jo(ana,'은')} "${c?coPhilObj(c).d():"새 감독의 색깔이 경기에 드러나기까지 몇 주가 걸린다"}"고 설명했다.`); }
     return P_;
   }
   if(tag==="RETIRE"){
@@ -14131,45 +14146,161 @@ function coIntlWin(c){ if(!c) return false; const re=/Masters|Champions|LOCK/i;
   const real=(typeof CTITLES!=="undefined"&&CTITLES[c.id]||[]).some(e=>re.test(e[1])&&!/\((코치|선수)\)/.test(e[2]));
   const car=(c.car||[]).some(l=>/감독/.test(l)&&/(Masters|Champions|LOCK\/\/IN)[^,)]*우승/.test(l.replace(/준우승/g,"")));
   return real||car||(c.tl||[]).some(e=>re.test(e.e||"")); }
-function coTier(c){ const t=cTierFromScore(cScore(c)); return t>=4&&!coIntlWin(c)?3:t; }
+function coTier(c){ const t=Math.max(cTierFromScore(cScore(c)),coOvrTier(c.ovr||0)); return t>=4&&!coIntlWin(c)?3:t; }
 function coTierLabel(c){ return COACH_TIERS[coTier(c)]; }
 function coTierCol(t){ return ["#8a8f98","#93B4FF","#22C55E","#f5c542","#FF4655"][t]; }
 function coSal(c){ return [90000,180000,320000,550000,900000][coTier(c)]+Math.max(0,c.ovr-70)*4000; }
-function coStyleEff(c){ return c.sty===c.st?1:0.7; }   // using a style that is not the coach's own is less effective
+function coStyleEff(c){ return coPhilEff(c); }   // using a style that is not the coach's own is less effective
 function coPow(k){ const c=coOf(k); if(!c) return -1.5; return (c.ovr-65)*0.06*coFitMul(k)-(1-coFit(k))*1.2; }
-function coXPMul(){ const c=G&&myCoach(); if(!c) return 1; return 1+((c.grow-60)/150+(c.sty==="dev"?0.18*coStyleEff(c):0))*coFitMul(G.team); }
-function coMoraleEvMul0(){ const c=myCoach(); if(!c) return 1.1; return Math.max(0.45,(1.25-c.mind/200)*(c.sty==="dev"?1-0.25*coStyleEff(c):1)); }
+function coXPMul(){ const c=G&&myCoach(); if(!c) return 1; return 1+((c.grow-60)/150+(coPhlCur(c)==="youth"?(0.1+0.25*coYoungShare())*coPhilEff(c):0))*coFitMul(G.team); }
+function coMoraleEvMul0(){ const c=myCoach(); if(!c) return 1.1; const ph=coPhlCur(c); return Math.max(0.45,(1.25-c.mind/200)*(ph==="vet"?1-0.25*coPhilEff(c):ph==="youth"?1-0.08*coPhilEff(c):1)); }
 function coMoraleEvMul(){ return coMoraleEvMul0()*(typeof acMorMul==="function"?acMorMul():1); }
-function coMapMul(){ const c=myCoach(); return (c&&c.sty==="set"?1+0.35*coStyleEff(c):1)*acMapMul(); }
+function coMapMul(){ const c=myCoach(); return (c&&coPhlCur(c)==="strat"?1+0.35*coPhilEff(c):1)*acMapMul(); }
 /* in-match modifier (same scale as other teamMod terms) */
 function coachMod(team){
   if(!MX) return 0; const k=team==="me"?G.team:MX.o, c=coOf(k); if(!c) return -0.8;
-  const eff=coStyleEff(c)*(MX._cf&&MX._cf[team]!=null?MX._cf[team]:(MX._cf=MX._cf||{},MX._cf[team]=coFitMul(k))); let v=((c.tac-65)/14+(c.read-65)/28)*eff/coStyleEff(c)-(1-coFit(k))*0.6;
+  const fit=(MX._cf&&MX._cf[team]!=null?MX._cf[team]:(MX._cf=MX._cf||{},MX._cf[team]=coFitMul(k))), eff=coPhilEff(c)*fit, ph=team==="me"?coPhlCur(c):coPhilOf(c);
+  let v=((c.tac-65)/14+(c.read-65)/28)*fit-(1-coFit(k))*0.6;
   const my=MX.score?MX.score[team==="me"?0:1]:0, op=MX.score?MX.score[team==="me"?1:0]:0, behind=op-my;
-  if(behind>=3) v+=(c.read-55)/22+(c.sty==="anti"?1.4*eff:0);          // comeback
-  if(c.sty==="loose"&&sideOf(team)==="atk") v+=1.1*eff;
-  if(c.sty==="loose"&&my-op>=2) v+=0.6*eff;                               // riding momentum
-  if(c.sty==="set"&&team==="me"&&G.maps[MX.map]>=70) v+=1.2*eff;
-  if(c.sty==="set"&&team!=="me") v+=0.5*eff;
-  if(c.sty==="dev") v+=(c.mind-65)/30;
+  if(behind>=3) v+=(c.read-55)/22+(ph==="strat"?1.0*eff:0);              // comeback: in-game calls
+  if(ph==="aggr"&&sideOf(team)==="atk") v+=1.1*eff;
+  if(ph==="aggr"&&my-op>=2) v+=0.6*eff;                                   // riding momentum
+  if(ph==="strat"&&team==="me"&&G.maps[MX.map]>=70) v+=1.2*eff;
+  if(ph==="strat"&&team!=="me") v+=0.5*eff;
+  if(ph==="vet"){ const a=coAvgAge(k); if(a>=25) v+=Math.min(1.2,(a-24)*0.4)*eff; if(behind>=2) v+=0.4*eff; }
+  if(ph==="youth"){ const a=coAvgAge(k); if(a<=22.5) v+=0.5*eff; }
+  v+=(c.mind-65)/40;
+  if(team==="me"){ v+=(coTrustAvg()-60)/40+coBoardMod(); }
   return v; }
 function coStatHTML(c){ const row=(l,v)=>`<div class="attr"><span>${l}</span><div class="bar"><i style="width:${v}%;background:${v>=80?'var(--mint)':v>=65?'#f5c542':'var(--red)'}"></i></div><b>${v}</b></div>`;
-  return row(L("전술","Tactics","戦術","战术"),c.tac)+row(L("분석","Analysis","分析","分析"),c.read)+row(L("멘탈 관리","Mental care","メンタル管理","心理管理"),c.mind)+row(L("육성","Development","育成","培养"),c.grow); }
+  return row(coStatName("tac"),c.tac)+row(coStatName("read"),c.read)+row(coStatName("mind"),c.mind)+row(coStatName("grow"),c.grow); }
 function coBadge(c){ const t=coTier(c); return `<span class="cotier" style="color:${coTierCol(t)};border-color:${coTierCol(t)}">${COACH_TIERS[t]}</span>`; }
 function coName(c){ return `<span class="coname lp" data-coach="${esc(c.id)}" title="꾹 눌러서 감독 경력 보기">${esc(c.n)}</span>`; }
-function openCoach(id){ const c=(G&&G.co&&G.co[id])||(()=>{ const b=coBase(id); return b?Object.assign({},b,mkCoachStats(b),{sty:b.st}):null; })(); if(!c) return;
-  const tk=G&&G.coTeam?Object.keys(G.coTeam).find(k=>G.coTeam[k]===id):c.team; const S=COACH_STYLES[c.st];
-  const mine=G&&tk===G.team, fa=G&&G.coFA&&G.coFA.includes(id);
-  $("#md").style.setProperty("--c",S.c);
-  $("#md").innerHTML=`<button class="x" onclick="closeM()">x</button>
-    <div class="hero"><div style="flex:1"><div style="font-size:12px;letter-spacing:.18em;color:${S.c}">HEAD COACH</div><h2>${esc(c.n)} ${coBadge(c)}</h2>
-      <p class="mute">${c.real?esc(c.real)+" | ":""}${esc(c.nat)}${c.gen?" (가상)":""} | ${tk?esc(T(tk).name):"FA (소속 팀 없음)"}</p>
-      <div class="tags" style="margin-top:6px"><span class="tag" style="color:${S.c};border-color:${S.c}">${S.n}</span><span class="tag">언어 ${coLangTag(c)}</span><span class="tag">OVR ${c.ovr}</span><span class="tag">감독 경력 ${c.y}년</span><span class="tag">국제대회 포인트 ${c.intl}</span><span class="tag" style="color:${coIntlWin(c)?"var(--mint)":"#8a8f98"}">${coIntlWin(c)?L("명장 조건 충족 (국제대회 우승)","Legend unlocked (intl title)","名将条件達成","名帅条件已满足"):L("명장 조건 미충족 (국제대회 우승 필요)","Legend locked (needs intl title)","名将条件未達成","名帅条件未满足")}</span>${mine||fa?`<span class="tag">연봉 ${short(coSal(c))}</span>`:""}</div></div></div>
-    <div class="mbody"><div class="sec">${ttHTML(CTITLES[c.id],"우승 경력 (실제)")}<h3>감독 경력</h3><ul class="res">${coCarFull(c).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
-      <p class="mute" style="font-size:11px;margin-top:8px">${c.gen?"게임에서 만든 가상 감독입니다.":"경력: vlr.gg 스태프 기록과 이적 기사 기준 (2026년 12월 오프시즌까지)."}</p></div>
-      <div class="sec"><h3>능력치</h3>${coStatHTML(c)}<p class="mute" style="font-size:12px;margin-top:8px">${S.d}</p>
-      ${G&&fa?`<button class="go cut" style="margin-top:10px" onclick="hireCoach('${esc(id)}')">감독으로 영입 (${short(Math.round(coSal(c)*0.25/1000)*1000)} 계약금)</button>`:""}</div></div>`;
+/* ================= HEAD COACH v2 =================
+   Stats (same keys, new meaning): tac = 경기 준비 (game prep: tactics + scouting), read = 경기 운영 (in-match: timeouts, half-time, comebacks),
+   mind = 선수 관리 (trust, morale, communication), grow = 육성 (training XP).
+   Philosophy replaces the old coaching style and no longer overlaps a stat. One grade ladder: 무명~명장 from career score OR rating, 명장 needs an intl title. */
+const CO_PHIL={
+  aggr:{c:"#FF4655",n:()=>L("공격형","Aggressive","攻撃型","进攻型"),d:()=>L("선수 감각과 화력을 믿고 먼저 칩니다. 공격 라운드와 연승 흐름에서 강합니다.","Trusts instinct and firepower. Strong on attack rounds and when riding momentum.","選手の感覚と火力を信じて先に仕掛ける。攻撃ラウンドと連勝の流れに強い。","相信选手手感与火力，主动出击。进攻回合与连胜势头时更强。")},
+  strat:{c:"#a9b4ff",n:()=>L("전략형","Strategist","戦略型","战略型"),d:()=>L("준비한 작전과 맵 숙련을 중시합니다. 연습한 맵에서 강하고, 뒤지고 있을 때 역전이 잘 됩니다. 맵 숙련 훈련 효과 +35%.","Prepared plans and map mastery. Strong on practiced maps, better comebacks. Map training +35%.","準備した作戦とマップ熟練を重視。練習したマップに強く、逆転しやすい。マップ熟練訓練+35%。","重视准备好的战术与地图熟练。在练过的地图更强，更易翻盘。地图熟练训练+35%。")},
+  vet:{c:"#f5c542",n:()=>L("베테랑 중용","Veteran trust","ベテラン重用","重用老将"),d:()=>L("경험 많은 선수를 믿고 기용합니다. 주전 평균 나이 25세 이상이면 경기력이 오르고, 사기가 잘 무너지지 않으며 나쁜 사건이 줄어듭니다.","Leans on experience. Starters averaging 25+ play better, morale holds and incidents drop.","経験豊富な選手を信頼して起用。スタメン平均25歳以上で試合力が上がり、士気が崩れにくい。","信任经验丰富的选手。首发平均25岁以上时表现提升，士气稳定、事件减少。")},
+  youth:{c:"#00F5D4",n:()=>L("유망주 육성","Youth development","若手育成","培养新人"),d:()=>L("젊은 선수에게 기회를 줍니다. 훈련 경험치가 늘고, 주전에 22세 이하가 많을수록 더 크게 늘어납니다.","Gives young players a chance. More training XP, more so with starters aged 22 or under.","若い選手にチャンスを与える。訓練経験値が増え、22歳以下のスタメンが多いほど増える。","给年轻人机会。训练经验增加，首发中22岁以下越多增幅越大。")}};
+const CO_PHIL_K=["aggr","strat","vet","youth"];
+function coPhilOf(c){ if(!c) return "strat"; if(c.phil) return c.phil; if((c.y||0)>=6&&c.st!=="loose") return "vet"; return {set:"strat",anti:"strat",loose:"aggr",dev:"youth"}[c.st]||"strat"; }
+function coPhlCur(c){ return (c&&c.phl)||coPhilOf(c); }
+function coPhilObj(c){ return CO_PHIL[coPhilOf(c)]; }
+function coPhilName(c){ return coPhilObj(c).n(); }
+function coPhilEff(c){ return coPhlCur(c)===coPhilOf(c)?1:0.7; }
+function coStatName(k){ return {tac:L("경기 준비","Game prep","試合準備","赛前准备"),read:L("경기 운영","In-game calls","試合運営","临场指挥"),mind:L("선수 관리","Player care","選手管理","球员管理"),grow:L("육성","Development","育成","培养")}[k]; }
+function coAvgAge(k){ const ids=(k===G.team?starters().map(r=>r.id):rosterOf(k).slice(0,5)); if(!ids.length) return 24; return ids.reduce((s,id)=>s+ageOf(id),0)/ids.length; }
+function coYoungShare(){ const ids=starters().map(r=>r.id); if(!ids.length) return 0; return ids.filter(id=>ageOf(id)<=22).length/ids.length; }
+/* one grade ladder: the better of career score and rating, 명장 only with an international title */
+function coOvrTier(o){ return o>=84?4:o>=77?3:o>=69?2:o>=61?1:0; }
+/* ---------- player trust (per player, my club) ---------- */
+function coTrust(id){ G.ctr=G.ctr||{}; if(G.ctr[id]==null){ const c=myCoach(); G.ctr[id]=c?Math.round(48+28*coPlayerFit(c,id)):45; } return G.ctr[id]; }
+function coTrustTarget(id){ const c=myCoach(); if(!c) return 40; const st=starters().some(r=>r.id===id), a=ageOf(id), ph=coPhlCur(c);
+  let t=46+26*coPlayerFit(c,id)+(c.mind-65)*0.5+(st?6:-4);
+  if(ph==="vet") t+=a>=25?7:a<=21?-4:0; if(ph==="youth") t+=a<=22?7:a>=28?-4:0; if(ph==="aggr"&&P(id).role==="duelist") t+=4; if(ph==="strat"&&(P(id).A||{}).iq>=65) t+=4;
+  return Math.max(10,Math.min(95,t)); }
+function coTrustDaily(){ if(!G||!G.roster) return; const c=myCoach(); G.ctr=G.ctr||{};
+  G.roster.forEach(r=>{ const cur=coTrust(r.id), tg=coTrustTarget(r.id); G.ctr[r.id]=Math.round((cur+(tg-cur)*0.04)*10)/10;
+    if(c&&Math.random()<0.05){ if(cur<35&&morOf(r)>30) setMor(r,-1); else if(cur>75&&morOf(r)<90) setMor(r,1); } });
+  for(const id in G.ctr) if(!G.roster.some(r=>r.id===id)) delete G.ctr[id]; }
+function coTrustAvg(){ const ids=starters().map(r=>r.id); if(!ids.length) return 50; return ids.reduce((s,id)=>s+coTrust(id),0)/ids.length; }
+function coTrustCol(v){ return v>=75?"var(--mint)":v>=55?"#93B4FF":v>=35?"#f5c542":"var(--red)"; }
+function coTrustLabel(v){ return v>=75?L("굳건","Strong","厚い","牢固"):v>=55?L("양호","Good","良好","良好"):v>=35?L("미지근","Lukewarm","微妙","一般"):L("불신","Distrust","不信","不信任"); }
+/* ---------- front office (board) trust in the head coach ---------- */
+function coBoard(){ if(!G) return null; const yr=G.sea?G.sea.yr:0; if(!G.cob||G.cob.yr!==yr){ const prev=G.cob;
+    const L0=DB.teams.filter(t=>t.region===T(G.team).region&&!t.t2&&rosterOf(t.key).length).map(t=>[t.key,(t.key===G.team?myPower():tStr(t.key))]).sort((a,b)=>b[1]-a[1]);
+    const rk=L0.findIndex(x=>x[0]===G.team)+1, n=Math.max(1,L0.length);
+    const goal=rk<=2?"intl":rk<=Math.ceil(n*0.5)?"po":"pi";
+    G.cob={yr,goal,tr:prev?Math.round(50+(prev.tr-50)*0.5):60,w:0,l:0,warn:0,rk}; } return G.cob; }
+function coGoalText(g){ return {intl:L("국제대회 진출","Reach an international event","国際大会出場","进入国际赛"),po:L("플레이오프 진출","Make the playoffs","プレーオフ進出","进入季后赛"),pi:L("하위권 탈출, 플레이인 이상","Avoid the bottom, reach play-ins","下位脱出・プレーイン以上","摆脱垫底，进入附加赛")}[g]; }
+function coBoardMatch(win,oppKey){ const b=coBoard(); if(!b||!myCoach()) return; const fav=(myPower()-tStr(oppKey));
+  const d=win?(fav<-1?2.6:fav>2?1.2:1.8):(fav>2?-2.6:fav<-1?-0.8:-1.5); b.tr=Math.max(0,Math.min(100,b.tr+d*(b.goal==="intl"?1.15:1))); win?b.w++:b.l++;
+  if(b.tr<25&&b.warn<1){ b.warn=1; G.brief=(G.brief||[]).concat([L(`프런트가 ${myCoach().n} 감독의 거취를 검토하고 있습니다. 시즌 목표: ${coGoalText(b.goal)}. 성적이 더 떨어지면 선수단 분위기도 흔들립니다.`,`The front office is reviewing coach ${myCoach().n}. Season goal: ${coGoalText(b.goal)}.`)]); try{ txNews(`${T(G.team).name}, ${myCoach().n} 감독 경질설 솔솔`); }catch(e){} }
+  if(b.tr>=45) b.warn=0; }
+function coBoardMod(){ const b=G&&G.cob; if(!b) return 0; return b.tr<25?-0.5:b.tr>=80?0.3:0; }
+/* ---------- in-match coach interventions ---------- */
+function coLogPush(team,txt){ MX.coLog=MX.coLog||[]; MX.coLog.push({team,rn:MX.rn,txt}); if(MX.feed&&!MX.skip){ MX.feed.unshift({sys:txt}); MX.feed=MX.feed.slice(0,6); } }
+function coHalfTime(){ if(!G||!G.co||!MX) return; ["me","op"].forEach(team=>{ const k=team==="me"?G.team:MX.o, c=coOf(k); if(!c) return;
+    const my=MX.score[team==="me"?0:1], op=MX.score[team==="me"?1:0], need=op-my;
+    let v=Math.max(0,(c.read-56)/9)*(team==="me"?coFitMul(k):0.9); if(need>=3) v*=1.4; if(v<0.25) return; v=Math.round(v*10)/10;
+    MX.buff[team].push({v,n:3,src:L("하프타임 조정","Half-time adjustment","ハーフタイム調整","半场调整")});
+    coLogPush(team,L(`${team==="me"?T(G.team).name:T(MX.o).name} ${c.n} 감독 하프타임 조정 +${v} (3R)`,`${c.n} half-time adjustment +${v} (3R)`)); }); }
+function coAutoTO(){ /* my coach calls the timeout himself when the user is not steering (fast sim / skip) */
+  if(!MX||!MX.skip||!G.co) return; const c=myCoach(); if(!c||MX.to[0]<=0) return; const blk=MX.rn<2||MX.rn===12||MX.rn===13||MX.rn===24||MX.rn===25; if(blk) return;
+  if(MX.streak[1]>=3&&Math.random()<0.45+c.read/250){ MX.to[0]--; const v=Math.round((0.8+c.read/45)*coFitMul(G.team)*10)/10; MX.buff.me.push({v,n:3,src:L("감독 타임아웃","Coach timeout","監督タイムアウト","教练暂停")}); MX.streak[1]=0;
+    coLogPush("me",L(`${c.n} 감독 타임아웃 +${v} (3R)`,`${c.n} timeout +${v} (3R)`)); } }
+function coMapSummary(){ const L0=(MX&&MX.coLog||[]).filter(x=>x.team==="me"); if(!L0.length) return "";
+  return `<div class="mute" style="font-size:12px;margin-top:6px">${L("감독 개입","Coach calls","監督の介入","教练介入")}: ${L0.map(x=>esc(x.txt.replace(/^.*?감독 /,""))).join(" | ")}</div>`; }
+/* veto advice from my coach: accuracy grows with 경기 준비 */
+function coVetoTip(){ try{ const c=myCoach(); if(!c||!MX||!MX.veto) return ""; const V=MX.veto, st=V.steps[V.i]; if(vetoActor(st)!=="me") return "";
+    const acc=Math.min(0.95,Math.max(0.35,(c.tac-40)/50)), noisy=hash(c.id+MX.o+V.i)%100/100>acc;
+    let rec;
+    if(st[0]==="side"){ rec=coPhlCur(c)==="aggr"?"atk":"def"; return `<div class="cotip">${L(`${esc(c.n)} 감독 추천: ${rec==="atk"?"공격":"수비"} 시작`,`Coach ${esc(c.n)}: start on ${rec==="atk"?"attack":"defense"}`)}</div>`; }
+    const sc=V.pool.map(m=>[m,(G.maps[m]||50)-aiMap(MX.o,m)]).sort((a,b)=>b[1]-a[1]); if(!sc.length) return "";
+    rec=st[0]==="ban"?(noisy&&sc.length>1?sc[sc.length-2]:sc[sc.length-1])[0]:(noisy&&sc.length>1?sc[1]:sc[0])[0];
+    return `<div class="cotip" data-rec="${esc(rec)}">${L(`${esc(c.n)} 감독 추천: ${rec} ${st[0]==="ban"?"밴":"픽"}`,`Coach ${esc(c.n)}: ${st[0]==="ban"?"ban":"pick"} ${rec}`)} <span class="mute">(${L("경기 준비","prep")} ${c.tac})</span></div>`; }catch(e){ return ""; } }
+/* ---------- contracts and coaching paths ---------- */
+function coContractSeason(L0){ const c=myCoach(); if(!c) return; c.cy=(c.cy==null?2:c.cy)-1; if(c.cy>0) return; const b=coBoard();
+  if(!b||b.tr>=40){ c.cy=2; L0.push(L(`${c.n} 감독과 2년 재계약했습니다.`,`Coach ${c.n} re-signed for 2 years.`)); }
+  else if(b.tr>=28){ c.cy=1; L0.push(L(`${c.n} 감독과 1년 단기 재계약했습니다. 프런트 신뢰(${Math.round(b.tr)})가 낮아 다음 시즌이 마지막 기회입니다.`,`Coach ${c.n} got a 1-year extension; board trust is low.`)); }
+  else { G.coFA.push(c.id); delete G.coTeam[G.team]; L0.push(L(`${c.n} 감독과의 계약이 끝났고, 프런트 신뢰가 낮아 재계약하지 않았습니다. 새 감독을 영입하세요.`,`Coach ${c.n}'s contract ended and was not renewed.`)); try{ txNews(`${T(G.team).name}, ${c.n} 감독과 결별`); }catch(e){} } }
+function coFromRetired(L0){ G.coRet=G.coRet||{}; const out=[];
+  (G.retired||[]).forEach(id=>{ if(G.coRet[id]) return; G.coRet[id]=1; const p=P(id); if(!p) return; const A=p.A||{}, t=(typeof plTitles==="function"&&plTitles(p)||[]).length;
+    if(!((A.iq||0)>=62&&(expOf(p)>=70||t>=1))||Math.random()>0.45) return;
+    const st=(A.iq||0)>=72?"anti":p.role==="controller"?"set":p.role==="duelist"?"loose":"dev";
+    const c={id:"cop_"+id,n:p.name,real:"",nat:p.nat&&p.nat!=="-"?p.nat:"미국",team:null,y:0,intl:0,st,rb:Math.min(6,t*1.5+((A.iq||60)-60)/5),car:[`${G.sea?G.sea.yr:2027} | ${L("선수 은퇴 후 감독 데뷔 준비","Retired, starting a coaching career")}`],from:id};
+    G.co[c.id]=Object.assign(c,mkCoachStats(c),{sty:c.st}); G.coFA.push(c.id); out.push(p.name); });
+  if(out.length) L0.push(L(`은퇴 선수 ${out.slice(0,4).join(", ")}${out.length>4?" 등":""}이(가) 감독 시장에 나왔습니다.`,`Retired players entered the coach market: ${out.slice(0,4).join(", ")}.`)); }
+/* ---------- coach page & compare ---------- */
+let CV_TAB="ov";
+function cvTab(t){ CV_TAB=t; document.querySelectorAll("#md .pvtab").forEach(b=>b.classList.toggle("on",b.dataset.t===t)); document.querySelectorAll("#md .pvp").forEach(x=>x.classList.toggle("on",x.dataset.t===t)); }
+function coGet(id){ return (G&&G.co&&G.co[id])||(()=>{ const b=coBase(id); return b?Object.assign({},b,mkCoachStats(b),{sty:b.st}):null; })(); }
+function coBarsHTML(c){ return ["tac","read","mind","grow"].map(k=>{ const v=c[k]; return `<div class="pvbar"><span>${coStatName(k)}</span><div><i style="width:${v}%;background:${pvCol(v)}"></i></div><b style="color:${pvCol(v)}">${v}</b></div>`; }).join(""); }
+function coStatHelp(){ return `<p class="mute pvnote">${L("경기 준비: 경기 전 전력과 밴픽 추천 정확도. 경기 운영: 타임아웃·하프타임 조정과 역전. 선수 관리: 선수 신뢰도·사기·사건. 육성: 훈련 경험치.","Prep: pre-match power and veto advice. In-game: timeouts, half-time and comebacks. Care: trust, morale, incidents. Development: training XP.")}</p>`; }
+function openCoach(id){ const c=coGet(id); if(!c) return; tip.style.display="none";
+  const tk=G&&G.coTeam?Object.keys(G.coTeam).find(k=>G.coTeam[k]===id):c.team, tm=tk?T(tk):null, ph=coPhilObj(c);
+  const mine=G&&tk===G.team, fa=G&&G.coFA&&G.coFA.includes(id), t=coTier(c);
+  const ring=(v,lab,col,sub)=>pvRing(v,lab,col,sub);
+  const hero=`<div class="pvhero" style="--rc:${ph.c}"><div class="pvbg">${tm&&tm.logo?`<img src="${tm.logo}" alt="">`:""}</div>
+    <div class="pvav"><div class="av cobig">${(()=>{ const p=c.from&&P(c.from); return p?`<img src="${pixAvatar(avKey(p),p.nat)}" alt="">`:`<span>${esc(String(c.n).slice(0,2).toUpperCase())}</span>`; })()}</div></div>
+    <div class="pvid"><div class="pvteam">${tm&&tm.logo?`<img src="${tm.logo}" alt="" onload="lgDark(this)">`:""}<span>${tm?esc(tm.name):L("FA (소속 없음)","Free agent")}</span><span class="tbadge">HEAD COACH</span></div>
+      <h3>${esc(c.n)}</h3><div class="pvrole"><b style="color:${ph.c}">${ph.n()}</b><span>${esc(coNatTxt(c))}</span><span>${L("언어","Lang")} ${esc(coLangTag(c))}</span><span>${L("경력","Career")} ${c.y}${L("년","y")}</span></div></div>
+    <div class="pvrings">${ring(c.ovr,"OVR",pvCol(c.ovr))}<div class="pvring"><div><b style="color:${coTierCol(t)};font-size:22px">${COACH_TIERS[t]}</b><small>${L("등급","GRADE")}</small><em>${coIntlWin(c)?L("명장 조건 충족","legend unlocked"):L("명장: 국제대회 우승 필요","legend needs intl title")}</em></div></div></div></div>`;
+  const chip=(k,v,col)=>`<div class="pvchip"><span>${k}</span><b${col?` style="color:${col}"`:""}>${v}</b></div>`;
+  let strip=chip(L("국제대회 포인트","Intl points"),c.intl||0)+chip(L("잠재력","Potential"),c.pot||c.ovr)+(G?chip(L("연봉","Salary"),short(coSal(c))):"");
+  if(mine){ const b=coBoard(), f=coFit(G.team); strip+=chip(L("계약","Contract"),`${c.cy==null?2:c.cy}${L("년","y")}`)+chip(L("주전과 소통","Comms"),`${Math.round(f*100)}%`,coFitCol(f))+chip(L("선수단 신뢰","Squad trust"),`${Math.round(coTrustAvg())} ${coTrustLabel(coTrustAvg())}`,coTrustCol(coTrustAvg()))+chip(L("프런트 신뢰","Board trust"),Math.round(b.tr),coTrustCol(b.tr)); }
+  const tabs=[["ov",L("개요","Overview")],["cr",L("경력","Career")]].concat(mine?[["tr",L("선수 신뢰도","Player trust")],["st",L("코치진 궁합","Staff fit")]]:[]);
+  if(!tabs.some(x=>x[0]===CV_TAB)) CV_TAB="ov";
+  const panel=(k,h)=>`<div class="pvp ${CV_TAB===k?"on":""}" data-t="${k}">${h}</div>`, sec=(t,h)=>`<div class="pvsec"><h4>${t}</h4>${h}</div>`;
+  const phil=`<div class="cophil" style="--pc:${ph.c}"><b>${ph.n()}</b><span>${ph.d()}</span></div>`;
+  const ov=`<div class="pvcols"><div>${sec(L("능력치","Ratings"),coBarsHTML(c)+coStatHelp())}</div><div>${sec(L("철학","Philosophy"),phil)}${mine?sec(L("시즌 목표","Season goal"),(()=>{ const b=coBoard(); return `<div class="pvtraits"><div><span>${L("프런트 목표","Board goal")}</span><b>${coGoalText(b.goal)}</b></div><div><span>${L("이번 시즌 전적","Record")}</span><b>${b.w}${L("승","W")} ${b.l}${L("패","L")}</b></div><div><span>${L("프런트 신뢰","Board trust")}</span><b style="color:${coTrustCol(b.tr)}">${Math.round(b.tr)}</b></div></div><p class="mute pvnote">${L("신뢰가 25 아래로 떨어지면 경질설이 돌고 경기력에 -0.5, 80 이상이면 +0.3. 계약이 끝날 때 신뢰 40 이상이면 2년, 28~39면 1년 재계약, 그보다 낮으면 결별합니다.","Below 25: sacking rumours and -0.5 in matches. 80+: +0.3. Contract renews only with 40+ trust.")}</p>`; })()):""}</div></div>`;
+  const car=`${ttHTML((typeof CTITLES!=="undefined"&&CTITLES[c.id])||[],L("우승 경력 (실제)","Titles (real)"))}<ul class="pvtl">${coCarFull(c).map(x=>{ const m=String(x).split("|"); return m.length>1?`<li><span>${esc(m[0].trim())}</span><b>${esc(m.slice(1).join("|").trim())}</b></li>`:`<li><b>${esc(x)}</b></li>`; }).join("")}</ul><p class="mute pvnote">${c.gen?L("게임에서 만든 가상 감독입니다.","Fictional coach."):c.from?L("은퇴 선수 출신 감독입니다.","Former player."):L("경력: vlr.gg 스태프 기록과 이적 기사 기준.","Career from vlr.gg staff records.")}</p>`;
+  const tr=mine?`<div class="cotr">${G.roster.map(r=>{ const p=P(r.id), v=Math.round(coTrust(r.id)); return `<div class="pvbar"><span>${esc(p.name)}</span><div><i style="width:${v}%;background:${coTrustCol(v)}"></i></div><b style="color:${coTrustCol(v)}">${v}</b></div>`; }).join("")}</div><p class="mute pvnote">${L("신뢰도는 언어 소통, 주전 여부, 감독의 선수 관리 능력, 철학과 선수의 나이·역할이 맞는지에 따라 매일 조금씩 변합니다. 75 이상이면 사기가 오르고, 35 아래면 사기가 떨어집니다. 주전 평균 신뢰도는 경기력에도 반영됩니다.","Trust moves daily with language, starting role, player care and how the philosophy suits the player. 75+ lifts morale, below 35 drags it; the starters' average also affects match power.")}</p>`:"";
+  const sf=mine?(()=>{ const a=acG(); return AC_KEYS.map(k=>{ const ac=acIn(k); if(!ac) return `<div class="pvtraits"><div><span>${AC_ROLES[k].n()}</span><b class="mute">${L("공석","vacant")}</b></div></div>`; const lk=acLink(ac), sy=coStaffSyn(k); return `<div class="pvtraits"><div><span>${AC_ROLES[k].n()} ${esc(ac.n)}</span><b>${acLinkLabel(lk)} ${Math.round(lk*100)}%${sy>1?` | ${L("철학 궁합","philosophy fit")} +${Math.round((sy-1)*100)}%`:""}</b></div></div>`; }).join("")+`<p class="mute pvnote">${L("코치 효과는 감독과의 언어 소통에 따라 80~105%로 달라지고, 철학이 맞으면 더 오릅니다 (전략형+전략 코치, 유망주 육성·베테랑 중용+육성 코치, 공격형+육성 코치).","Staff effect 80-105% by language with the head coach, plus a bonus when the philosophy matches.")}</p>`; })():"";
+  const acts=`<button class="ghost" onclick="coCompare('${esc(id)}')">${L("감독 비교","Compare")}</button>${G&&fa?`<button class="go cut" style="padding:10px 18px" onclick="hireCoach('${esc(id)}')">${L("감독으로 영입","Hire")} (${short(Math.round(coSal(c)*0.25/1000)*1000)} ${L("계약금","fee")})</button>`:""}${mine?`<button class="ghost red" onclick="closeM();fireCoach()">${L("경질","Sack")}</button>`:""}<button class="ghost" onclick="closeM()">${L("닫기","Close")}</button>`;
+  $("#md").style.setProperty("--c",ph.c); $("#md").classList.add("mdpv");
+  $("#md").innerHTML=`<div class="pv2 cov2"><button class="x" onclick="closeM()">x</button>${hero}<div class="pvstrip">${strip}</div>
+    <div class="pvtabs">${tabs.map(([k,n])=>`<button class="pvtab ${CV_TAB===k?"on":""}" data-t="${k}" onclick="cvTab('${k}')">${n}</button>`).join("")}</div>
+    <div class="pvbody">${panel("ov",ov)}${panel("cr",car)}${mine?panel("tr",tr)+panel("st",sf):""}</div><div class="pvfoot">${acts}</div></div>`;
   $("#ov").classList.add("on"); }
+function coAllList(){ const out=[]; if(G&&G.co){ for(const k in G.coTeam){ const c=G.co[G.coTeam[k]]; if(c&&T(k)) out.push([c.id,`${c.n} (${T(k).name})`]); } (G.coFA||[]).forEach(id=>{ const c=G.co[id]; if(c) out.push([id,`${c.n} (FA)`]); }); }
+  else COACH_DB.forEach(c=>out.push([c.id,`${c.n}${c.team&&T(c.team)?" ("+T(c.team).name+")":""}`])); return out; }
+function coCompare(a,b){ const all=coAllList(); if(!b){ const mc=G&&myCoach(); b=mc&&mc.id!==a?mc.id:(all.find(x=>x[0]!==a)||[])[0]; } const A=coGet(a), B=coGet(b); if(!A||!B) return;
+  const sel=(v,w)=>`<select onchange="coCompare(${w==="a"?"this.value":`'${esc(a)}'`},${w==="b"?"this.value":`'${esc(b)}'`})">${all.map(([id,n])=>`<option value="${esc(id)}" ${id===v?"selected":""}>${esc(n)}</option>`).join("")}</select>`;
+  const row=(lab,x,y,hi=true)=>{ const nx=+x, ny=+y, wa=!isNaN(nx)&&!isNaN(ny)&&(hi?nx>ny:nx<ny), wb=!isNaN(nx)&&!isNaN(ny)&&(hi?ny>nx:ny<nx); return `<tr><td class="${wa?"pos":""}" style="text-align:right">${x}</td><th>${lab}</th><td class="${wb?"pos":""}">${y}</td></tr>`; };
+  const r=["tac","read","mind","grow"].map(k=>row(coStatName(k),A[k],B[k])).join("")+row("OVR",A.ovr,B.ovr)+row(L("등급","Grade"),COACH_TIERS[coTier(A)],COACH_TIERS[coTier(B)])+row(L("철학","Philosophy"),coPhilName(A),coPhilName(B))+row(L("경력(년)","Years"),A.y,B.y)+row(L("국제대회 포인트","Intl pts"),A.intl||0,B.intl||0)+row(L("언어","Language"),coLangTag(A),coLangTag(B))+(G?row(L("연봉","Salary"),short(coSal(A)),short(coSal(B)),false)+row(L("주전과 소통","Comms"),Math.round(coFitWith(A)*100)+"%",Math.round(coFitWith(B)*100)+"%"):"");
+  $("#md").style.setProperty("--c","#93B4FF"); $("#md").classList.remove("mdpv");
+  $("#md").innerHTML=`<button class="x" onclick="closeM()">x</button><div class="mbody" style="display:block"><h3 style="margin-bottom:10px">${L("감독 비교","Coach comparison")}</h3>
+    <div class="cocmp"><div>${sel(a,"a")}</div><div>${sel(b,"b")}</div></div>
+    <table class="tbl cocmpt"><tr><th style="text-align:right">${esc(A.n)}</th><th></th><th>${esc(B.n)}</th></tr>${r}</table>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="ghost" onclick="openCoach('${esc(a)}')">${esc(A.n)}</button><button class="ghost" onclick="openCoach('${esc(b)}')">${esc(B.n)}</button><button class="ghost" onclick="closeM()">${L("닫기","Close")}</button></div></div>`;
+  $("#ov").classList.add("on"); }
+/* staff synergy: assistant philosophy fit */
+function coStaffSyn(k){ const c=G&&myCoach(); if(!c) return 1; const ph=coPhlCur(c); return (k==="tac"&&ph==="strat")||(k==="aim"&&(ph==="youth"||ph==="vet"||ph==="aggr"))?1.08:1; }
+
 /* long press on [data-coach] opens the career */
 (function(){ let tm=null, el=null, sx=0, sy=0;
   document.addEventListener("pointerdown",e=>{ const t=e.target.closest&&e.target.closest("[data-coach]"); if(!t) return; el=t; sx=e.clientX; sy=e.clientY; t.classList.add("pressing");
@@ -14179,7 +14310,7 @@ function openCoach(id){ const c=(G&&G.co&&G.co[id])||(()=>{ const b=coBase(id); 
   document.addEventListener("pointermove",e=>{ if(el&&Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>12) cancel(); });
   document.addEventListener("contextmenu",e=>{ if(e.target.closest&&e.target.closest("[data-coach]")) e.preventDefault(); });
 })();
-function setCoachStyle(s){ const c=myCoach(); if(!c) return; c.sty=s; save(); toast(`코칭 방식: ${COACH_STYLES[s].n}${s===c.st?"":" (감독 본래 성향이 아니라 효과 70%)"}`); openSheet("club",true); }
+function setCoachStyle(s){ const c=myCoach(); if(!c||!CO_PHIL[s]) return; c.phl=s; save(); toast(L(`철학: ${CO_PHIL[s].n()}${s===coPhilOf(c)?"":" (감독 본래 철학이 아니라 효과 70%)"}`,`Philosophy: ${CO_PHIL[s].n()}${s===coPhilOf(c)?"":" (not his own, 70% effect)"}`)); openSheet("club",true); }
 function coFitWith(c){ const ids=starters().map(r=>r.id); if(!ids.length) return 0.6; return ids.reduce((s,id)=>s+coPlayerFit(c,id),0)/ids.length; }
 function coAccept(c){ const f=coFitWith(c), t=coTier(c); return Math.max(0.05,Math.min(0.98,0.25+0.6*f+(G.fame-60)/120-t*0.06+(coLang(c)===homeLang(G.team)?0.08:0))); }
 function hireCoach(id){ const c=G.co[id]; if(!c) return; const fee=Math.round(coSal(c)*0.25/1000)*1000; if(G.budget<fee) return toast("계약금이 부족합니다.");
@@ -14189,25 +14320,26 @@ function hireCoach(id){ const c=G.co[id]; if(!c) return; const fee=Math.round(co
   confirmBox(`${esc(c.n)} 감독 영입`,`계약금 ${short(fee)}, 연봉 ${short(coSal(c))}. 주전과 소통 ${Math.round(coFitWith(c)*100)}%, 수락 확률 약 ${Math.round(acc*100)}%.${old?` 현재 감독 ${esc(old.n)}은 FA로 나갑니다.`:""}`,"제안",()=>{
     if(Math.random()>acc){ G.coLock[id]=7; closeM(); renderAll(); save(); openSheet("club",true); return toast(`${c.n} 감독이 제안을 거절했습니다. ${coFitWith(c)<0.6?"선수단과 언어가 맞지 않는다는 이유입니다.":"구단 조건이 마음에 들지 않는다고 합니다."}`); }
     G.budget-=fee; if(old){ G.coFA.push(old.id); }
-    G.coFA=G.coFA.filter(x=>x!==id); G.coTeam[G.team]=id; c.sty=c.st;
+    G.coFA=G.coFA.filter(x=>x!==id); G.coTeam[G.team]=id; c.sty=c.st; c.phl=null; c.cy=2; G.ctr={}; if(G.cob) G.cob.tr=Math.max(G.cob.tr,55);
     G.log.push(`감독 교체: ${c.n} 영입`); txNews(`${T(G.team).name}, 새 감독으로 ${c.n} 선임`);
     closeM(); toast(`${c.n} 감독 영입 완료`); renderAll(); save(); openSheet("club",true); }); }
 function fireCoach(){ const c=myCoach(); if(!c) return; const pen=Math.round(coSal(c)*0.3/1000)*1000;
   confirmBox(`${esc(c.n)} 감독 경질`,`위약금 ${short(pen)}을 내고 경질합니다. 감독이 없으면 경기력이 떨어집니다.`,"경질",()=>{ G.budget-=pen; G.coFA.push(c.id); delete G.coTeam[G.team]; G.log.push(`${c.n} 감독 경질`); txNews(`${T(G.team).name}, ${c.n} 감독 경질`); renderAll(); save(); openSheet("club",true); }); }
 function coachHTML(){
   const c=myCoach();
-  const cur=c?`<div class="cocard" style="--c:${COACH_STYLES[c.st].c}"><div class="coh"><div><b style="font-size:17px">${coName(c)}</b> ${coBadge(c)}<div class="mute" style="font-size:12px;margin-top:2px">${esc(coNatTxt(c))} | ${L("언어","Language","言語","语言")} ${coLangTag(c)} | ${L("경력","Career","経歴","执教")} ${c.y}${L("년","y","年","年")} | OVR ${c.ovr} | ${L("연봉","Salary","年俸","年薪")} ${short(coSal(c))} | ${L("본래 성향","Base style","本来の傾向","本来风格")}: ${COACH_STYLES[c.st].n}</div>
+  const cur=c?`<div class="cocard" style="--c:${coPhilObj(c).c}"><div class="coh"><div><b style="font-size:17px">${coName(c)}</b> ${coBadge(c)}<div class="mute" style="font-size:12px;margin-top:2px">${esc(coNatTxt(c))} | ${L("언어","Language","言語","语言")} ${coLangTag(c)} | ${L("경력","Career","経歴","执教")} ${c.y}${L("년","y","年","年")} | OVR ${c.ovr} | ${L("연봉","Salary","年俸","年薪")} ${short(coSal(c))} | ${L("본래 철학","Own philosophy")}: ${coPhilName(c)}</div>
       ${(()=>{ const f=coFit(G.team); return `<div style="font-size:12px;margin-top:4px">${L("주전과 소통","Communication with starters","スタメンとの意思疎通","与首发沟通")} <b style="color:${coFitCol(f)}">${Math.round(f*100)}% (${coFitLabel(f)})</b> <span class="mute">${starters().map(r=>`${esc(P(r.id).name)} ${Math.round(coPlayerFit(c,r.id)*100)}`).join(", ")}</span></div>`; })()}</div>
-      <div style="display:flex;gap:6px"><button class="sbtn" onclick="openCoach('${esc(c.id)}')">경력</button><button class="sbtn red" onclick="fireCoach()">경질</button></div></div>
+      <div style="display:flex;gap:6px"><button class="sbtn" onclick="openCoach('${esc(c.id)}')">${L("감독 페이지","Coach page")}</button><button class="sbtn red" onclick="fireCoach()">경질</button></div></div>
       <div class="cog">${coStatHTML(c)}</div>
-      <div class="sub" style="margin:12px 0 6px">코칭 방식 선택</div>
-      <div class="costy">${Object.keys(COACH_STYLES).map(s=>{ const S=COACH_STYLES[s]; return `<button class="${c.sty===s?"on":""}" style="--c:${S.c}" onclick="setCoachStyle('${s}')"><b>${S.n}${s===c.st?" ★":""}</b><span>${S.d}</span></button>`; }).join("")}</div>
-      <p class="mute" style="font-size:11px;margin-top:6px">${L("소통 점수가 낮으면 감독 능력치 효과가 최대 45%까지 줄어듭니다. 같은 언어를 쓰는 선수와 감독은 서로를 선호해서 계약 협상도 쉬워집니다. ★ = 감독 본래 성향 (효과 100%). 다른 방식을 고르면 효과가 70%로 줄어듭니다. 감독 이름을 꾹 누르면 경력이 나옵니다.","Low communication cuts the coach rating effect by up to 45%. Players and coaches who share a language prefer each other and negotiate more easily. ★ = coach's base style (100% effect). Other styles work at 70%. Long-press a coach name to see the career.","意思疎通スコアが低いと監督能力の効果が最大45%減ります。同じ言語の選手と監督は互いを好み、契約交渉も楽になります。★ = 監督本来の傾向 (効果100%)。他の方式を選ぶと効果は70%に減ります。監督名を長押しすると経歴が出ます。","沟通分数低时，教练能力效果最多降低45%。语言相同的选手和教练互相偏好，合同谈判也更容易。★ = 教练本来风格 (效果100%)，选择其他方式效果降为70%。长按教练名字可查看履历。")}</p></div>`
+      ${(()=>{ const b=coBoard(), ta=coTrustAvg(); return `<div class="cobrd"><span>${L("시즌 목표","Season goal")} <b>${coGoalText(b.goal)}</b></span><span>${L("프런트 신뢰","Board trust")} <b style="color:${coTrustCol(b.tr)}">${Math.round(b.tr)}</b></span><span>${L("선수단 신뢰","Squad trust")} <b style="color:${coTrustCol(ta)}">${Math.round(ta)} ${coTrustLabel(ta)}</b></span><span>${L("계약","Contract")} <b>${c.cy==null?2:c.cy}${L("년","y")}</b></span></div>`; })()}
+      <div class="sub" style="margin:12px 0 6px">${L("감독 철학","Coaching philosophy")}</div>
+      <div class="costy">${CO_PHIL_K.map(s=>{ const S=CO_PHIL[s]; return `<button class="${coPhlCur(c)===s?"on":""}" style="--c:${S.c}" onclick="setCoachStyle('${s}')"><b>${S.n()}${s===coPhilOf(c)?" ★":""}</b><span>${S.d()}</span></button>`; }).join("")}</div>
+      <p class="mute" style="font-size:11px;margin-top:6px">${L("소통 점수가 낮으면 감독 능력치 효과가 최대 45%까지 줄어듭니다. 같은 언어를 쓰는 선수와 감독은 서로를 선호해서 계약 협상도 쉬워집니다. ★ = 감독 본래 철학 (효과 100%). 다른 철학을 고르면 효과가 70%로 줄어듭니다. 감독 이름을 꾹 누르거나 '감독 페이지'를 누르면 능력치·경력·선수 신뢰도를 볼 수 있습니다.","Low communication cuts the coach rating effect by up to 45%. Players and coaches who share a language prefer each other and negotiate more easily. ★ = coach's base style (100% effect). Other styles work at 70%. Long-press a coach name to see the career.","意思疎通スコアが低いと監督能力の効果が最大45%減ります。同じ言語の選手と監督は互いを好み、契約交渉も楽になります。★ = 監督本来の傾向 (効果100%)。他の方式を選ぶと効果は70%に減ります。監督名を長押しすると経歴が出ます。","沟通分数低时，教练能力效果最多降低45%。语言相同的选手和教练互相偏好，合同谈判也更容易。★ = 教练本来风格 (效果100%)，选择其他方式效果降为70%。长按教练名字可查看履历。")}</p></div>`
     :`<div class="cocard"><b>감독 공석</b><p class="mute" style="font-size:12px">감독이 없어서 경기 중 전술 판단이 떨어집니다. 아래에서 영입하세요.</p></div>`;
   return `<div class="sub">감독</div>${cur}${acHTML()}
     <div class="sub" style="margin-top:18px">${L("FA 감독 시장","FA coach market","FA監督市場","自由教练市场")} <span class="mute" id="coFAn" style="font-size:12px"></span></div>
     ${coFBarHTML()}<div id="coFAbox">${coFAList()}</div>
-    <p class="mute" style="font-size:11px;margin-top:6px">명성 단계: 무명, 초짜, 중급, 고급, 명장. 감독 경력 연수와 국제대회 성적으로 정해지고, 시즌이 지나고 성적을 내면 오릅니다. 명장은 감독으로 국제대회(마스터즈, 챔피언스) 우승 경력이 있어야 달 수 있고, 우승하면 바로 명장이 됩니다.</p>`; }
+    <p class="mute" style="font-size:11px;margin-top:6px">등급: 무명, 초짜, 중급, 고급, 명장. 경력(연수+국제대회 포인트)과 OVR 중 높은 쪽으로 정해지고, 성장하거나 성적을 내면 오릅니다. 명장은 감독으로 국제대회(마스터즈, 챔피언스) 우승 경력이 있어야 달 수 있습니다. 감독 능력치: 경기 준비(경기 전 전력, 밴픽 추천), 경기 운영(타임아웃, 하프타임 조정, 역전), 선수 관리(신뢰도, 사기), 육성(훈련 경험치).</p>`; }
 /* FA coach market: search + filters (state kept per session like the transfer market) */
 let CO_F={q:"",st:"",t:"",lang:"",kind:"",ovr:0,sal:0,acc:false,sort:"rec"};
 function coFAAll(){ return (G.coFA||[]).map(id=>G.co[id]).filter(Boolean); }
@@ -14216,7 +14348,7 @@ function coFBarHTML(){ const F=CO_F, langs=[...new Set(coFAAll().map(coLang))].s
   const sel=(k,arr)=>`<select onchange="coF('${k}',this.value)" style="height:32px">${arr.map(a=>opt(a[0],a[1],F[k])).join("")}</select>`;
   return `<div class="cofbar" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 8px">
     <input type="search" placeholder="${L("감독 이름, 본명, 국적, 경력 팀 검색","Search name, real name, country, past team","名前・本名・国籍・経歴チームで検索","搜索名字、本名、国籍、执教球队")}" value="${esc(F.q)}" oninput="coF('q',this.value)" style="flex:1 1 220px;min-width:180px;height:32px;padding:0 10px">
-    ${sel("st",[["",L("성향 전체","All styles","傾向すべて","全部风格")]].concat(Object.keys(COACH_STYLES).map(k=>[k,COACH_STYLES[k].n])))}
+    ${sel("st",[["",L("철학 전체","All philosophies")]].concat(CO_PHIL_K.map(k=>[k,CO_PHIL[k].n()])))}
     ${sel("t",[["",L("명성 전체","All tiers","名声すべて","全部声望")]].concat([4,3,2,1,0].map(i=>[i,COACH_TIERS[i]+(i?" "+L("이상","+","以上","以上"):"")])))}
     ${sel("lang",[["",L("언어 전체","All languages","言語すべて","全部语言")]].concat(langs.map(l=>[l,langName(l)||l])))}
     ${sel("kind",[["",L("실존+가상","Real + virtual","実在+架空","真实+虚拟")],["real",L("실존 감독만","Real coaches only","実在のみ","仅真实教练")],["gen",L("가상 감독만","Virtual only","架空のみ","仅虚拟")]])}
@@ -14231,7 +14363,7 @@ function coFAList(){ const F=CO_F, q=String(F.q||"").trim().toLowerCase();
   let fa=coFAAll().map(x=>Object.assign(x,{_f:coFitWith(x),_a:(G.coLock||{})[x.id]?0:coAccept(x)}));
   const total=fa.length;
   fa=fa.filter(x=>{ if(q){ const hay=[x.n,x.real,x.nat,coNatTxt(x)].concat(x.car||[]).join(" ").toLowerCase(); if(!q.split(/\s+/).every(w=>hay.includes(w))) return false; }
-    if(F.st&&x.st!==F.st) return false; if(F.t!==""&&coTier(x)<F.t) return false; if(F.lang&&coLang(x)!==F.lang) return false;
+    if(F.st&&coPhilOf(x)!==F.st) return false; if(F.t!==""&&coTier(x)<F.t) return false; if(F.lang&&coLang(x)!==F.lang) return false;
     if(F.kind==="real"&&x.gen) return false; if(F.kind==="gen"&&!x.gen) return false;
     if(F.ovr&&x.ovr<F.ovr) return false; if(F.sal&&coSal(x)>F.sal) return false; if(F.acc&&x._a<0.5) return false; return true; });
   const S={rec:(a,b)=>(b._f>=0.8)-(a._f>=0.8)||coTier(b)-coTier(a)||b.ovr-a.ovr, ovr:(a,b)=>b.ovr-a.ovr, tier:(a,b)=>coTier(b)-coTier(a)||b.ovr-a.ovr, fit:(a,b)=>b._f-a._f||b.ovr-a.ovr,
@@ -14239,7 +14371,7 @@ function coFAList(){ const F=CO_F, q=String(F.q||"").trim().toLowerCase();
   fa.sort(S[F.sort]||S.rec);
   setTimeout(()=>{ const n=$("#coFAn"); if(n) n.textContent=`(${fa.length} / ${total}${L("명","","名","人")})`; },0);
   if(!fa.length) return `<div class="mute" style="padding:14px;font-size:13px">${L("조건에 맞는 감독이 없습니다.","No coaches match these filters.","条件に合う監督がいません。","没有符合条件的教练。")}</div>`;
-  return `<div style="overflow-x:auto"><table class="tbl" style="min-width:820px"><tr><th>감독</th><th>명성</th><th>OVR</th><th>성향</th><th>언어</th><th>소통</th><th>수락</th><th>경력</th><th>연봉</th><th></th></tr>${fa.map(x=>`<tr><td style="white-space:nowrap"><b>${coName(x)}</b> <span class="mute" style="font-size:11px">${esc(coNatTxt(x))}${x.real?" | "+esc(x.real):""}</span></td><td>${coBadge(x)}</td><td class="num">${x.ovr}</td><td style="color:${COACH_STYLES[x.st].c};white-space:nowrap">${COACH_STYLES[x.st].n}</td><td style="white-space:nowrap;font-size:12px">${coLangTag(x)}</td><td class="num" style="color:${coFitCol(x._f)}">${Math.round(x._f*100)}%</td><td style="font-size:12px;white-space:nowrap">${(G.coLock||{})[x.id]?`<span class="mute">거절 ${G.coLock[x.id]}일</span>`:accLabel(x._a)}</td><td class="num" style="white-space:nowrap">${x.y}년</td><td class="num">${short(coSal(x))}</td><td style="white-space:nowrap"><button class="sbtn" onclick="openCoach('${esc(x.id)}')">경력</button> <button class="sbtn" onclick="hireCoach('${esc(x.id)}')">영입</button></td></tr>`).join("")}</table></div>`; }
+  return `<div style="overflow-x:auto"><table class="tbl" style="min-width:820px"><tr><th>감독</th><th>등급</th><th>OVR</th><th>철학</th><th>언어</th><th>소통</th><th>수락</th><th>경력</th><th>연봉</th><th></th></tr>${fa.map(x=>`<tr><td style="white-space:nowrap"><b>${coName(x)}</b> <span class="mute" style="font-size:11px">${esc(coNatTxt(x))}${x.real?" | "+esc(x.real):""}</span></td><td>${coBadge(x)}</td><td class="num">${x.ovr}</td><td style="color:${coPhilObj(x).c};white-space:nowrap">${coPhilName(x)}</td><td style="white-space:nowrap;font-size:12px">${coLangTag(x)}</td><td class="num" style="color:${coFitCol(x._f)}">${Math.round(x._f*100)}%</td><td style="font-size:12px;white-space:nowrap">${(G.coLock||{})[x.id]?`<span class="mute">거절 ${G.coLock[x.id]}일</span>`:accLabel(x._a)}</td><td class="num" style="white-space:nowrap">${x.y}년</td><td class="num">${short(coSal(x))}</td><td style="white-space:nowrap"><button class="sbtn" onclick="openCoach('${esc(x.id)}')">경력</button> <button class="sbtn" onclick="hireCoach('${esc(x.id)}')">영입</button></td></tr>`).join("")}</table></div>`; }
 function aiCoachMoves(L){ const moved=[];
   DB.teams.forEach(t=>{ if(t.key===G.team) return; const c=coOf(t.key), f=coFit(t.key);
     if(c&&f>=0.62) return; if(c&&Math.random()>0.45) return;
@@ -14252,6 +14384,7 @@ function coachSeason(L){ if(!G.co) return;
   Object.keys(G.coTeam).forEach(k=>{ const c=G.co[G.coTeam[k]]; if(c) c.y++; });
   const c=myCoach(); if(c&&c.ovr<c.pot){ const g=rint(0,2); if(g){ ["tac","read","mind","grow"].forEach(s=>c[s]=Math.min(97,c[s]+(Math.random()<0.6?g:0))); c.ovr=Math.min(c.pot,Math.round((c.tac+c.read+c.mind+c.grow)/4)); L.push(`${c.n} 감독이 한 시즌을 보내며 성장했습니다 (OVR ${c.ovr}, ${coTierLabel(c)}).`); } }
   for(let i=0;i<3;i++) addGenCoach(G.team+"_s"+(G.sea?G.sea.yr:2027)+"_"+i);
+  try{ coContractSeason(L); }catch(e){ console.error(e); } try{ coFromRetired(L); }catch(e){ console.error(e); }
   try{ aiCoachMoves(L); }catch(e){ console.error(e); } }
 function coachIntl(place,k){ const c=myCoach(); if(!c) return; const pts=place===1?(k==="CH"?5:3):place===2?2:0; if(pts){ const t0=coTier(c); c.intl+=pts; if(coTier(c)>t0) G.brief=(G.brief||[]).concat([L(`${c.n} 감독의 명성이 ${coTierLabel(c)} 단계로 올랐습니다.`,`Coach ${c.n}'s reputation rose to ${coTierLabel(c)}.`,`${c.n}監督の名声が「${coTierLabel(c)}」に上がりました。`,`${c.n}教练的声望升至"${coTierLabel(c)}"。`)]); } }
 
@@ -14878,7 +15011,7 @@ function acHead(){ return (typeof myCoach==="function"&&G&&G.co)?myCoach():null;
 function acLink(c){ const h=acHead(); if(!h) return 0.8; const a=acLang(c), b=coLang(h); if(a===b) return 1.05; if((a==="영어"||coEng(h))&&(b==="영어"||a==="영어"||coEng(h))) return 0.95; return 0.85; }
 function acLinkLabel(v){ return v>=1.05?LL("같은 언어","Same language"):v>=0.95?LL("영어로 소통","Works in English"):v>=0.85?LL("소통 불편","Awkward"):LL("감독 없음","No head coach"); }
 function acIn(k){ const a=acG(); const id=a&&a.slot[k]; return id?a.co[id]:null; }
-function acE(k){ const c=acIn(k); if(!c) return 0; return Math.max(0,Math.min(1.1,(c.r-45)/40))*acLink(c)*(0.96+0.03*acTier(c)); }
+function acE(k){ const c=acIn(k); if(!c) return 0; return Math.max(0,Math.min(1.1,(c.r-45)/40))*acLink(c)*(0.96+0.03*acTier(c))*(typeof coStaffSyn==="function"?coStaffSyn(k):1); }
 function acXPMul(){ if(!G) return 1; return 1+0.12*acE("aim")+0.03*acE("tac"); }
 function acMapMul(){ if(!G) return 1; return 1+0.3*acE("tac"); }
 function acPow(){ if(!G) return 0; return 0.9*acE("tac")+0.25*acE("aim"); }
@@ -14990,7 +15123,7 @@ function acSeason(L){ const a=acG(); if(!a) return;
 function acOffersTick(){ const a=G&&G.ac; if(!a||!a.off.length) return; const now=absNow(); a.off.filter(o=>o.until<now).forEach(o=>{ if(o.why!=="mil") acToFA(o.pid); }); a.off=a.off.filter(o=>o.until>=now); }
 /* ---------- UI ---------- */
 function acStaffHTML(){ acG(); return AC_KEYS.map(k=>{ const c=acIn(k), R=AC_ROLES[k];
-  return `<div class="st" data-tip="<h6>${esc(R.n())}</h6>${c?esc(c.n)+" ("+AC_TIERS[acTier(c)]+") | "+LL("능력","rating")+" "+c.r+"<br>":esc(LL("공석 (구단 탭에서 영입)","Vacant (hire in the Club tab)"))+"<br>"}${esc(R.s())}${c?"<br>"+esc(acEffText(k)):""}" onclick="openSheet('club')" style="cursor:pointer"><svg viewBox="0 0 24 24" fill="none" stroke="${c?R.c:"#555"}" stroke-width="1.8">${R.svg}</svg>${esc(c?c.n:({tac:LL("전술","Tactics"),ana:LL("분석","Analysis"),mind:LL("멘탈","Mental"),aim:LL("교전","Combat")})[k])}<b style="color:${c?"":"#777"}">${c?c.r:LL("공석","—")}</b></div>`; }).join(""); }
+  return `<div class="st" data-tip="<h6>${esc(R.n())}</h6>${c?esc(c.n)+" ("+AC_TIERS[acTier(c)]+") | "+LL("능력","rating")+" "+c.r+"<br>":esc(LL("공석 (구단 탭에서 영입)","Vacant (hire in the Club tab)"))+"<br>"}${esc(R.s())}${c?"<br>"+esc(acEffText(k)):""}" onclick="openSheet('club')" style="cursor:pointer"><svg viewBox="0 0 24 24" fill="none" stroke="${c?R.c:"#555"}" stroke-width="1.8">${R.svg}</svg>${esc(c?c.n:({tac:LL("전략","Strategy"),aim:LL("육성","Develop")})[k])}<b style="color:${c?"":"#777"}">${c?c.r:LL("공석","—")}</b></div>`; }).join(""); }
 let AC_F={role:"",sort:"r",tier:""};
 function acF(k,v){ AC_F[k]=v; const b=$("#acFAbox"); if(b) b.innerHTML=acFAList(); }
 function acFAList(){ const a=acG(), F=AC_F; let fa=a.fa.map(id=>a.co[id]).filter(Boolean); if(F.role) fa=fa.filter(c=>c.role===F.role); if(F.tier!==""&&F.tier!=null) fa=fa.filter(c=>acTier(c)>=+F.tier);
@@ -15023,7 +15156,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.63 · 12/03 10:16";
+const APP_VER="VCT MANAGE v1.64 · 12/03 10:39";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
