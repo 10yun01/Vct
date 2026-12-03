@@ -5411,6 +5411,7 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 #lobby{display:none;position:fixed;inset:0;overflow:hidden}
 #bg{position:absolute;inset:0;z-index:0}
 #bg svg{width:100%;height:100%;display:block}
+#bg.city{opacity:.9!important}
 #bgimg{position:absolute;inset:0;background-size:cover;background-position:center;display:none}
 .glass{background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line)}
 #top{position:absolute;left:0;right:0;top:0;height:68px;z-index:5;display:flex;align-items:center;gap:18px;padding:0 18px;border-left:none;border-right:none;border-top:none}
@@ -9505,7 +9506,7 @@ function toast(m){ const t=$("#toast"); t.textContent=m; t.style.display="block"
 const starters = () => G.roster.slice(0,5);
 
 /* ================= BACKGROUND ================= */
-function drawBg(){
+function drawBg(){ const ev=bgEv(); window._bgK=bgKey(ev); $("#bg").classList.toggle("city",!!ev); if(ev){ $("#bg").innerHTML=cityBg(ev); return; }
   const c=getComputedStyle(document.documentElement).getPropertyValue(`--${T(G.team).region}`).trim();
   let bld=""; let x=0; let i=0;
   while(x<1600){ const w=40+hash("b"+i)%70, h=120+hash("h"+i)%300; bld+=`<rect x="${x}" y="${640-h}" width="${w}" height="${h}" fill="#0c1a28"/>`;
@@ -9529,6 +9530,181 @@ function drawBg(){
     <g fill="#c9d1d9" opacity=".6"><rect x="1370" y="610" width="18" height="50"/><rect x="1400" y="600" width="18" height="60"/><circle cx="1500" cy="635" r="22"/></g>
     <rect x="1240" y="740" width="50" height="70" fill="#22303d"/><g fill="#1f4a3c"><ellipse cx="1250" cy="720" rx="22" ry="40"/><ellipse cx="1280" cy="710" rx="20" ry="48"/></g></svg>`;
 }
+
+/* ================= v1.79 HOST-CITY BACKDROP (Masters / Champions) ================= */
+/* during an international event the lobby backdrop becomes a skyline of the host city: landmark silhouettes + generic skyline, sky by event */
+function cbH(s){ let h=hash(s)^0x9e3779b9; h=Math.imul(h^(h>>>16),0x85ebca6b); h=Math.imul(h^(h>>>13),0xc2b2ae35); return (h^(h>>>16))>>>0; }
+const CBB=640, _f=v=>(+v).toFixed(1);
+const _r=(x,y,w,h,a="")=>`<rect x="${_f(x)}" y="${_f(y)}" width="${_f(w)}" height="${_f(h)}"${a}/>`;
+const _p=(d,a="")=>`<path d="${d}"${a}/>`;
+const _c=(x,y,r,a="")=>`<circle cx="${_f(x)}" cy="${_f(y)}" r="${_f(r)}"${a}/>`;
+const _e=(x,y,rx,ry,a="")=>`<ellipse cx="${_f(x)}" cy="${_f(y)}" rx="${_f(rx)}" ry="${_f(ry)}"${a}/>`;
+const RED=` fill="#ff4d4d"`, LIT=` fill="#ffd27a"`, GOLD=` fill="#e9b949"`, WHT=` fill="#d5dbe3"`;
+const CBL={
+  up(dy,s){ return `<g transform="translate(0 ${-dy})">${s}</g>`; },
+  tw(x,w,h,ant=0){ return _r(x-w/2,CBB-h,w,h)+(ant?_r(x-1.5,CBB-h-ant,3,ant)+_c(x,CBB-h-ant,2.2,RED):""); },
+  taper(x,w,h,k=0.4,ant=0){ const b=CBB,t=b-h; return _p(`M${x-w/2} ${b}L${x-w*k/2} ${t}L${x+w*k/2} ${t}L${x+w/2} ${b}Z`)+(ant?_r(x-1.5,t-ant,3,ant)+_c(x,t-ant,2.2,RED):""); },
+  step(x,w,h,n=4,ant=0){ let s="",y=CBB; for(let i=0;i<n;i++){ const hh=i?h*0.55/(n-1):h*0.45, ww=w*(1-i*0.2); s+=_r(x-ww/2,y-hh,ww,hh); y-=hh; } return s+(ant?_r(x-1.5,y-ant,3,ant)+_c(x,y-ant,2.2,RED):""); },
+  needle(x,h,pr=18,base=10){ const b=CBB,py=b-h*0.7,top=b-h,ay=py-pr*0.85; return _p(`M${x-base} ${b}L${x-3} ${py}L${x+3} ${py}L${x+base} ${b}Z`)+_e(x,py,pr,pr*0.5)+_r(x-pr*0.55,ay,pr*1.1,pr*0.5)+_r(x-1.5,top,3,ay-top)+_c(x,top,2.5,RED)+_r(x-pr*0.8,py-2,pr*1.6,2.5,LIT); },
+  tv(x,h){ const b=CBB,py=b-h*0.68; return _p(`M${x-9} ${b}L${x-4} ${py}L${x+4} ${py}L${x+9} ${b}Z`)+_c(x,py,24)+_r(x-18,py-1,36,3,LIT)+_r(x-2,b-h,4,py-(b-h)-20)+_c(x,b-h,2.5,RED); },
+  skytree(x,h){ const b=CBB; return _p(`M${x-22} ${b}L${x-5} ${b-h*0.82}L${x+5} ${b-h*0.82}L${x+22} ${b}Z`)+_e(x,b-h*0.52,16,7)+_e(x,b-h*0.7,11,5)+_r(x-2,b-h,4,h*0.18)+_r(x-14,b-h*0.525,28,2.5,LIT)+_c(x,b-h,2.5,RED); },
+  lattice(x,w,h,col){ const b=CBB,a=col?` fill="${col}"`:""; return _p(`M${x-w} ${b}Q${x-w*0.3} ${b-h*0.35} ${x-w*0.12} ${b-h*0.62}L${x-2.5} ${b-h*0.94}L${x} ${b-h}L${x+2.5} ${b-h*0.94}L${x+w*0.12} ${b-h*0.62}Q${x+w*0.3} ${b-h*0.35} ${x+w} ${b}L${x+w*0.55} ${b}Q${x} ${b-h*0.3} ${x-w*0.55} ${b}Z`,a)+_r(x-w*0.6,b-h*0.27,w*1.2,5,a)+_r(x-w*0.22,b-h*0.6,w*0.44,5,a)+_c(x,b-h,2.5,LIT); },
+  dome(x,r,dh,lant=1){ const y=CBB-dh; return _r(x-r,y,r*2,dh)+_p(`M${x-r} ${y}A${r} ${r*0.95} 0 0 1 ${x+r} ${y}Z`)+(lant?_r(x-3,y-r*0.95-12,6,14)+_c(x,y-r*0.95-14,3):""); },
+  minaret(x,h,w=6){ const b=CBB; return _r(x-w/2,b-h,w,h)+_p(`M${x-w/2-1} ${b-h}L${x} ${b-h-w*3.2}L${x+w/2+1} ${b-h}Z`)+_r(x-w/2-2,b-h*0.7,w+4,3); },
+  spire(x,w,h,bf=0.6){ const b=CBB; return _r(x-w/2,b-h*bf,w,h*bf)+_p(`M${x-w/2} ${b-h*bf}L${x} ${b-h}L${x+w/2} ${b-h*bf}Z`); },
+  bridge(x1,x2,th,deck=CBB-34,col){ const st=col||"currentColor", m=(x1+x2)/2, sp=x2-x1;
+    return `<g fill="none" stroke="${st}"><path stroke-width="5" d="M${x1-sp*0.5} ${deck}L${x2+sp*0.5} ${deck}"/>`+[x1,x2].map(x=>`<path stroke-width="8" d="M${x} ${CBB}L${x} ${deck-th}"/>`).join("")
+      +`<path stroke-width="2" d="M${x1-sp*0.5} ${deck-3}Q${x1-sp*0.2} ${deck} ${x1} ${deck-th}Q${m} ${deck+th*0.9} ${x2} ${deck-th}Q${x2+sp*0.2} ${deck} ${x2+sp*0.5} ${deck-3}"/></g>`; },
+  archBr(x1,x2,h,deck=CBB-40){ const m=(x1+x2)/2; return `<g fill="none" stroke="currentColor"><path stroke-width="9" d="M${x1} ${deck+12}Q${m} ${deck-h*2} ${x2} ${deck+12}"/><path stroke-width="4" d="M${x1-60} ${deck}L${x2+60} ${deck}"/></g>`+_r(x1-22,deck-40,24,80)+_r(x2-2,deck-40,24,80); },
+  wheel(x,r){ const cy=CBB-r-14; let s=`<g fill="none" stroke="currentColor"><circle cx="${x}" cy="${_f(cy)}" r="${r}" stroke-width="3"/>`;
+    for(let i=0;i<8;i++){ const a=i*Math.PI/8, dx=Math.cos(a)*r, dy=Math.sin(a)*r; s+=`<path stroke-width="1" d="M${_f(x+dx)} ${_f(cy+dy)}L${_f(x-dx)} ${_f(cy-dy)}"/>`; }
+    return s+`<path stroke-width="4" d="M${x-r*0.45} ${CBB}L${x} ${_f(cy)}L${x+r*0.45} ${CBB}"/></g>`; },
+  clock(x,w,h){ const b=CBB,y=b-h*0.75; return _r(x-w/2,y,w,h*0.75)+_r(x-w/2-3,y-w*0.9,w+6,w*0.9)+_c(x,y-w*0.45,w*0.33,LIT)+_p(`M${x-w/2-3} ${y-w*0.9}L${x} ${b-h}L${x+w/2+3} ${y-w*0.9}Z`); },
+  prang(x,w,h){ let s="",y=CBB; const n=7; for(let i=0;i<n;i++){ const ww=w*Math.pow(0.74,i), hh=h*0.8/n; s+=_r(x-ww/2,y-hh,ww,hh); y-=hh; } return s+_p(`M${x-3} ${y}L${x} ${CBB-h}L${x+3} ${y}Z`); },
+  twin(x,gap,w,h){ let s=""; [x-gap/2,x+gap/2].forEach(c=>{ s+=this.step(c,w,h,5)+_p(`M${c-2} ${CBB-h}L${c} ${CBB-h-60}L${c+2} ${CBB-h}Z`); }); return s+_r(x-gap/2,CBB-h*0.42,gap,6); },
+  mbs(x){ const b=CBB,h=230; let s=""; [-80,0,80].forEach(d=>{ s+=_p(`M${x+d-22} ${b}L${x+d-14} ${b-h}L${x+d+18} ${b-h}L${x+d+18} ${b}Z`); });
+    return s+_p(`M${x-140} ${b-h-4}L${x+150} ${b-h-14}L${x+150} ${b-h-2}L${x-140} ${b-h+6}Z`)+_r(x-135,b-h+1,280,2,LIT); },
+  opera(x){ const b=CBB-6, sail=(sx,w,h)=>_p(`M${sx} ${b}Q${sx+w*0.15} ${b-h} ${sx+w} ${b-h*0.95}Q${sx+w*0.7} ${b-h*0.4} ${sx+w*0.85} ${b}Z`,` fill="#d9d4c7" opacity=".8"`);
+    return _r(x-20,b,250,8,` fill="#5b4a3c"`)+sail(x,70,80)+sail(x+45,70,95)+sail(x+95,60,70)+sail(x+130,55,60)+sail(x+165,45,45); },
+  burj(x,h){ let s="",y=CBB; [[60,.18],[48,.16],[38,.14],[28,.13],[20,.12],[13,.1],[8,.08]].forEach(([w,f])=>{ const hh=h*f; s+=_r(x-w/2,y-hh,w,hh); y-=hh; }); return s+_p(`M${x-3} ${y}L${x} ${CBB-h}L${x+3} ${y}Z`)+_c(x,CBB-h,2.5,RED); },
+  pearl(x,h){ const b=CBB, pk=` fill="#c2417a" opacity=".55"`; return _r(x-16,b-h*0.3,6,h*0.3)+_r(x+10,b-h*0.3,6,h*0.3)+_r(x-4,b-h*0.85,8,h*0.6)+_c(x,b-h*0.3,30)+_c(x,b-h*0.62,22)+_c(x,b-h*0.85,9)+_r(x-1.5,b-h,3,h*0.15)+_c(x,b-h*0.3,30,pk)+_c(x,b-h*0.62,22,pk); },
+  twist(x,w,h){ const b=CBB,t=b-h; return _p(`M${x-w/2} ${b}C${x-w*0.45} ${b-h*0.5} ${x-w*0.2} ${t+h*0.2} ${x-w*0.12} ${t}L${x+w*0.22} ${t+6}C${x+w*0.3} ${t+h*0.3} ${x+w*0.48} ${b-h*0.4} ${x+w/2} ${b}Z`); },
+  bottle(x,w,h){ const b=CBB,t=b-h; return _p(`M${x-w/2} ${b}L${x-w*0.3} ${t}L${x+w*0.3} ${t}L${x+w/2} ${b}Z M${x-w*0.2} ${t+8}L${x+w*0.2} ${t+8}L${x+w*0.2} ${t+28}L${x-w*0.2} ${t+28}Z`,` fill-rule="evenodd"`); },
+  t101(x,h){ const b=CBB; let s=_r(x-26,b-h*0.25,52,h*0.25), y=b-h*0.25; const sh=h*0.62/8; for(let i=0;i<8;i++){ s+=_p(`M${x-18} ${_f(y)}L${x-24} ${_f(y-sh)}L${x+24} ${_f(y-sh)}L${x+18} ${_f(y)}Z`); y-=sh; } return s+_r(x-10,y-h*0.05,20,h*0.05)+_r(x-2,b-h,4,h*0.08)+_c(x,b-h,2.5,RED); },
+  sagrada(x){ const b=CBB; let s=_r(x-90,b-120,180,120); [[-70,250],[-45,290],[45,290],[70,250],[-15,330],[15,330],[0,420]].forEach(([d,h])=>{ const w=d===0?26:16; s+=_p(`M${x+d-w/2} ${b-110}L${x+d-w/2} ${b-h*0.7}Q${x+d-w/2} ${b-h} ${x+d} ${b-h}Q${x+d+w/2} ${b-h} ${x+d+w/2} ${b-h*0.7}L${x+d+w/2} ${b-110}Z`); }); return s+_c(x,b-412,5,LIT); },
+  gables(x,n,cols,h0=70){ let s=""; for(let i=0;i<n;i++){ const w=34+cbH("g"+x+i)%14, h=h0+cbH("gh"+x+i)%40, c=cols[i%cols.length];
+      s+=_p(`M${x} ${CBB}L${x} ${CBB-h}L${x+w/2} ${CBB-h-w*0.45}L${x+w} ${CBB-h}L${x+w} ${CBB}Z`,` fill="${c}"`); if(cbH("gl"+x+i)%3) s+=_r(x+w*0.3,CBB-h+14,6,9,LIT); if(cbH("gm"+x+i)%2) s+=_r(x+w*0.6,CBB-h+32,6,9,LIT); x+=w+2; } return s; },
+  obelisk(x,w,h,flame){ const b=CBB; return _p(`M${x-w/2} ${b}L${x-w*0.3} ${b-h*0.95}L${x} ${b-h}L${x+w*0.3} ${b-h*0.95}L${x+w/2} ${b}Z`)+(flame?_p(`M${x-8} ${b-h}Q${x-6} ${b-h-30} ${x} ${b-h-40}Q${x+6} ${b-h-30} ${x+8} ${b-h}Z`,GOLD)+_r(x-18,b-h-2,36,5):""); },
+  christ(x,y){ return _r(x-3,y-34,6,34,WHT)+_r(x-16,y-28,32,5,WHT)+_c(x,y-37,4,WHT); },
+  capitol(x){ const b=CBB; return _r(x-150,b-60,300,60)+_r(x-40,b-100,80,40)+this.dome(x,42,140)+_r(x-1,b-205,2,14)+_c(x,b-207,3,LIT); },
+  empire(x,h){ return this.step(x,70,h*0.85,5)+_r(x-2,CBB-h,4,h*0.15)+_c(x,CBB-h,2.5,RED); },
+  chrysler(x,h){ const b=CBB,t=b-h*0.78; let s=_r(x-22,t,44,h*0.78); for(let i=0;i<5;i++){ const w=40-i*8, y=t-i*14; s+=_p(`M${x-w/2} ${y}A${w/2} ${w/2} 0 0 1 ${x+w/2} ${y}Z`)+_p(`M${x-w/2+3} ${y-2}A${w/2-3} ${w/2-3} 0 0 1 ${x+w/2-3} ${y-2}`,` fill="none" stroke="#e8d9a8" stroke-width="1.2" opacity=".7"`); } return s+_p(`M${x-4} ${t-66}L${x} ${b-h}L${x+4} ${t-66}Z`); },
+  gate(x,w,h){ const b=CBB; let s=_r(x-w/2,b-h,w,h*0.2)+_r(x-w/2+4,b-h-10,w-8,10); for(let i=0;i<6;i++) s+=_r(x-w/2+6+i*(w-18)/5,b-h*0.8,7,h*0.8); return s+_r(x-14,b-h-26,28,16); },
+  gateway(x,w,h){ const b=CBB; return _p(`M${x-w/2} ${b}L${x-w/2} ${b-h}L${x+w/2} ${b-h}L${x+w/2} ${b}Z M${x-w*0.15} ${b}L${x-w*0.15} ${b-h*0.5}Q${x} ${b-h*0.72} ${x+w*0.15} ${b-h*0.5}L${x+w*0.15} ${b}Z`,` fill-rule="evenodd"`)+[-0.4,-0.2,0.2,0.4].map(f=>_p(`M${x+w*f-9} ${b-h}A9 9 0 0 1 ${x+w*f+9} ${b-h}Z`)).join(""); },
+  column(x,h){ const b=CBB; return _r(x-24,b-30,48,30)+_r(x-8,b-h,16,h-30)+_r(x-12,b-h-6,24,6)+_p(`M${x-3} ${b-h-6}L${x-2} ${b-h-30}L${x-14} ${b-h-38}L${x} ${b-h-34}L${x+14} ${b-h-38}L${x+2} ${b-h-30}L${x+3} ${b-h-6}Z`,GOLD); },
+  olympic(x){ const b=CBB; return _e(x+60,b-6,120,30)+_p(`M${x-40} ${b-20}L${x-10} ${b-20}L${x+90} ${b-260}L${x+70} ${b-268}Z`)+_r(x+66,b-276,26,10,LIT); },
+  pagoda(x,w,h,n=5,base=0){ const b=CBB-base; let s=base?_p(`M${x-w*0.9} ${CBB}L${x-w*0.7} ${b}L${x+w*0.7} ${b}L${x+w*0.9} ${CBB}Z`):"", y=b; const th=h*0.85/n;
+    for(let i=0;i<n;i++){ const ww=w*(1-i*0.13); s+=_r(x-ww*0.35,y-th,ww*0.7,th)+_p(`M${_f(x-ww*0.62)} ${_f(y-th+5)}Q${_f(x-ww*0.4)} ${_f(y-th+2)} ${_f(x-ww*0.3)} ${_f(y-th-6)}L${_f(x+ww*0.3)} ${_f(y-th-6)}Q${_f(x+ww*0.4)} ${_f(y-th+2)} ${_f(x+ww*0.62)} ${_f(y-th+5)}Z`); if(i%2===0) s+=_r(x-ww*0.2,y-th*0.6,ww*0.4,3,LIT); y-=th; }
+    return s+_r(x-1.5,y-h*0.15,3,h*0.15); },
+  tor(x,w){ const b=CBB; let s=_r(x-w*0.8,b-14,w*1.6,14), y=b-14; [[1,40],[0.78,34],[0.56,30]].forEach(([f,hh])=>{ s+=_r(x-w*0.4*f,y-hh,w*0.8*f,hh)+_p(`M${x-w*0.55*f} ${y-hh+6}Q${x} ${y-hh-22} ${x+w*0.55*f} ${y-hh+6}Z`,` fill="#24497a"`); y-=hh; }); return s+_c(x,y-14,5,GOLD); },
+  mosque(x,k=1){ const b=CBB; let s=_r(x-110*k,b-50*k,220*k,50*k)+this.dome(x,60*k,80*k,1); [-40,40].forEach(d=>s+=_p(`M${x+d*k-22*k} ${b-50*k}A${22*k} ${20*k} 0 0 1 ${x+d*k+22*k} ${b-50*k}Z`)); [-130,-100,100,130].forEach(d=>s+=this.minaret(x+d*k,190*k,7*k)); return s; },
+  kingdom(x,w,h){ const b=CBB,t=b-h; return _p(`M${x-w/2} ${b}L${x-w*0.42} ${t}Q${x} ${t+h*0.45} ${x+w*0.42} ${t}L${x+w/2} ${b}Z`)+_r(x-w*0.36,t+h*0.08,w*0.72,4)+_r(x-w*0.34,t+h*0.08+4,w*0.68,2,LIT); },
+  canton(x,h){ const b=CBB,t=b-h*0.85; return _p(`M${x-34} ${b}Q${x+6} ${b-h*0.45} ${x-16} ${t}L${x+16} ${t}Q${x-6} ${b-h*0.45} ${x+34} ${b}Z`)+_r(x-2,b-h,4,h*0.15)+_p(`M${x-34} ${b}Q${x+6} ${b-h*0.45} ${x-16} ${t}M${x+34} ${b}Q${x-6} ${b-h*0.45} ${x+16} ${t}`,` fill="none" stroke="#c2417a" stroke-width="2" opacity=".7"`)+_c(x,b-h,2.5,RED); },
+  hallgrims(x){ const b=CBB; let s=""; for(let i=0;i<6;i++){ const hh=60+i*22, d=(6-i)*14; s+=_r(x-d-14,b-hh,14,hh)+_r(x+d,b-hh,14,hh); } return s+_p(`M${x-16} ${b}L${x-16} ${b-200}L${x} ${b-260}L${x+16} ${b-200}L${x+16} ${b}Z`)+_r(x-120,b-50,240,50)+_c(x,b-190,5,LIT); },
+  kio(x){ const b=CBB; return _p(`M${x-60} ${b}L${x-30} ${b-200}L${x+5} ${b-200}L${x-25} ${b}Z M${x+25} ${b}L${x-5} ${b-200}L${x+30} ${b-200}L${x+60} ${b}Z`); },
+  duomo(x){ const b=CBB; let s=_p(`M${x-110} ${b}L${x-110} ${b-90}L${x} ${b-130}L${x+110} ${b-90}L${x+110} ${b}Z`);
+    for(let i=0;i<=10;i++){ const sx=x-105+i*21, k=(i<=5?i:10-i)*8, sh=16+((i*7)%3)*6; s+=_p(`M${sx-3} ${b-90-k}L${sx} ${b-120-k-sh}L${sx+3} ${b-90-k}Z`); }
+    return s+this.spire(x,10,230,0.75)+_c(x,b-232,3,GOLD); },
+  frauen(x){ const b=CBB; let s=_r(x-80,b-90,160,90); [-30,30].forEach(d=>{ s+=_r(x+d-14,b-200,28,200)+_p(`M${x+d-14} ${b-200}Q${x+d-16} ${b-238} ${x+d} ${b-240}Q${x+d+16} ${b-238} ${x+d+14} ${b-200}Z`); }); return s; },
+  stephan(x){ const b=CBB; return _p(`M${x-90} ${b}L${x-90} ${b-80}L${x+60} ${b-110}L${x+90} ${b-80}L${x+90} ${b}Z`)+_r(x-62,b-120,24,120)+_p(`M${x-65} ${b-115}L${x-50} ${b-330}L${x-35} ${b-115}Z`); },
+  palace(x){ return _r(x-120,CBB-60,240,60)+this.step(x,110,250,5)+_r(x-2,CBB-320,4,70)+_c(x,CBB-320,2.5,RED); },
+  sthlm(x){ const b=CBB; return _r(x-110,b-70,220,70)+_r(x+50,b-210,36,210)+_r(x+46,b-225,44,15)+_p(`M${x+56} ${b-225}L${x+68} ${b-255}L${x+80} ${b-225}Z`)+[56,68,80].map(d=>_c(x+d,b-258-(d===68?6:0),3,GOLD)).join(""); },
+  hemis(x){ const b=CBB; return _p(`M${x-140} ${b}Q${x-60} ${b-80} ${x+40} ${b-60}L${x+40} ${b}Z`,` fill="#cfd6df" opacity=".7"`)+_p(`M${x+40} ${b}L${x+40} ${b-90}Q${x+110} ${b-200} ${x+190} ${b-130}Q${x+150} ${b-110} ${x+150} ${b-60}L${x+150} ${b}Z`,` fill="#cfd6df" opacity=".75"`); },
+  bitexco(x,h){ return this.taper(x,46,h,0.5)+_e(x+18,CBB-h*0.72,22,5); },
+  willis(x,h){ const b=CBB; return _r(x-40,b-h*0.55,80,h*0.55)+_r(x-40,b-h*0.75,54,h*0.2)+_r(x-26,b-h*0.85,40,h*0.1)+_r(x-20,b-h,3,h*0.15)+_r(x+8,b-h,3,h*0.15)+_c(x-18.5,b-h,2.2,RED)+_c(x+9.5,b-h,2.2,RED); },
+  raffles(x){ let s=""; [-90,-30,30,90].forEach(d=>s+=this.tw(x+d,40,300)); return s+_r(x-115,CBB-300,230,18)+_r(x-110,CBB-290,220,2,LIT)+this.tw(x-160,36,240)+this.tw(x+160,36,240); },
+  wall(){ let s=_r(0,CBB-46,1600,46); for(let x=0;x<1600;x+=24) s+=_r(x,CBB-56,14,10); return s; },
+  palm(x,h){ const b=CBB,t=b-h; let s=`<path d="M${x} ${b}Q${x+8} ${b-h*0.5} ${x+4} ${t}" fill="none" stroke="currentColor" stroke-width="4"/>`;
+    [[-30,8],[-20,-8],[0,-14],[22,-6],[30,10]].forEach(([dx,dy])=>s+=`<path d="M${x+4} ${t}Q${x+4+dx*0.5} ${t+dy-10} ${x+4+dx} ${t+dy+10}" fill="none" stroke="currentColor" stroke-width="3"/>`); return s; },
+  palms(xs,h){ return xs.map((x,i)=>this.palm(x,h-(i%3)*14)).join(""); }
+};
+/* city specs: d = skyline density, w = waterfront, m = mountains [[points], snow], f = landmarks (main one near x=800 so phones still show it) */
+const CB_SPEC={
+  "Seoul":{d:.9,w:1,m:[[[0,600],[160,560],[330,520],[470,520],[640,600],[900,610],[1100,570],[1300,540],[1600,590]]],f:c=>c.up(118,c.needle(520,230,15,7))+c.taper(820,60,470,0.25,30)},
+  "Busan":{d:.7,w:1,m:[[[0,560],[260,470],[520,520],[900,500],[1200,440],[1600,520]]],f:c=>c.bridge(620,980,110)+c.taper(1250,50,380,0.3)+c.taper(1320,44,330,0.3)},
+  "Tokyo":{d:1,m:[[[300,640],[520,520],[560,505],[600,520],[820,640]],1],f:c=>c.lattice(700,70,300,"#d9542c")+c.skytree(980,480)},
+  "Osaka":{d:.7,f:c=>c.pagoda(800,150,230,5,40)},
+  "Shanghai":{d:1.1,w:1,f:c=>c.pearl(620,380)+c.twist(860,70,480)+c.bottle(980,70,430)+c.taper(1080,50,350)},
+  "Beijing":{d:.8,m:[[[0,590],[300,560],[700,580],[1100,550],[1600,580]]],f:c=>c.tor(800,120)+c.taper(1150,60,300,0.8)},
+  "Hong Kong":{d:1.3,w:1,m:[[[0,520],[300,440],[600,480],[900,430],[1200,470],[1600,500]]],f:c=>c.taper(820,56,420,0.4,20)+c.step(1000,60,380,3,30)},
+  "Singapore":{d:.9,w:1,f:c=>c.wheel(420,90)+c.mbs(800)+c.taper(1120,40,300)},
+  "Sydney":{d:.6,w:1,f:c=>c.needle(520,300,14)+c.opera(660)+c.archBr(1010,1430,120)},
+  "Bangkok":{d:.8,w:1,f:c=>c.prang(800,120,300)+c.taper(1150,50,380,0.7)},
+  "Jakarta":{d:.5,f:c=>c.obelisk(800,30,330,true)+_r(740,CBB-28,120,28)},
+  "Manila":{d:.7,w:1,f:c=>c.step(820,60,320,4,20)+c.palms([300,350,1250,1300],120)},
+  "Ho Chi Minh City":{d:.7,w:1,f:c=>c.bitexco(760,300)+c.step(960,70,430,5,30)},
+  "Kuala Lumpur":{d:.7,f:c=>c.twin(800,80,52,430)+c.needle(1150,340,16)},
+  "Taipei":{d:.6,m:[[[0,540],[400,470],[800,520],[1200,450],[1600,520]]],f:c=>c.t101(800,480)},
+  "Melbourne":{d:.8,w:1,f:c=>c.tw(800,50,420)+_r(775,CBB-420,50,40,GOLD)},
+  "Mumbai":{d:.8,w:1,f:c=>c.gateway(700,140,110)+c.taper(1000,50,400)},
+  "Auckland":{d:.5,w:1,m:[[[1100,640],[1300,560],[1360,555],[1550,640]]],f:c=>c.needle(800,380,18)},
+  "Chengdu":{d:.9,f:c=>c.pagoda(500,80,160,3)+c.tw(850,60,380,20)},
+  "Hangzhou":{d:.4,w:1,m:[[[0,560],[300,500],[600,540],[1000,490],[1300,530],[1600,500]]],f:c=>c.pagoda(800,110,250,5,20)},
+  "Guangzhou":{d:.9,w:1,f:c=>c.canton(800,460)+c.taper(1050,50,400,0.4)},
+  "Shenzhen":{d:1.1,m:[[[0,560],[500,500],[1000,540],[1600,500]]],f:c=>c.taper(820,60,480,0.15,40)},
+  "Chongqing":{d:1.2,w:1,m:[[[0,560],[400,520],[900,540],[1600,510]]],f:c=>c.raffles(800)},
+  "Xi'an":{d:.4,f:c=>c.wall()+c.pagoda(800,120,220,3,40)},
+  "Paris":{d:.45,f:c=>c.lattice(800,90,430)+c.dome(1150,40,90)},
+  "London":{d:.7,w:1,f:c=>c.clock(560,40,330)+c.wheel(800,110)+c.taper(1080,70,440,0.06)},
+  "Berlin":{d:.6,f:c=>c.gate(560,140,120)+c.tv(820,450)},
+  "Madrid":{d:.7,f:c=>c.dome(500,45,100)+c.kio(820)},
+  "Istanbul":{d:.4,w:1,m:[[[0,600],[500,580],[1000,590],[1600,570]]],f:c=>c.mosque(800,1.2)},
+  "Dubai":{d:1,f:c=>c.burj(800,540)},
+  "Barcelona":{d:.6,m:[[[0,570],[300,520],[600,590],[1600,600]]],f:c=>c.sagrada(800)},
+  "Lisbon":{d:.4,w:1,m:[[[0,560],[300,520],[700,560],[1600,540]]],f:c=>c.bridge(700,1100,140,CBB-50,"#b5453a")},
+  "Copenhagen":{d:.3,w:1,f:c=>c.gables(480,18,["#b35a39","#c4923a","#3a7089","#a3423a","#5f7f52","#bfae8f"])+c.spire(1250,20,220)},
+  "Stockholm":{d:.4,w:1,f:c=>c.spire(450,16,200)+c.sthlm(780)},
+  "Amsterdam":{d:.3,w:1,f:c=>c.gables(420,22,["#5a3a2c","#3d2f2a","#6b4a33","#2f3a3f","#7a5a3a"])},
+  "Milan":{d:.7,f:c=>c.duomo(800)+c.taper(1150,50,330)},
+  "Munich":{d:.4,m:[[[0,600],[200,540],[300,560],[450,520],[700,580],[1000,530],[1150,555],[1350,520],[1600,580]],1],f:c=>c.frauen(800)},
+  "Prague":{d:.35,w:1,m:[[[350,640],[500,560],[1000,550],[1150,640]]],f:c=>c.up(85,_r(560,CBB-40,500,40)+c.spire(760,20,250)+c.spire(800,20,270))},
+  "Vienna":{d:.45,f:c=>c.stephan(820)+c.wheel(1200,90)},
+  "Warsaw":{d:.8,f:c=>c.palace(800)},
+  "Reykjavík":{d:.25,w:1,m:[[[0,560],[250,470],[420,520],[700,450],[1000,520],[1300,460],[1600,540]],1],f:c=>c.hallgrims(800)},
+  "Valencia":{d:.4,w:1,f:c=>c.hemis(700)+c.palms([1150,1200,1250],110)},
+  "Riyadh":{d:.6,f:c=>c.kingdom(800,80,440)+c.taper(1100,50,360,0.1,20)+_c(1100,CBB-300,14)},
+  "Los Angeles":{d:.7,m:[[[0,560],[300,500],[700,540],[1100,480],[1600,540]]],f:c=>c.tw(820,60,400,20)+c.taper(950,50,330)+c.palms([300,360,1250,1310,1370],130)},
+  "New York":{d:1.2,w:1,f:c=>c.empire(700,420)+c.chrysler(880,400)+c.taper(1100,60,500,0.35,40)},
+  "São Paulo":{d:1.3,f:c=>c.step(800,60,330,4,40)},
+  "Mexico City":{d:.5,m:[[[900,640],[1150,500],[1200,490],[1450,640]],1],f:c=>c.column(800,260)},
+  "Toronto":{d:.9,w:1,f:c=>c.needle(820,500,22,14)},
+  "Chicago":{d:1,w:1,f:c=>c.willis(820,480)+c.taper(1000,60,430,0.6,40)},
+  "Bogotá":{d:.8,m:[[[0,560],[300,420],[500,450],[800,380],[1100,430],[1600,480]]],f:c=>c.tw(800,60,320,10)},
+  "Buenos Aires":{d:.45,f:c=>c.obelisk(800,36,280)},
+  "Santiago":{d:.6,m:[[[0,500],[250,380],[400,420],[650,330],[900,400],[1150,340],[1400,410],[1600,380]],1],f:c=>c.taper(820,60,450,0.35)},
+  "Lima":{d:.6,w:1,m:[[[0,600],[400,580],[1600,590]]],f:c=>c.tw(820,50,260,20)},
+  "Vancouver":{d:.7,w:1,m:[[[0,520],[300,420],[500,470],[800,400],[1100,460],[1350,410],[1600,480]],1],f:c=>c.taper(820,50,330,0.8)+c.tw(950,40,300)},
+  "Montreal":{d:.7,m:[[[0,600],[300,540],[600,600]]],f:c=>c.olympic(780)},
+  "Miami":{d:.8,w:1,f:c=>c.tw(820,50,330,10)+c.palms([280,330,380,1200,1260],130)},
+  "Seattle":{d:.7,w:1,m:[[[900,640],[1200,470],[1240,462],[1500,640]],1],f:c=>c.needle(800,330,26,8)},
+  "Rio de Janeiro":{d:.5,w:1,m:[[[300,640],[360,470],[420,440],[480,470],[540,640]],[[700,640],[860,330],[900,322],[1000,420],[1200,640]]],f:c=>c.christ(890,324)},
+  "Austin":{d:.6,f:c=>c.capitol(800)+c.taper(1100,50,320)}
+};
+/* the Rio spec carries two separate hills: m holds point lists, with an optional trailing 1 meaning snowcaps */
+const CB_SKY={M1:{s:["#1a1840","#4a2f63","#c9665a"],g:"#ff9a6b",far:"#2a2346",lm:"#1b1731",near:"#100d1e",acc:"#ff9a6b",star:0},
+  M2:{s:["#08142e","#173a66","#4f7fb5"],g:"#9cc3ff",far:"#1c2d4a",lm:"#122038",near:"#0a1424",acc:"#5eead4",star:.4},
+  CH:{s:["#060a18","#16204a","#3d2c4a"],g:"#f5c542",far:"#1a2340",lm:"#111a30",near:"#070b14",acc:"#f5c542",star:1}};
+function cbSkyline(seed,d,y0,hmin,hvar,col,lit){ let s="",x=-10,i=0; while(x<1610){ const w=22+cbH(seed+"w"+i)%46, r=(cbH(seed+"h"+i)%100)/100, h=hmin+r*r*hvar*d; s+=_r(x,y0-h,w,h+2);
+    if(lit) for(let wy=y0-h+10; wy<y0-6; wy+=16) for(let wx=x+5; wx<x+w-6; wx+=11) if(cbH(seed+wx+"_"+wy)%6===0) lit.push(_r(wx,wy,4,6));
+    x+=w+(cbH(seed+"g"+i)%4)*5; i++; } return `<g fill="${col}">${s}</g>`; }
+function cbMtn(m,col){ let s=""; const lists=[]; let snow=0; m.forEach(v=>{ if(v===1) snow=1; else lists.push(v); });
+  lists.forEach(pts=>{ s+=_p(`M${pts[0][0]} 650 `+pts.map(p=>`L${p[0]} ${p[1]}`).join(" ")+` L${pts[pts.length-1][0]} 650Z`,` fill="${col}"`);
+    if(snow) for(let i=1;i<pts.length-1;i++){ const [a,p,b]=[pts[i-1],pts[i],pts[i+1]]; if(p[1]<a[1]&&p[1]<b[1]&&p[1]<560){ const L=(q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t], l=L(a,0.22), r=L(b,0.22);
+      s+=_p(`M${_f(l[0])} ${_f(l[1])}L${p[0]} ${p[1]}L${_f(r[0])} ${_f(r[1])}L${_f((l[0]+r[0])/2)} ${_f(Math.max(l[1],r[1])-6)}Z`,` fill="#dfe6ee" opacity=".55"`); } } });
+  return s; }
+function cityBg(ev){ const city=ev.c, P=CB_SKY[ev.k]||CB_SKY.M2, sp=CB_SPEC[city]||{d:.9}, seed="cb"+city, lit=[];
+  let stars=""; if(P.star) for(let i=0;i<90;i++){ const x=cbH(seed+"sx"+i)%1600, y=cbH(seed+"sy"+i)%430; stars+=_c(x,y,(cbH(seed+"sr"+i)%3)*0.4+0.5,` opacity="${(0.25+(cbH(seed+"so"+i)%50)/100)*P.star}"`); }
+  let fw=""; if(ev.k==="CH") [[330,170,"#f5c542"],[1290,130,"#ff4655"],[1080,230,"#f5c542"]].forEach(([x,y,c],j)=>{ let r=""; for(let i=0;i<16;i++){ const a=i/16*Math.PI*2, l=38+j*8; r+=`<path d="M${_f(x+Math.cos(a)*l*0.35)} ${_f(y+Math.sin(a)*l*0.35)}L${_f(x+Math.cos(a)*l)} ${_f(y+Math.sin(a)*l)}"/>`; } fw+=`<g stroke="${c}" stroke-width="2" stroke-linecap="round" opacity=".45">${r}</g>`+_c(x,y,3,` fill="${c}" opacity=".7"`); });
+  const glow=ev.k==="M1"?_c(1180,600,70,` fill="${P.g}" opacity=".35"`):ev.k==="M2"?_c(300,150,34,` fill="#e8eef8" opacity=".18"`):_c(240,130,30,` fill="#efe6cf" opacity=".14"`);
+  const mtn=sp.m?cbMtn(sp.m,P.far):"";
+  const far=cbSkyline(seed+"f",sp.d,644,24,300,P.far,null);
+  const lm=sp.f?`<g fill="${P.lm}" color="${P.lm}">${sp.f(CBL)}</g>`:"";
+  const near=cbSkyline(seed+"n",sp.d,644,14,120,P.near,lit);
+  const scene=`<g id="cbScene">${mtn}${far}${lm}${near}<g fill="#ffd27a" opacity=".6">${lit.join("")}</g></g>`;
+  let ground=""; if(sp.w){ let sh=""; for(let i=0;i<70;i++){ const x=cbH(seed+"wx"+i)%1600, y=650+cbH(seed+"wy"+i)%240, w=10+cbH(seed+"ww"+i)%40; sh+=_r(x,y,w,1.6); }
+      ground=`<rect x="0" y="640" width="1600" height="260" fill="url(#cbW)"/><use href="#cbScene" transform="matrix(1 0 0 -0.55 0 992)" opacity=".22"/><g fill="#ffd27a" opacity=".25">${sh}</g>`; }
+    else { let sl=""; for(let x=10;x<1600;x+=38) sl+=_c(x,652+(cbH(seed+"sl"+x)%3)*2,1.6); ground=`<rect x="0" y="640" width="1600" height="260" fill="url(#cbG)"/><g fill="#ffd27a" opacity=".45">${sl}</g>`; }
+  const nm=city.toUpperCase(), lab=(ev.k==="CH"?"VCT CHAMPIONS":"VCT MASTERS")+" · "+ev.yr;
+  return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs>
+    <linearGradient id="cbS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P.s[0]}"/><stop offset=".62" stop-color="${P.s[1]}"/><stop offset="1" stop-color="${P.s[2]}"/></linearGradient>
+    <linearGradient id="cbW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P.s[1]}" stop-opacity=".55"/><stop offset=".4" stop-color="${P.near}"/><stop offset="1" stop-color="#04070c"/></linearGradient>
+    <linearGradient id="cbG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P.near}"/><stop offset="1" stop-color="#04070c"/></linearGradient></defs>
+    <rect width="1600" height="900" fill="url(#cbS)"/><g fill="#fff">${stars}</g>${glow}${fw}${scene}${ground}
+    <text x="800" y="230" text-anchor="middle" font-size="${Math.min(120,Math.round(1500/nm.length))}" font-weight="900" letter-spacing="10" fill="#fff" opacity=".07" font-family="inherit">${esc(nm)}</text>
+    <text x="800" y="272" text-anchor="middle" font-size="22" font-weight="700" letter-spacing="7" fill="${P.acc}" opacity=".45" font-family="inherit">${esc(lab)}</text></svg>`; }
+function bgEv(){ try{ if(!G||!G.sea||(G.hg&&G.hg.live)) return null; const p=curPhase(); if(!p||p.type!=="intl") return null; const c=evCity(p.k); return c?{k:p.k,c,yr:G.sea.yr}:null; }catch(e){ return null; } }
+function bgKey(ev){ return ev?ev.k+"|"+ev.c+"|"+ev.yr:"home"; }
+function bgSync(){ try{ if(bgKey(bgEv())!==window._bgK) drawBg(); }catch(e){} }
 
 /* ================= RENDER ================= */
 function weekly(){
@@ -9619,7 +9795,7 @@ let curTab="lobby";
 function renderDock(){
   $("#dock").innerHTML=DOCK.map(d=>`<button class="dk cut ${curTab===d.k?'on':''}" onclick="${d.k==='lobby'?'closeSheet()':`openSheet('${d.k}')`}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${d.svg}</svg>${d.n}${LANG==="ko"?`<small>${d.s}</small>`:""}</button>`).join("");
 }
-function renderAll(){ trackTeams(); if(FAST) return; renderTop(); renderRoster(); renderRight(); renderBrief(); renderGo(); renderDock(); renderTicker(); if(curTab!=="lobby") openSheet(curTab,true);
+function renderAll(){ trackTeams(); if(FAST) return; bgSync(); renderTop(); renderRoster(); renderRight(); renderBrief(); renderGo(); renderDock(); renderTicker(); if(curTab!=="lobby") openSheet(curTab,true);
   if(G.mEv&&!G.pendingTrophy&&!G.awardShow&&!$("#ov").classList.contains("on")) setTimeout(()=>{ if(G&&G.mEv&&!$("#ov").classList.contains("on")) openMEv(); },350);
   if(G.jobShow&&(G.jobs||[]).length&&!G.awardShow&&!G.pendingTrophy&&!G.mEv&&!$("#ov").classList.contains("on")) setTimeout(()=>{ if(G&&G.jobShow&&!$("#ov").classList.contains("on")) openJobs(); },700);
   if(G.awardShow&&!G.pendingTrophy){ const y=G.awardShow; G.awardShow=null; save(); setTimeout(()=>openAwards(y),500); } }
@@ -15524,7 +15700,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.78 · 12/03 15:34";
+const APP_VER="VCT MANAGE v1.79 · 12/03 17:28";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
