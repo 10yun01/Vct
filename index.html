@@ -6484,7 +6484,84 @@ img.lgdk{filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 0 4px r
 .sfxRow{display:flex;align-items:center;gap:6px;font-size:12.5px;flex-wrap:wrap;padding:3px 0;border-top:1px solid #1d1d21}
 .sfxN{flex:1 1 120px}.sfxS{font-size:11px;padding:1px 8px;border-radius:10px;border:1px solid #3f3f46;color:#9ca3af}
 .sfxS.mine{border-color:#3ddba4;color:#3ddba4}.sfxS.ov{border-color:#38bdf8;color:#38bdf8}
-.sfxF{position:relative;overflow:hidden;cursor:pointer}.sfxF input{position:absolute;inset:0;opacity:0;cursor:pointer}</style></head>
+.sfxF{position:relative;overflow:hidden;cursor:pointer}.sfxF input{position:absolute;inset:0;opacity:0;cursor:pointer}</style><style>/* v1.82 VCT broadcast-style match screen */
+#mt{background:radial-gradient(ellipse at 50% -10%,#1b2433 0,#0b0f16 55%,#06080c 100%)}
+#mtBox{max-width:1380px}
+.bcTop{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);max-width:1000px;margin:0 auto;height:66px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+.bcTeam{--tc:#ff4655;display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,#141b26,#0d131c);padding:0 16px 4px;position:relative;min-width:0;clip-path:polygon(0 0,100% 0,100% 100%,16px 100%,0 calc(100% - 16px))}
+.bcTeam.r{flex-direction:row-reverse;clip-path:polygon(0 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%)}
+.bcTeam:after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--tc)}
+.bcTeam:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--tc),transparent 55%);opacity:.18}
+.bcTeam.r:before{background:linear-gradient(270deg,var(--tc),transparent 55%)}
+.bcTeam img{width:44px;height:44px;object-fit:contain;position:relative}
+.bcNm{position:relative;min-width:0}.bcTeam.r .bcNm{text-align:right}
+.bcNm b{display:block;font:400 28px/1 var(--head);letter-spacing:1px;color:#fff}
+.bcNm small{display:block;font:700 10px var(--body);color:#8b96a8;letter-spacing:1.6px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.bcSide{position:relative;font:800 9.5px var(--body);letter-spacing:2px;padding:3px 7px;border-radius:2px;flex:none}
+.bcSide.atk{background:#ff4655;color:#fff}.bcSide.def{background:#16c2a3;color:#04221c}
+.bcScore{position:relative;margin-left:auto;font:400 50px/1 var(--head);color:#fff;min-width:58px;text-align:center}
+.bcTeam.r .bcScore{margin-left:0;margin-right:auto}
+.bcMid{background:#ece8e1;color:#0f1923;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 22px;min-width:118px;position:relative;z-index:1}
+.bcClk{font:400 32px/1 var(--head);letter-spacing:1px;display:flex;align-items:center;gap:6px}
+.bcRnd{font:800 9.5px var(--body);letter-spacing:2.2px;opacity:.7;margin-top:3px}
+.bcMid.spk{background:#ff4655;color:#fff;animation:bcPulse 1s infinite}
+@keyframes bcPulse{50%{background:#c8323f}}
+.bcMid.buy{background:#0f1923;color:#ece8e1}
+.bcSub{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 16px;align-items:center;max-width:1000px;margin:0 auto;background:rgba(9,13,19,.9);font:700 10.5px var(--body);letter-spacing:1.6px;color:#8b96a8;padding:6px 14px;text-transform:uppercase;border-top:1px solid #1d2633}
+.bcSub b{color:#ece8e1;font-weight:800}
+.bcPips{display:inline-flex;gap:3px;vertical-align:middle;margin:0 4px}.bcPips i{width:16px;height:5px;background:#283244;transform:skewX(-20deg)}.bcPips i.on{background:var(--tc)}
+.bcSub .wpl{margin:0;font-size:10.5px}
+#mtTL.tlw{max-width:1000px;margin:6px auto 0}
+#mt .mbody2{grid-template-columns:270px minmax(0,1fr) 270px!important;gap:12px;margin-top:10px}
+.bp{display:grid;grid-template-columns:52px minmax(0,1fr);background:linear-gradient(90deg,rgba(17,26,37,.97),rgba(13,20,29,.9));border-left:4px solid #ff4655;min-height:62px;position:relative;overflow:hidden}
+#mtOp .bp{grid-template-columns:minmax(0,1fr) 52px;border-left:0;border-right:4px solid #3b82f6;background:linear-gradient(270deg,rgba(17,26,37,.97),rgba(13,20,29,.9))}
+#mtOp .bpPh{order:2}#mtOp .bpTop,#mtOp .bpBot{flex-direction:row-reverse}#mtOp .bpHp i{left:auto;right:0}#mtOp .bpMain{text-align:right}
+.bpPh{background:#1a2532;position:relative;overflow:hidden}
+.bpPh img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
+.bpPh .ricon,.bpPh>svg{position:absolute;left:3px;bottom:3px;background:rgba(10,14,20,.8);border-radius:2px;padding:1px}
+.bpMain{padding:6px 9px 6px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.bpTop{display:flex;align-items:baseline;gap:6px;min-width:0}
+.bpTop b{font:800 13px var(--body);text-transform:uppercase;letter-spacing:.4px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bpTop small{font:600 10px var(--body);color:#8b96a8;white-space:nowrap}
+.bpBot .bpKda{margin-left:auto;font:700 11px var(--mono);color:#ece8e1;white-space:nowrap}
+#mtOp .bpBot .bpKda{margin-left:0;margin-right:auto}
+.bpTop .bpUlt{align-self:center}
+.bpHp{height:7px;background:#263142;position:relative}
+.bpHp i{position:absolute;left:0;top:0;bottom:0;background:#ece8e1;transition:width .25s}
+.bpHp i.lo{background:#ff4655}
+.bpBot{display:flex;align-items:center;gap:5px;min-width:0;font:600 10.5px var(--mono);color:#8b96a8;white-space:nowrap}
+.bpBot .bpWp{font:800 10.5px var(--body);color:#ece8e1;text-transform:uppercase;letter-spacing:.5px}
+.bpBot .bpAr{color:#6fb7ff}.bpBot .bpCr{color:#d6c48a}
+.bpUlt{display:inline-flex;gap:3px;margin-left:auto}#mtOp .bpUlt{margin-left:0;margin-right:auto}
+.bpUlt i{width:5px;height:5px;transform:rotate(45deg);background:transparent;box-shadow:inset 0 0 0 1px #56657a}.bpUlt i.on{box-shadow:none}.bpUlt i.on{background:#ece8e1}
+.bpUlt.rdy i{background:#f5c542;box-shadow:0 0 6px #f5c542}
+.bp.dead{filter:grayscale(1);opacity:.42}.bp.dead .bpHp i{width:0!important}
+.bp.dead .bpPh:after{content:"✕";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 26px var(--body);color:#ff4655;background:rgba(0,0,0,.45)}
+.bpHead{font:800 10px var(--body);letter-spacing:1.8px;color:#8b96a8;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;padding:0 2px 2px}
+#mtOp .bpHead{flex-direction:row-reverse}
+#mt .mside{gap:5px}
+#mt .mcan{position:relative;background:#06080c;border:1px solid #1d2633}
+#mtFeed.kfeed{position:absolute!important;top:8px;right:8px;left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px;max-height:none!important;background:none!important;border:0!important;padding:0!important;pointer-events:none;z-index:3;width:auto!important;overflow:visible!important}
+.kf{display:flex;align-items:stretch;font:800 11.5px var(--body);text-transform:uppercase;letter-spacing:.3px;background:rgba(13,19,28,.88);animation:kfIn .25s ease-out}
+.kf span{padding:4px 9px;color:#fff}.kf .me{background:linear-gradient(90deg,rgba(255,70,85,.92),rgba(255,70,85,.65))}.kf .op{background:linear-gradient(90deg,rgba(59,130,246,.92),rgba(59,130,246,.65))}
+.kf em{font:700 10px var(--mono);color:#ece8e1;padding:4px 9px;font-style:normal;display:flex;align-items:center}
+@keyframes kfIn{from{transform:translateX(20px);opacity:0}}
+#mtCast{position:absolute;left:8px;bottom:8px;display:flex;flex-direction:column;gap:3px;max-width:62%;pointer-events:none;z-index:3}
+#mtCast div{background:rgba(13,19,28,.9);border-left:3px solid #ece8e1;color:#dfe4ea;font:600 11.5px var(--body);padding:4px 9px}
+#mtCast div.cmt{border-left-color:#ff4655;font-style:italic}
+#mtCast div.cmt:before{content:"CASTER";font:800 8.5px var(--body);letter-spacing:1.5px;color:#ff4655;margin-right:7px;font-style:normal}
+#mtCast div:nth-child(2){opacity:.75}#mtCast div:nth-child(3){opacity:.5}
+#mt .clk{display:none!important}
+#mt .mctl{background:rgba(9,13,19,.9);border:1px solid #1d2633;padding:8px 10px;margin-top:8px}
+#mt .sbtn{background:#141c28;border-color:#263142;color:#dfe4ea;font-weight:700;letter-spacing:.5px;text-transform:uppercase;font-size:11px}
+#mt .sbtn.on{background:#ece8e1;color:#0f1923;border-color:#ece8e1}
+#mt .sbtn.red{background:#ff4655;border-color:#ff4655;color:#fff}
+#mt .plan>div{background:rgba(9,13,19,.9);border:1px solid #1d2633}
+@media(max-width:1100px){#mt .mbody2{grid-template-columns:200px minmax(0,1fr) 200px!important}.bp{grid-template-columns:40px minmax(0,1fr)}#mtOp .bp{grid-template-columns:minmax(0,1fr) 40px}.bcNm small{display:none}}
+@media(max-width:900px){#mt .mbody2{grid-template-columns:1fr!important}#mt .mside{grid-template-columns:repeat(5,minmax(0,1fr))}.bp,#mtOp .bp{grid-template-columns:1fr;min-height:0}.bpPh{display:none}.bpBot .bpWp,.bpBot .bpCr,.bpBot .bpAr{display:none}.bpTop small{display:none}.bpTop .bpUlt{display:none}.bpHead{grid-column:1/-1}.bpTop b{font-size:10.5px}.bpMain{padding:4px 5px;gap:3px}.bpBot .bpKda{margin:0!important;font-size:10px}
+  .kf{font-size:9.5px}.kf span,.kf em{padding:2px 5px}.kf:nth-child(n+4){display:none}#mtCast div{font-size:10px}#mtCast div:nth-child(n+3){display:none}
+  .bcTop{height:54px}.bcNm b{font-size:20px}.bcScore{font-size:36px;min-width:40px}.bcTeam img{width:30px;height:30px}.bcMid{min-width:86px;padding:0 10px}.bcClk{font-size:24px}.bcTeam{gap:7px;padding:0 9px 4px}.bcSide{display:none}#mtCast{max-width:90%}}
+</style></head>
 <body class="ui-tab">
 <div id="noJsNote" style="position:relative;z-index:9999;margin:12px;padding:14px 16px;border:1px solid #ff4655;border-radius:10px;background:#1a0f12;color:#fff;font:600 15px/1.6 -apple-system,system-ui,sans-serif">이 화면에서는 게임이 실행되지 않습니다. 앱의 파일 미리보기 창은 게임 코드를 실행하지 않습니다.<br>PC: 파일을 내려받아 크롬, 엣지, 사파리로 여세요.<br>아이패드, 아이폰: 웹앱 패키지(VCT_MANAGE_webapp.zip)의 사용법.txt대로 홈 화면에 추가해서 플레이하세요.</div>
 <script>(function(){var n=document.getElementById("noJsNote");if(n)n.parentNode.removeChild(n);})();</script>
@@ -13024,7 +13101,7 @@ function draw(a){
     if(p.tail||p.faker||p.pusher){ c.strokeStyle="#F59E0B"; c.beginPath(); c.arc(x,y,10,0,Math.PI*2); c.stroke(); }
     c.fillStyle="#F5F5F5"; c.fillText(p.ref.name.slice(0,8),x,y-12); });
   const left=R.plant?Math.max(0,45-(R.tick-R.ptick)):Math.max(0,115-R.tick);
-  $("#mtClock").textContent=(R.plant?"SPIKE ":"")+Math.ceil(left*0.87)+"s";
+  bcClock(left,R.plant);
   if(R.tick%3===0) drawHUD(true);
 }
 function planText(team){
@@ -13033,37 +13110,64 @@ function planText(team){
   const p=R.dp; return `<b class="${team}">${esc(nm)} 수비</b> ${DPAT[p.pat]} | 백업 ${SPEEDK[p.speed-1]} | ${Object.entries(p.dist).filter(x=>x[1]).map(([k,n])=>`${k==="Mid"?"미드":k} ${n}`).join("-")}${team==="me"?(!MX.manual.def?" (IGL)":(p.igl&&p.igl.length?` (IGL: ${p.igl.map(k=>FLABEL[k]).join(",")})`:"")):""}`;
 }
 function drawPlan(){ const el=$("#mtPlan"); if(el) el.innerHTML=`<div>${planText("me")}</div><div>${planText("op")}</div>`; }
+/* v1.82 broadcast HUD helpers */
+const TTAG={"Paper Rex":"PRX","Gen.G":"GEN","Sentinels":"SEN","Fnatic":"FNC","Team Liquid":"TL","Team Heretics":"TH","G2 Esports":"G2","EDward Gaming":"EDG","Team Vitality":"VIT","Karmine Corp":"KC","FUT Esports":"FUT","KIWOOM DRX":"DRX","ZETA DIVISION":"ZETA","DetonatioN FocusMe":"DFM","Rex Regum Qeon":"RRQ","Talon Esports":"TLN","Global Esports":"GE","Nongshim RedForce":"NS","Bilibili Gaming":"BLG","FunPlus Phoenix":"FPX","Trace Esports":"TE","Dragon Ranger Gaming":"DRG","Wolves Esports":"WOL","JDG Esports":"JDG","TYLOO":"TYL","Titan Esports Club":"TEC","All Gamers":"AG","Xi Lai Gaming":"XLG","KRÜ Esports":"KRÜ","Leviatán":"LEV","Cloud9":"C9","Evil Geniuses":"EG","100 Thieves":"100T","2Game Esports":"2G","FURIA":"FUR","BBL Esports":"BBL","GIANTX":"GX","Natus Vincere":"NAVI","Movistar KOI":"KOI","Gentle Mates":"M8","Apeks":"APK","BOOM Esports":"BME","Team Secret":"TS","Nova Esports":"NOVA","Team Vitality ":"VIT"};
+function tTag(t){ const n=String(t&&t.name||""); if(TTAG[n]) return TTAG[n]; if(n.length<=5) return n.toUpperCase(); const w=n.replace(/[^A-Za-z0-9가-힣 ]/g," ").split(/\s+/).filter(x=>x&&!/^(esports|gaming|team|club|the)$/i.test(x));
+  if(w.length>=2) return w.map(x=>x[0]).join("").slice(0,4).toUpperCase(); return (w[0]||n).slice(0,4).toUpperCase(); }
+const TCOLC={};
+function tColor(t,fb,cb){ const k=t&&t.key; if(!k||!t.logo) return fb; if(TCOLC[k]) return TCOLC[k]==="x"?fb:TCOLC[k]; if(TCOLC[k+"_p"]) return fb; TCOLC[k+"_p"]=1;
+  try{ const im=new Image(); im.onload=()=>{ try{ const cv=document.createElement("canvas"); cv.width=cv.height=32; const c=cv.getContext("2d"); c.drawImage(im,0,0,32,32); const d=c.getImageData(0,0,32,32).data, bins={};
+      for(let i=0;i<d.length;i+=4){ if(d[i+3]<128) continue; const r=d[i],g=d[i+1],b=d[i+2], mx=Math.max(r,g,b), mn=Math.min(r,g,b); if(mx<60||mx-mn<55) continue; const key=(r>>5)+","+(g>>5)+","+(b>>5); const o=bins[key]||(bins[key]={n:0,r:0,g:0,b:0}); o.n++; o.r+=r; o.g+=g; o.b+=b; }
+      const best=Object.values(bins).sort((a,b)=>b.n-a.n)[0]; TCOLC[k]=best&&best.n>12?`rgb(${Math.round(best.r/best.n)},${Math.round(best.g/best.n)},${Math.round(best.b/best.n)})`:"x"; if(cb) cb(); }catch(e){ TCOLC[k]="x"; } }; im.src=t.logo; }catch(e){ TCOLC[k]="x"; }
+  return fb; }
+function bcColors(){ const a=$("#bcL"), b=$("#bcR"); if(a) a.style.setProperty("--tc",tColor(T(G.team),"#ff4655",bcColors)); if(b) b.style.setProperty("--tc",tColor(T(MX.o),"#3b82f6",bcColors)); }
+function bcPhoto(p){ MX._phc=MX._phc||{}; if(MX._phc[p.id]!=null) return MX._phc[p.id]; let u=""; try{ const q=P(p.id); const k=q?avKey(q):p.name; if(PHOTO_N[k]) u=PHOTO_N[k]; }catch(e){} MX._phc[p.id]=u; return u; }
+function bcClock(left,plant){ const el=$("#mtClock"); if(!el) return; const sec=Math.max(0,Math.ceil(left*0.87)); el.innerHTML=(plant?"💣 ":"")+Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0"); const m=$("#bcMid"); if(m) m.classList.toggle("spk",!!plant); }
+function bcCard(p,pl){ const ro=p.ag!=null&&DB.agents[p.ag]?DB.agents[p.ag][2]:p.role, alive=pl?pl.alive:true, hp=pl?Math.max(0,Math.round(pl.hp==null?100:pl.hp)):100, ph=bcPhoto(p);
+  const u=Math.min(ULT_NEED,(MX.ult||{})[p.id]||0), ult=`<span class="bpUlt ${u>=ULT_NEED?"rdy":""}" title="${L("궁극기","Ultimate")} ${u}/${ULT_NEED}">${Array.from({length:ULT_NEED},(_,i)=>`<i class="${i<u?"on":""}"></i>`).join("")}</span>`;
+  const wp=(WPN[wpnOf(p)]||WPN.classic).n, ar=p.ar?`<span class="bpAr" title="${ARM[p.ar].n}">${p.ar===2?"◆":"◇"}</span>`:"";
+  return `<div class="bp ${alive?"":"dead"}"><div class="bpPh">${ph?`<img src="${ph}" alt="">`:""}${ricon(ro,ph?12:22)}</div><div class="bpMain">
+    <div class="bpTop"><b>${esc(p.name)}</b><small>${p.ag!=null?esc(agNm(DB.agents[p.ag])):""}</small>${ult}</div>
+    <div class="bpHp"><i class="${hp<35?"lo":""}" style="width:${alive?hp:0}%"></i></div>
+    <div class="bpBot"><span class="bpWp">${esc(wp)}</span>${ar}<span class="bpCr">¤${p.cr||0}</span><span class="bpKda">${p.mk}/${p.md}/${p.ma}</span></div></div></div>`; }
 function drawHUD(light){
-  if(!MX||!MX.R||!$("#mtScore")) return;
-  $("#mtScore").innerHTML=`<span class="me">${MX.score[0]}</span><i>:</i><span class="op">${MX.score[1]}</span>`;
-  $("#mtSide").textContent=`R${MX.rn+1} | ${sideOf("me")==="atk"?"우리 공격":"우리 수비"} | ${MX.map} (${MX.mi+1}/${MX.maps.length})`;
-  $("#mtSeries").textContent=`세트 ${MX.series[0]} : ${MX.series[1]}`;
-  try{ const wp=wpLive(), e=$("#mtWP"); if(e){ if(!MX.wpH) MX.wpH=[mapP(0,0,rdQ())]; e.innerHTML=`${L("승리 확률","Win prob")} <b style="color:${wp>=0.5?"var(--mint)":"var(--red)"}">${Math.round(wp*100)}%</b>${wpSVG(MX.wpH,130,26,wp)}`; } const tl=$("#mtTL"); if(tl) tl.innerHTML=tlHTML(MX.rlog||[]); }catch(e){}
-  const al=new Map(MX.R.pl.map(p=>[p.ref,p.alive]));
-  const row=p=>`<div class="mp ${al.get(p)?"":"dead"}">${ricon(p.ag!=null?DB.agents[p.ag][2]:p.role,13)}<b>${esc(p.name)}<small>${p.ag!=null?agNm(DB.agents[p.ag]):""}</small></b><span>${p.mk}/${p.md}/${p.ma}</span><em class="wpn">${esc((WPN[wpnOf(p)]||WPN.classic).n)}${p.ar?` · ${ARM[p.ar].n}`:""} <i>${L("크레딧","cr")} ${p.cr||0}</i></em></div>`;
-  const bl=t=>{ const b=MX.R.buy&&MX.R.buy[t]; return b?`<span class="buyt b-${b}">${({pistol:L("피스톨","Pistol"),full:L("풀바이","Full buy"),half:L("포스/하프","Force/half"),eco:L("에코","Eco")})[b]}${t==="me"&&MX.R.drops?` · ${L("드랍","drops")} ${MX.R.drops}`:""}</span>`:""; };
-  $("#mtMe").innerHTML=`<div class="kdah">K / D / A (이번 세트) ${bl("me")}</div>`+MX.me.map(row).join(""); $("#mtOp").innerHTML=`<div class="kdah">K / D / A (이번 세트) ${bl("op")}</div>`+MX.op.map(row).join("");
-  $("#mtFeed").innerHTML=MX.feed.map(f=>f.sys?`<div class="sys ${f.cmt?"cmt":""}">${esc(f.sys)}</div>`:`<div><span class="${f.team}">${esc(f.w)}</span> <i class="fw">${f.wp?esc((WPN[f.wp]||{}).n||""):"&gt;"}</i> <span class="${f.team==="me"?"op":"me"}">${esc(f.l)}</span></div>`).join("");
+  if(!MX||!MX.R||!$("#bcTop")) return;
+  const R=MX.R, meSide=sideOf("me"), opSide=meSide==="atk"?"def":"atk";
+  $("#bcS0").textContent=MX.score[0]; $("#bcS1").textContent=MX.score[1];
+  const sl=(e,sd)=>{ const x=$(e); if(x){ x.className="bcSide "+sd; x.textContent=sd==="atk"?L("공격","ATK"):L("수비","DEF"); } }; sl("#bcSd0",meSide); sl("#bcSd1",opSide);
+  $("#bcRnd").textContent=L(`라운드 ${MX.rn+1}`,`ROUND ${MX.rn+1}`);
+  const need=Math.ceil((MX.st&&MX.st.bo||MX.maps.length||1)/2)||1, pip=(n)=>`<span class="bcPips">${Array.from({length:need},(_,i)=>`<i class="${i<n?"on":""}"></i>`).join("")}</span>`;
+  $("#mtSeries").innerHTML=`<span id="bcPL" style="--tc:${tColor(T(G.team),"#ff4655")}">${pip(MX.series[0])}</span> <b>${L("세트","MAP")} ${MX.mi+1}</b> · <b>${esc(MX.map)}</b> · ${esc((MX.st&&MX.st.label)||"")} <span style="--tc:${tColor(T(MX.o),"#3b82f6")}">${pip(MX.series[1])}</span>`;
+  try{ const wp=wpLive(), e=$("#mtWP"); if(e){ if(!MX.wpH) MX.wpH=[mapP(0,0,rdQ())]; e.innerHTML=`${L("승리 확률","Win prob")} <b style="color:${wp>=0.5?"var(--mint)":"#ff4655"}">${Math.round(wp*100)}%</b>${wpSVG(MX.wpH,110,20,wp)}`; } const tl=$("#mtTL"); if(tl) tl.innerHTML=tlHTML(MX.rlog||[]); }catch(e){}
+  const pm=new Map(R.pl.map(p=>[p.ref,p]));
+  const bl=t=>{ const b=R.buy&&R.buy[t]; return b?`<span class="buyt b-${b}">${({pistol:L("피스톨","Pistol"),full:L("풀바이","Full buy"),half:L("포스/하프","Force/half"),eco:L("에코","Eco")})[b]}${t==="me"&&R.drops?` · ${L("드랍","drops")} ${R.drops}`:""}</span>`:""; };
+  const alive=t=>R.pl.filter(p=>p.team===t&&p.alive).length;
+  $("#mtMe").innerHTML=`<div class="bpHead"><span>${esc(tTag(T(G.team)))} · ${alive("me")} ${L("생존","alive")}</span>${bl("me")}</div>`+MX.me.map(p=>bcCard(p,pm.get(p))).join("");
+  $("#mtOp").innerHTML=`<div class="bpHead"><span>${esc(tTag(T(MX.o)))} · ${alive("op")} ${L("생존","alive")}</span>${bl("op")}</div>`+MX.op.map(p=>bcCard(p,pm.get(p))).join("");
+  const kills=MX.feed.filter(f=>!f.sys).slice(0,6), sys=MX.feed.filter(f=>f.sys).slice(0,3);
+  $("#mtFeed").innerHTML=kills.map(f=>`<div class="kf"><span class="${f.team}">${esc(f.w)}</span><em>${f.wp?esc((WPN[f.wp]||{}).n||""):"▸"}</em><span class="${f.team==="me"?"op":"me"}">${esc(f.l)}</span></div>`).join("");
+  const ca=$("#mtCast"); if(ca) ca.innerHTML=sys.map(f=>`<div class="${f.cmt?"cmt":""}">${esc(f.sys)}</div>`).join("");
   const bm=buffSum("me"), bo=buffSum("op");
-  $("#mtBuff").innerHTML=`<span>타임아웃 ${MX.to[0]}</span>${bm?`<span class="pos">우리 버프 ${bm>0?"+":""}${bm.toFixed(1)}</span>`:""}${bo?`<span class="neg">상대 버프 +${bo.toFixed(1)}</span>`:""}`;
-  if(!light){ document.querySelectorAll(".spd").forEach(b=>b.classList.toggle("on",+b.dataset.s===MX.speed)); drawPlan(); }
+  $("#mtBuff").innerHTML=`<span>${L("타임아웃","Timeouts")} ${MX.to[0]}</span>${bm?`<span class="pos">${L("우리 버프","Our buff")} ${bm>0?"+":""}${bm.toFixed(1)}</span>`:""}${bo?`<span class="neg">${L("상대 버프","Opp buff")} +${bo.toFixed(1)}</span>`:""}`;
+  if(!light){ document.querySelectorAll(".spd").forEach(b=>b.classList.toggle("on",+b.dataset.s===MX.speed)); drawPlan(); bcColors(); }
 }
 function renderMatchUI(){
   const t=T(G.team), o=T(MX.o);
-  $("#mtBox").innerHTML=`<div class="mhead">
-      <div class="mt l">${logoImg(t)}<b>${t.name}</b></div>
-      <div class="mc"><div id="mtSeries" class="ser"></div><div id="mtScore" class="sc"></div><div id="mtSide" class="sd"></div><div id="mtWP" class="wpl"></div></div>
-      <div class="mt r"><b>${o.name}</b>${logoImg(o)}</div></div>
+  $("#mtBox").innerHTML=`<div class="bcTop" id="bcTop">
+      <div class="bcTeam l" id="bcL">${logoImg(t)}<div class="bcNm"><b>${esc(tTag(t))}</b><small>${esc(t.name)}</small></div><span id="bcSd0" class="bcSide"></span><div class="bcScore" id="bcS0">0</div></div>
+      <div class="bcMid" id="bcMid"><div class="bcClk" id="mtClock">1:40</div><div class="bcRnd" id="bcRnd"></div></div>
+      <div class="bcTeam r" id="bcR">${logoImg(o)}<div class="bcNm"><b>${esc(tTag(o))}</b><small>${esc(o.name)}</small></div><span id="bcSd1" class="bcSide"></span><div class="bcScore" id="bcS1">0</div></div></div>
+    <div class="bcSub"><span id="mtSeries"></span><span id="mtWP" class="wpl"></span></div>
     <div id="mtTL" class="tlw"></div>
     <div class="mbody2">
       <div class="mside" id="mtMe"></div>
-      <div class="mcan"><canvas id="mtCanvas" width="${GW*CS}" height="${GH*CS}"></canvas><div id="mtClock" class="clk"></div><div id="mtTO" class="toov"></div></div>
-      <div class="mcol"><div class="mside" id="mtOp"></div><div id="mtFeed" class="feed"></div></div></div>
+      <div class="mcan"><canvas id="mtCanvas" width="${GW*CS}" height="${GH*CS}"></canvas><div id="mtFeed" class="feed kfeed"></div><div id="mtCast"></div><div id="mtTO" class="toov"></div></div>
+      <div class="mcol"><div class="mside" id="mtOp"></div></div></div>
     <div id="mtPlan" class="plan"></div><div id="mtTI" class="tipop"></div>
     <div class="mctl"><div id="mtBuff" class="bf"></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${[1,2,4,8].map(s=>`<button class="sbtn spd" data-s="${s}" onclick="MX.speed=${s};drawHUD()">x${s}</button>`).join("")}<button class="sbtn" onclick="tiToggle()">${L("팀 지시","Instructions")}</button>
-      ${`<button class="sbtn red" onclick="callTO()">타임아웃</button>`}<button class="sbtn" onclick="skipMap()">이 맵 결과로 (보상 50%)</button></div></div>`;
-  drawHUD();
+      ${`<button class="sbtn red" onclick="callTO()">${L("타임아웃","Timeout")}</button>`}<button class="sbtn" onclick="skipMap()">${L("이 맵 결과로 (보상 50%)","Sim to end (50% rewards)")}</button></div></div>`;
+  drawHUD(); bcColors();
 }
 function simRoundFast(){ while(!MX.R.over) step(); }
 function skipMap(){
@@ -15778,7 +15882,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.81 · 12/03 18:00";
+const APP_VER="VCT MANAGE v1.82 · 12/04 00:50";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
