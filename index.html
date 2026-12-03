@@ -6542,7 +6542,7 @@ img.lgdk{filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 0 4px r
 #mt .mside{gap:5px}
 #mt .mcan{position:relative;background:#06080c;border:1px solid #1d2633}
 #mtFeed.kfeed{position:absolute!important;top:8px;right:8px;left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px;max-height:none!important;background:none!important;border:0!important;padding:0!important;pointer-events:none;z-index:3;width:auto!important;overflow:visible!important}
-.kf{display:flex;align-items:stretch;font:800 11.5px var(--body);text-transform:uppercase;letter-spacing:.3px;background:rgba(13,19,28,.88);animation:kfIn .25s ease-out}
+.kf{display:flex;align-items:stretch;font:800 11.5px var(--body);text-transform:uppercase;letter-spacing:.3px;background:rgba(13,19,28,.88)}.kf.new{animation:kfIn .25s ease-out}
 .kf span{padding:4px 9px;color:#fff}.kf .me{background:linear-gradient(90deg,rgba(255,70,85,.92),rgba(255,70,85,.65))}.kf .op{background:linear-gradient(90deg,rgba(59,130,246,.92),rgba(59,130,246,.65))}
 .kf em{font:700 10px var(--mono);color:#ece8e1;padding:4px 9px;font-style:normal;display:flex;align-items:center}
 @keyframes kfIn{from{transform:translateX(20px);opacity:0}}
@@ -13082,7 +13082,7 @@ function draw(a){
   c.fillStyle="#0A0A0A"; c.fillRect(0,0,cv.width,cv.height);
   const im=mapImg(MX.map);
   if(im&&im.complete){ c.globalAlpha=M.real?1:0.55; c.drawImage(im,0,0,cv.width,cv.height); c.globalAlpha=1; }
-  if(M.tp){ const seen=new Set(); Object.keys(M.tp).forEach(k=>{ const [x,y]=k.split(",").map(Number), t=M.tp[k], kk=[k,t.join(",")].sort().join("|"); if(seen.has(kk)) return; seen.add(kk);
+  if(false&&M.tp){ const seen=new Set(); Object.keys(M.tp).forEach(k=>{ const [x,y]=k.split(",").map(Number), t=M.tp[k], kk=[k,t.join(",")].sort().join("|"); if(seen.has(kk)) return; seen.add(kk);
     c.strokeStyle="rgba(61,219,164,.55)"; c.setLineDash([4,4]); c.beginPath(); c.moveTo(x*CS+CS/2,y*CS+CS/2); c.lineTo(t[0]*CS+CS/2,t[1]*CS+CS/2); c.stroke(); c.setLineDash([]); c.fillStyle="#3ddba4"; c.beginPath(); c.arc(x*CS+CS/2,y*CS+CS/2,4,0,Math.PI*2); c.fill();
     c.strokeStyle="#3ddba4"; c.lineWidth=1.5; c.beginPath(); c.arc(t[0]*CS+CS/2,t[1]*CS+CS/2,4.5,0,Math.PI*2); c.stroke(); c.lineWidth=1;
     if(M.tpOne){ const ex=t[0]*CS+CS/2, ey=t[1]*CS+CS/2, an=Math.atan2(ey-(y*CS+CS/2),ex-(x*CS+CS/2)); c.fillStyle="#3ddba4"; c.beginPath(); c.moveTo(ex-Math.cos(an)*6,ey-Math.sin(an)*6); c.lineTo(ex-Math.cos(an)*13-Math.sin(an)*4,ey-Math.sin(an)*13+Math.cos(an)*4); c.lineTo(ex-Math.cos(an)*13+Math.sin(an)*4,ey-Math.sin(an)*13-Math.cos(an)*4); c.fill(); } }); }
@@ -13092,7 +13092,6 @@ function draw(a){
     if(im&&im.complete) c.fillStyle=M.real?"rgba(0,0,0,0)":"rgba(255,255,255,.04)";
     c.fillRect(i*CS,j*CS,CS,CS); if(!M.real){ c.strokeStyle="rgba(255,255,255,.06)"; c.strokeRect(i*CS+.5,j*CS+.5,CS-1,CS-1); } }
   M.feat.ropes.forEach(([x,y])=>{ c.strokeStyle="rgba(245,158,11,.6)"; c.setLineDash([3,3]); c.beginPath(); c.moveTo(x*CS+CS/2,y*CS+2); c.lineTo(x*CS+CS/2,y*CS+CS-2); c.stroke(); c.setLineDash([]); });
-  try{ gatesDraw(c,M); }catch(e){}
   if(R&&R.closed) R.closed.forEach(([x,y])=>{ c.fillStyle="rgba(120,120,120,.9)"; c.fillRect(x*CS+1,y*CS+1,CS-2,CS-2); c.strokeStyle="#F59E0B"; c.strokeRect(x*CS+2.5,y*CS+2.5,CS-5,CS-5); });
   c.font="700 22px Anton, sans-serif"; c.textAlign="center"; c.textBaseline="middle";
   for(const k in M.sp.rooms){ const [x,y,w,h]=M.sp.rooms[k]; if(M.sp.sites.includes(k)){ c.fillStyle="rgba(248,113,113,.55)"; c.fillText(k,(x+w/2)*CS,(y+h/2)*CS); }
@@ -13198,8 +13197,12 @@ function drawHUD(light){
   $("#mtMe").innerHTML=`<div class="bpHead"><span>${esc(tTag(T(G.team)))} · ${alive("me")} ${L("생존","alive")}</span>${bl("me")}</div>`+MX.me.map(p=>bcCard(p,pm.get(p))).join("");
   $("#mtOp").innerHTML=`<div class="bpHead"><span>${esc(tTag(T(MX.o)))} · ${alive("op")} ${L("생존","alive")}</span>${bl("op")}</div>`+MX.op.map(p=>bcCard(p,pm.get(p))).join("");
   const kills=MX.feed.filter(f=>!f.sys).slice(0,6), sys=MX.feed.filter(f=>f.sys).slice(0,3);
-  $("#mtFeed").innerHTML=kills.map(f=>`<div class="kf"><span class="${f.team}">${esc(f.w)}</span><em title="${f.wp?esc((WPN[f.wp]||{}).n||""):""}">${f.wp?gunIcon(f.wp,12):"▸"}</em><span class="${f.team==="me"?"op":"me"}">${esc(f.l)}</span></div>`).join("");
-  const ca=$("#mtCast"); if(ca) ca.innerHTML=sys.map(f=>`<div class="${f.cmt?"cmt":""}">${esc(f.sys)}</div>`).join("");
+  /* only rebuild the kill feed / caster lines when they change, and animate only new rows (no flicker) */
+  const fe=$("#mtFeed"), rows=kills.map(f=>f.w+">"+f.l+":"+(f.wp||"")+":"+(f.t||"")), kfKey=rows.join("|");
+  if(fe.dataset.k!==kfKey){ const old=new Set((fe.dataset.k||"").split("|"));
+    fe.innerHTML=kills.map((f,i)=>`<div class="kf ${old.has(rows[i])?"":"new"}"><span class="${f.team}">${esc(f.w)}</span><em title="${f.wp?esc((WPN[f.wp]||{}).n||""):""}">${f.wp?gunIcon(f.wp,14):"▸"}</em><span class="${f.team==="me"?"op":"me"}">${esc(f.l)}</span></div>`).join("");
+    fe.dataset.k=kfKey; }
+  const ca=$("#mtCast"), caKey=sys.map(f=>f.sys).join("|"); if(ca&&ca.dataset.k!==caKey){ ca.innerHTML=sys.map(f=>`<div class="${f.cmt?"cmt":""}">${esc(f.sys)}</div>`).join(""); ca.dataset.k=caKey; }
   const bm=buffSum("me"), bo=buffSum("op");
   $("#mtBuff").innerHTML=`<span>${L("타임아웃","Timeouts")} ${MX.to[0]}</span>${bm?`<span class="pos">${L("우리 버프","Our buff")} ${bm>0?"+":""}${bm.toFixed(1)}</span>`:""}${bo?`<span class="neg">${L("상대 버프","Opp buff")} +${bo.toFixed(1)}</span>`:""}`;
   if(!light){ document.querySelectorAll(".spd").forEach(b=>b.classList.toggle("on",+b.dataset.s===MX.speed)); drawPlan(); bcColors(); }
@@ -15935,7 +15938,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.86 · 12/04 08:39";
+const APP_VER="VCT MANAGE v1.87 · 12/04 08:43";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
