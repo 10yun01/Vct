@@ -126,6 +126,7 @@
 .cotr .pvbar{grid-template-columns:110px 1fr 34px}
 .ngcl{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}.ngcl .yrs{margin:4px 0 6px}
 .mp{flex-wrap:wrap}.mp .wpn{display:block;width:100%;font-style:normal;font-size:10.5px;color:var(--mute);grid-column:1/-1;margin-top:1px}.mp .wpn i{font-style:normal;opacity:.7;margin-left:4px}.buyt{font-size:10px;padding:1px 6px;border-radius:3px;margin-left:6px;background:rgba(255,255,255,.08)}.buyt.b-eco{color:#f5c542}.buyt.b-full{color:#22C55E}.buyt.b-half{color:#93B4FF}.feed .fw{font-style:normal;font-size:10px;color:var(--mute);margin:0 3px}
+.tibox{margin:4px 0 14px}.tirow{display:grid;grid-template-columns:96px 1fr 120px;gap:10px;align-items:center;font-size:12.5px;margin:5px 0}.tirow b{font-weight:600;color:var(--mint)}.tipop{display:none}.tipop.on{display:block;background:#141414;border:1px solid #2E2E2E;border-radius:6px;padding:8px 12px;margin-top:6px}
 </style>
 <meta name="description" content="VCT 2026 실제 선수, 감독 데이터로 발로란트 프로게임단을 운영하는 웹 매니지먼트 게임">
 <meta property="og:title" content="VCT MANAGE 2.0 | 발로란트 프로게임단 키우기">
@@ -10515,7 +10516,7 @@ function ivSummaryHTML(){
 
 /* ---------- other sheets ---------- */
 function tacticHTML(){
-  return `<div class="sub">맵 숙련도 <span class="mute" style="font-size:11px;font-weight:400">눌러서 스크림 맵 지정 (숙련 12마다 그 맵 경기력 +-1)</span></div>
+  return `${tiHTML()}<div class="sub">맵 숙련도 <span class="mute" style="font-size:11px;font-weight:400">눌러서 스크림 맵 지정 (숙련 12마다 그 맵 경기력 +-1)</span></div>
     <div class="mpgrid">${MAPS.map(m=>{ const v=G.maps[m], c=v>=70?'var(--mint)':v>=50?'#f5c542':'var(--red)'; return `<div class="mcell ${m===scrimMap()?"on":""}" onclick="setScrimMap('${m}')"><div class="mtop"><b>${m}</b><span class="osw" style="color:${c}">${v}</span></div><div class="bar" style="height:5px"><i style="width:${v}%;background:${c}"></i></div><small class="mute">${m===scrimMap()?"스크림 맵":v>=70?"픽 우선":v<45?"밴 추천":"상황별"}</small></div>`; }).join("")}</div>
     <div class="trow2"><div style="flex:1"><div class="sub">팀 합 ${G.synergy} / 100</div><div class="bar" style="height:6px"><i style="width:${G.synergy}%;background:var(--mint)"></i></div></div>
       <button class="sbtn" onclick="drill()">팀 합 집중 훈련 (+3, 피로 +12, 356만원)</button></div>
@@ -11200,7 +11201,7 @@ function aiPref(k,m){ return 40+hash(k+m)%45; }
 function aiVetoScore(k,m){ return aiPref(k,m)*0.5+aiMap(k,m)*0.8+(G&&G.maps?(60-(G.maps[m]||50))*0.6:0); }
 /* AI difficulty: opponents scout us, peak in playoffs/internationals, keep improving through the season and push harder against a dominant team */
 var AI_K={base:1.2,gap:0.15,gapCap:1.0};
-var AI_FLAT=1.5, AUTO_PEN=0.8;
+var AI_FLAT=1.8, AUTO_PEN=0.8;
 const AUTO_PEN_D={basic:0.3,chal:0.8,rebuild:0.8,hard:0.8,imp:2.6};   // extra AI edge on auto-simulated maps, by difficulty
 function autoPen(){ const k=(G&&G.diff)||"basic"; return AUTO_PEN_D[k]!=null?AUTO_PEN_D[k]:AUTO_PEN; }                       // AI flat edge, extra edge while a map is auto-simulated (skip)
 const PW_S=4.0, PW_C=0.9;                           // map win = logistic((D+C)/S), fitted on the round sim
@@ -11567,7 +11568,7 @@ function iglChoose(team,side){
     pat=wpickF(w);
     const p=makeAtk(pat,sp); if(Math.random()<0.15&&sp.lanes.Mid&&pat!=="rush"&&pat!=="fake") p.target="Mid"; I.cur.atk=p;
   } else {
-    const keys=Object.keys(DPAT); const w=keys.map(k=>{ let v=style("d"+k)*(k==="hold"?1.6:1); if(read) v*=Math.exp(-(CMAT[oppMain[0]][k]||0)/1.2); if(cur&&k===cur.pat&&lostTwice) v*=0.2; return [k,v]; });
+    const keys=Object.keys(DPAT); const w=keys.map(k=>{ let v=style("d"+k)*(k==="hold"?1.6:1)*(team==="op"&&k==="hold"?1+0.3*Math.max(0,tiOf("me").aggr):1); if(read) v*=Math.exp(-(CMAT[oppMain[0]][k]||0)/1.2); if(cur&&k===cur.pat&&lostTwice) v*=0.2; return [k,v]; });
     pat=wpickF(w); I.cur.def=makeDef(pat,sp);
   }
   I.keep[side]=rint(1,3);
@@ -11609,7 +11610,7 @@ function openMatch(){
 }
 function initMapState(){
   const m=MX.maps[MX.mi]; MX.M=buildGrid(m); MX.map=m;
-  MX.score=[0,0]; MX.coLog=[]; MX.halfAsk=false; MX.rn=0; MX.cuse={atk:{sig:"",n:0},def:{sig:"",n:0}}; MX.cash={me:800,op:800}; MX.lossN={me:0,op:0}; MX.to=[2,2]; MX.buff={me:[],op:[]}; MX.streak=[0,0]; MX.feed=[]; MX.paused=false; MX.read=0; MX.rlog=[];
+  MX.score=[0,0]; MX.tiOp=null; MX.coLog=[]; MX.halfAsk=false; MX.rn=0; MX.cuse={atk:{sig:"",n:0},def:{sig:"",n:0}}; MX.cash={me:800,op:800}; MX.lossN={me:0,op:0}; MX.to=[2,2]; MX.buff={me:[],op:[]}; MX.streak=[0,0]; MX.feed=[]; MX.paused=false; MX.read=0; MX.rlog=[];
   MX.igl={me:{hist:[],cur:{},keep:{atk:0,def:0}},op:{hist:[],cur:{},keep:{atk:0,def:0}}};
   MX.meAtk=MX.meAtkArr?!!MX.meAtkArr[MX.mi]:Math.random()<0.5;
   MX.me.concat(MX.op).forEach(p=>{ p.mk=0; p.md=0; p.ma=0; });
@@ -11648,6 +11649,7 @@ function buyFor(team){ const rn=MX.rn; if(rn===0||rn===12) return "pistol"; cons
   const [a,b]=MX.score, mine=team==="me"?a:b, theirs=team==="me"?b:a, crit=rn===11||rn===23||rn>=24||theirs>=12||(mine<=theirs-4&&rn>6);
   const nextOK=ps.filter(p=>(p.cr||0)+lossBonus(team)>=needFull(p)).length>=4, avg=teamAvgCr(team), ph=teamPhil(team);
   if(crit&&avg>=1600) return "half";
+  { const rk=tiOf(team).risk; if(rk>0&&avg>=2600-300*rk&&Math.random()<0.25*rk) return "half"; if(rk<0&&!crit&&avg<3400) return "eco"; }
   if(avg>=2900) return "half";   /* bonus round / light buy */
   if(!nextOK&&avg>=2200) return "half";
   if(ph==="aggr"&&avg>=2000&&Math.random()<0.35) return "half";
@@ -11911,6 +11913,7 @@ function startRound(){
   const M=MX.M, sp=M.sp;
   M.g=M.g0.map(r=>r.slice());
   const atkTeam=sideOf("me")==="atk"?"me":"op", defTeam=atkTeam==="me"?"op":"me";
+  const R0={}; econStart(R0); MX.curBuy=R0.buy;
   const ap=planFor(atkTeam,"atk"), dp=planFor(defTeam,"def");
   const R={noise:(Math.random()-0.5)*8,tick:0,plant:null,pp:0,shots:[],over:false,winner:null,ptick:0,ap,dp,atkTeam,defTeam,closed:[],rotAt:null};
   R.target=ap.target==="Mid"?null:ap.target;
@@ -11947,7 +11950,7 @@ function startRound(){
   R.pl.forEach(p=>{ p.hp=100; p.still=0; }); R.trades=0;
   R.tac=tacBonus(ap,dp,{target:R.target||sp.sites[0]});
   try{ abilInit(R); }catch(e){ console.error(e); R.fx=null; }
-  econStart(R); msRoundStart(R);
+  R.buy=R0.buy; R.drops=R0.drops; R.kills={}; R.clutch={}; msRoundStart(R);
   MX.R=R; nextGoal(R); drawHUD(); drawPlan();
 }
 function goalCell(R,item){ const M=MX.M; if(item.site){ if(!R.target) return rpick(M.cells(MX.M.sp.mid)); return rpick(M.cells(R.target)); } return rpick(M.cells(item.room)); }
@@ -11966,7 +11969,8 @@ function plFormOf(p){ if(typeof MX==="undefined"||!MX) return 0; const k=MX.mi||
 function losN(R,p,foe,r){ const M=MX.M; let n=0; R.pl.forEach(o=>{ if(o===p||!o.alive||o.team!==p.team||o.save) return; const d=Math.max(Math.abs(o.x-foe.x),Math.abs(o.y-foe.y)); if(d<=r&&los(M,[o.x,o.y],[foe.x,foe.y])) n++; }); return n; }
 function duelEdge(R,p,foe){ const K=DUEL_K, q=p.ref; let e=0;
   /* holding an angle (stood still) vs swinging into it; reading the fight well (iq) makes holds stronger */
-  if((p.still||0)>=2&&!(foe.still>=2)) e+=K*0.36*(0.7+((q.iq||55)-50)/80);
+  if((p.still||0)>=2&&!(foe.still>=2)) e+=K*0.36*(0.7+((q.iq||55)-50)/80)*(1-0.15*tiOf(p.team).aggr);
+  e+=antiEcoEdge(R,p,foe);
   /* damaged players lose more fights */
   e-=(100-(p.hp==null?100:p.hp))*0.07;
   /* trade window: the enemy just got a kill and is exposed */
@@ -11986,14 +11990,59 @@ function duelDmg(R,w,l,pa){ const pw=w===l?0.5:(w===l?pa:Math.max(pa,1-pa)), mar
   if(l.expT>=R.tick&&l.lastV&&l.lastV.team===w.team){ R.trades=(R.trades||0)+1; const s=stOf(w.ref); s.tr=(s.tr||0)+1; }
   w.expT=R.tick+3; w.lastV=l;
   return {both}; }
+/* ================= v1.77 TEAM INSTRUCTIONS + IGL MID-ROUND CALLS ================= */
+const TI_KEYS=["tempo","aggr","util","info","risk"];
+const TI_NM={tempo:["템포","Tempo","느리게","빠르게"],aggr:["공격성","Aggression","신중하게","공격적으로"],util:["스킬 사용","Utility use","아껴서","초반에 몰아서"],info:["정보 수집","Info gathering","적게","많이"],risk:["경제 리스크","Eco risk","세이브 위주","포스 위주"]};
+const TI_D={tempo:"공격 진입 속도와 수비 회전 속도. 빠르면 상대가 대비하기 전에 들어가지만 정보가 부족합니다.",aggr:"먼저 각을 보고 싸울지, 각을 잡고 기다릴지. 공격적이면 초반 교전이 늘고 홀딩 이점이 줄어듭니다.",util:"스킬을 초반 진입에 몰아 쓸지 설치 이후를 위해 아낄지.",info:"진입 전에 수비 배치를 확인하는 정도. 많을수록 약한 사이트를 고를 확률이 오르지만 진입이 늦어집니다.",risk:"애매한 라운드에 포스바이를 할지 세이브할지."};
+function tiOf(team){ if(team==="me"){ G.ti=G.ti||{}; const o={}; TI_KEYS.forEach(k=>o[k]=G.ti[k]||0); return o; }
+  if(MX.tiOp) return MX.tiOp; const o={tempo:0,aggr:0,util:0,info:0,risk:0}, ph=teamPhil("op");
+  if(ph==="aggr"){ o.aggr=1; o.tempo=1; o.risk=1; } else if(ph==="strat"){ o.info=1; o.util=1; } else if(ph==="vet"){ o.risk=-1; o.info=1; } else if(ph==="youth"){ o.aggr=1; }
+  const h=hash(String(MX.o)+"ti"); o.tempo+=(h%3)-1; o.tempo=Math.max(-2,Math.min(2,o.tempo)); MX.tiOp=o; return o; }
+function tiSet(k,v){ G.ti=G.ti||{}; G.ti[k]=+v; const l=document.getElementById("tiv_"+k); if(l) l.textContent=tiLab(k,+v); save(); }
+function tiLab(k,v){ const n=TI_NM[k]; return v===0?L("보통","Normal"):(v<0?n[2]:n[3])+(Math.abs(v)===2?L(" (강하게)"," (strong)"):""); }
+function tiHTML(compact){ const t=tiOf("me");
+  return `<div class="tibox ${compact?"cmp":""}">${compact?"":`<div class="sub">${L("팀 지시","Team instructions")} <span class="mute" style="font-size:11px;font-weight:400">${L("경기 중에도 바꿀 수 있고, 다음 라운드부터 적용됩니다","Can be changed mid-match; applies from the next round")}</span></div>`}
+    ${TI_KEYS.map(k=>`<div class="tirow" title="${esc(TI_D[k])}"><span>${L(TI_NM[k][0],TI_NM[k][1])}</span><input type="range" min="-2" max="2" step="1" value="${t[k]}" oninput="tiSet('${k}',this.value)"><b id="tiv_${k}">${tiLab(k,t[k])}</b></div>`).join("")}</div>`; }
+function tiToggle(){ const el=document.getElementById("mtTI"); if(!el) return; el.classList.toggle("on"); if(el.classList.contains("on")) el.innerHTML=tiHTML(true); }
+/* plan adjustments: tempo, eco / anti-eco rounds */
+function tiPlan(team,side,p){ if(!p||!MX||!MX.M) return p; const t=tiOf(team), sp=MX.M.sp, by=MX.curBuy&&MX.curBuy[team], oby=MX.curBuy&&MX.curBuy[team==="me"?"op":"me"];
+  const man=team==="me"&&MX.manual&&MX.manual[side];
+  if(!man&&by==="eco"&&oby==="full"&&!(MX.rn===0||MX.rn===12)){ const q=side==="atk"?makeAtk("rush",sp):makeDef(Math.random()<0.5?"stack":"push",sp); q.eco=true; return q; }
+  const q={...p}; if(q.speed!=null) q.speed=Math.max(1,Math.min(5,q.speed+Math.round(t.tempo*0.6)));
+  if(!man&&by==="full"&&oby==="eco"){ q.anti=true; if(side==="atk"&&q.pat==="rush"){ const r=makeAtk("default",sp,q.target); r.anti=true; return r; } }
+  return q; }
+function tiRating(pl,R){ const t=tiOf(pl.team); let r=0;
+  if(pl.side==="atk"&&R.tick<35) r+=t.aggr*1.0; if(pl.side==="def"&&pl.pusher) r+=t.aggr*0.8; if(R.tick>=60) r-=t.aggr*0.5;
+  return r; }
+function tiUtil(pl,R,v){ const u=tiOf(pl.team).util; return v*(R.plant?1-0.08*u:1+0.1*u); }
+function antiEcoEdge(R,p,foe){ const b=R.buy; if(!b) return 0; return b[p.team]==="full"&&b[foe.team]==="eco"?DUEL_K*0.14:0; }
+/* IGL calls during the round */
+function iglQ(team){ try{ const ids=team==="me"?starters().map(r=>r.id):rosterOf(MX.o).slice(0,5), id=iglOf(ids,team==="me"?G.team:MX.o); return Math.max(0.2,Math.min(1.3,((id?iglVal(P(id)):50)-40)/40)); }catch(e){ return 0.6; } }
+function callFeed(R,team,ko,en){ R.calls=(R.calls||[]).concat([{t:R.tick,team,c:en}]); if(!MX.skip&&MX.feed){ MX.feed.unshift({sys:`${team==="me"?T(G.team).name:T(MX.o).name} IGL: ${L(ko,en)}`}); } }
+function iglCall(R){ if(R.plant||R.over) return; const M=MX.M, sp=M.sp, atk=R.pl.filter(p=>p.side==="atk"&&p.alive), def=R.pl.filter(p=>p.side==="def"&&p.alive);
+  if(!atk.length||!def.length) return;
+  /* attack: the site is stacked -> rotate to the other site */
+  if(R.target&&!R.swCall&&R.tick>=34&&R.tick<=70&&atk.length>=3&&sp.sites.length>1){ const onT=def.filter(d=>M.zone[d.y][d.x]===R.target).length;
+    if(onT>=3&&Math.random()<0.045*iglQ(R.atkTeam)){ const alt=sp.sites.filter(s=>s!==R.target).sort((a,b)=>def.filter(d=>M.zone[d.y][d.x]===a).length-def.filter(d=>M.zone[d.y][d.x]===b).length)[0];
+      R.swCall=true; R.target=alt; R.rotAt=null; R.pp=0; R.hitSite=null;
+      atk.forEach(a=>{ if(a.save) return; a.q=[]; a.cur={site:true}; a.goal=rpick(M.cells(alt)); a.path=bfs(M,[a.x,a.y],a.goal); a.wait=0; });
+      callFeed(R,R.atkTeam,`${alt} 사이트로 전환!`,`Rotate to ${alt}!`); try{ drawPlan(); }catch(e){} } }
+  /* attack: man advantage -> go now */
+  if(R.target&&!R.goCall&&R.tick>=24&&R.tick<62&&atk.length-def.length>=2){ R.goCall=true;
+    atk.forEach(a=>{ if(a.save||M.zone[a.y][a.x]===R.target) return; a.q=[]; a.cur={site:true}; a.wait=0; a.goal=rpick(M.cells(R.target)); a.path=bfs(M,[a.x,a.y],a.goal); });
+    callFeed(R,R.atkTeam,`숫자 우위, 바로 ${R.target} 진입`,`Man advantage, hit ${R.target} now`); }
+  /* defense: read the hit early and rotate faster */
+  if(R.rotAt!=null&&R.tick===R.rotAt+1&&!R.dCall){ const q=iglQ(R.defTeam); if(Math.random()<0.55*q){ R.dCall=true; def.forEach(d=>{ if(d.wait>0) d.wait=Math.max(0,d.wait-Math.round(1+2*q)); }); callFeed(R,R.defTeam,`${R.target} 쪽이다, 빨리 돌아!`,`It's ${R.target}, rotate fast!`); } }
+}
+
 function rating(pl,R){
   const p=pl.ref; let r=p.ovr+(p.fight-50)*0.13+plFormOf(p)+teamMod(pl.team)*TM_K+(p.agMod||0)+((MX.cb&&MX.cb[pl.team])||0)+((R.tc&&R.tc[pl.team])||0)+(p.kpr?(p.kpr-0.72)*10:0);
   const ap=R.ap, dp=R.dp;
   if(pl.side==="atk") r+=R.tac; else r-=R.tac*0.5;
-  try{ r+=abilMod(pl,R); }catch(e){}
-  r+=wpnMod(pl);
+  try{ r+=tiUtil(pl,R,abilMod(pl,R)); }catch(e){}
+  r+=wpnMod(pl)+tiRating(pl,R);
   if(pl.side==="def"){
-    if(!R.plant) r+=9;   /* v1.75 side balance: defenders hold the map before the plant */
+    if(!R.plant) r+=10.5;   /* v1.75 side balance: defenders hold the map before the plant */
     if(!pl.path.length && !R.plant && dp.pat!=="retake") r+=1.5+(p.stab-50)*0.03;
     if(dp.pat==="retake") r+=R.plant?2.5:-0.8;
     if(pl.pusher && R.tick<30) r+=ap.speed<=3?2:-1.5;
@@ -12011,7 +12060,7 @@ const AST_ROLE={initiator:0.5,controller:0.4,sentinel:0.3,flex:0.38,duelist:0.22
 function saveMakesSense(team){ const rn=MX.rn, [a,b]=MX.score; if(rn===0||rn===1||rn===12||rn===13) return false; if(team&&MX.R&&MX.R.buy&&MX.R.buy[team]==="pistol") return false; if(rn===11||rn===23||rn>=24) return false;
   if(team&&MX.R&&MX.R.buy){ const R=MX.R, by=R.buy[team]; if(by!=="full"&&by!=="half") return false;
     if(((MX.cash||{})[team]||0)>=3900) return false;   /* rich enough to rebuy: no reason to save */
-    R.saveRoll=R.saveRoll||{}; if(R.saveRoll[team]==null) R.saveRoll[team]=Math.random()<0.6; if(!R.saveRoll[team]) return false; } if(a>=12||b>=12) return false; return true; }
+    R.saveRoll=R.saveRoll||{}; if(R.saveRoll[team]==null) R.saveRoll[team]=Math.random()<0.6-0.15*tiOf(team).risk; if(!R.saveRoll[team]) return false; } if(a>=12||b>=12) return false; return true; }
 function step(){
   const R=MX.R, M=MX.M; if(!R||R.over) return;
   R.tick++; R.shots=R.shots.filter(s=>R.tick-s.t<3);
@@ -12034,7 +12083,7 @@ function step(){
     if(!best) return;
     busy.add(a); busy.add(best); R.contact=true;
     const site=sp.sites.find(s=>M.zone[a.y][a.x]===s||M.zone[best.y][best.x]===s); if(site&&!R.hitSite) R.hitSite=site;
-    if(Math.random()<(best.save||a.save?0.03:0.3+(7-bd/(M.spd||1))*0.035)){
+    if(Math.random()<(best.save||a.save?0.03:(0.3+(7-bd/(M.spd||1))*0.035)*(1+0.07*tiOf(a.team).aggr))){
       const nA=R.pl.filter(x=>x.alive&&x.team===a.team).length, nB=R.pl.filter(x=>x.alive&&x.team===best.team).length;
       const pa=duelP(R,a,best,nA,nB);
       let [w,l]=Math.random()<pa?[a,best]:[best,a];
@@ -12056,7 +12105,7 @@ function step(){
   R.pl.forEach(p=>{ p.still=(p.x===p.px&&p.y===p.py)?(p.still||0)+1:0; });
   const atk=R.pl.filter(p=>p.side==="atk"&&p.alive), def=R.pl.filter(p=>p.side==="def"&&p.alive);
   /* mid control -> pick site */
-  if(!R.target && R.tick>=(R.ap.pat==="rush"?[14,14,16,20,24][R.ap.speed-1]:R.ap.pat==="contact"?26:32)){ const cnt={}; sp.sites.forEach(s=>cnt[s]=def.filter(d=>M.zone[d.y][d.x]===s).length); R.target=sp.sites.slice().sort((a,b)=>cnt[a]-cnt[b])[0];
+  if(!R.target && R.tick>=(R.ap.pat==="rush"?[14,14,16,20,24][R.ap.speed-1]:R.ap.pat==="contact"?26:32)+Math.max(0,tiOf(R.atkTeam).info)*2){ const cnt={}; sp.sites.forEach(s=>cnt[s]=def.filter(d=>M.zone[d.y][d.x]===s).length); { const pk=0.55+0.15*tiOf(R.atkTeam).info+0.1*(iglQ(R.atkTeam)-0.6); R.target=Math.random()<pk?sp.sites.slice().sort((a,b)=>cnt[a]-cnt[b])[0]:rpick(sp.sites); }
     atk.forEach(a=>{ if(a.save) return; if(!a.cur||a.cur.site){ a.q=[]; a.cur={site:true}; a.goal=rpick(M.cells(R.target)); a.path=bfs(M,[a.x,a.y],a.goal); } }); MX.feed.unshift({sys:`미드 장악 후 ${R.target} 사이트로 전환`}); drawPlan(); }
   /* safety net: attackers never idle without a plant. Late in the round everyone still standing commits to the site */
   if(!R.plant && R.target){ const late=R.tick>=([78,74,70,64,58][R.ap.speed-1]);
@@ -12077,6 +12126,7 @@ function step(){
         else if(d.zone!==R.target&&!d.anchor){ const delay=d.back+(R.ap.pat==="contact"?4:0); d.wait=delay; d.goal=rpick(M.cells(R.target)); d.path=bfs(M,[d.x,d.y],d.goal); d.zone=R.target; d.q=[]; } }); }
   }
   nextGoal(R);
+  try{ iglCall(R); }catch(e){ console.error(e); }
   let win=null;
   if(!atk.length) win="def"; else if(!def.length) win="atk";
   else if(!R.plant && R.tick>=115) win="def";
@@ -12550,7 +12600,7 @@ function tfApply(){
   if(mode==="pre"){ const e=$("#mtPre"); if(e) e.classList.remove("on"); return; }
   { const e=$("#mtTO"); if(e) e.classList.remove("on"); } MX.paused=false; MX.nextRound=true; try{ drawHUD(); }catch(e){}
 }
-function planFor(team,side){ const p=planFix(planFor0(team,side),side); return p; }
+function planFor(team,side){ const p=planFix(planFor0(team,side),side); return tiPlan(team,side,p); }
 function planFor0(team,side){
   const man=team==="me"&&MX.manual&&MX.manual[side];
   let base=iglChoose(team,side);
@@ -12698,9 +12748,9 @@ function renderMatchUI(){
       <div class="mside" id="mtMe"></div>
       <div class="mcan"><canvas id="mtCanvas" width="${GW*CS}" height="${GH*CS}"></canvas><div id="mtClock" class="clk"></div><div id="mtTO" class="toov"></div></div>
       <div class="mcol"><div class="mside" id="mtOp"></div><div id="mtFeed" class="feed"></div></div></div>
-    <div id="mtPlan" class="plan"></div>
+    <div id="mtPlan" class="plan"></div><div id="mtTI" class="tipop"></div>
     <div class="mctl"><div id="mtBuff" class="bf"></div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">${[1,2,4,8].map(s=>`<button class="sbtn spd" data-s="${s}" onclick="MX.speed=${s};drawHUD()">x${s}</button>`).join("")}
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${[1,2,4,8].map(s=>`<button class="sbtn spd" data-s="${s}" onclick="MX.speed=${s};drawHUD()">x${s}</button>`).join("")}<button class="sbtn" onclick="tiToggle()">${L("팀 지시","Instructions")}</button>
       ${`<button class="sbtn red" onclick="callTO()">타임아웃</button>`}<button class="sbtn" onclick="skipMap()">이 맵 결과로 (보상 50%)</button></div></div>`;
   drawHUD();
 }
@@ -15415,7 +15465,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.76 · 12/03 15:21";
+const APP_VER="VCT MANAGE v1.77 · 12/03 15:31";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
