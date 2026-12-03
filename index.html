@@ -125,6 +125,7 @@
 .cocmpt td,.cocmpt th{text-align:center}.cocmpt td.pos{color:var(--mint);font-weight:700}
 .cotr .pvbar{grid-template-columns:110px 1fr 34px}
 .ngcl{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}.ngcl .yrs{margin:4px 0 6px}
+.mp{flex-wrap:wrap}.mp .wpn{display:block;width:100%;font-style:normal;font-size:10.5px;color:var(--mute);grid-column:1/-1;margin-top:1px}.mp .wpn i{font-style:normal;opacity:.7;margin-left:4px}.buyt{font-size:10px;padding:1px 6px;border-radius:3px;margin-left:6px;background:rgba(255,255,255,.08)}.buyt.b-eco{color:#f5c542}.buyt.b-full{color:#22C55E}.buyt.b-half{color:#93B4FF}.feed .fw{font-style:normal;font-size:10px;color:var(--mute);margin:0 3px}
 </style>
 <meta name="description" content="VCT 2026 실제 선수, 감독 데이터로 발로란트 프로게임단을 운영하는 웹 매니지먼트 게임">
 <meta property="og:title" content="VCT MANAGE 2.0 | 발로란트 프로게임단 키우기">
@@ -11628,21 +11629,62 @@ function teamMod(team){
   return v;
 }
 /* ---- light economy + round highlights (clutch / ace / thrifty) ---- */
-function buyFor(team){ const rn=MX.rn; if(rn===0||rn===12) return "pistol"; if(rn>=24) return "full";
-  const c=(MX.cash||{})[team]||0; return c>=3900?"full":c>=2400?"half":"eco"; }
-function spendFor(b,c){ return b==="pistol"?800:b==="full"?3900:b==="half"?Math.round(c*0.8):Math.min(c,400); }
-function econStart(R){ MX.cash=MX.cash||{me:800,op:800}; MX.lossN=MX.lossN||{me:0,op:0};
-  if(MX.rn===12){ MX.cash={me:800,op:800}; MX.lossN={me:0,op:0}; }
-  R.buy={me:buyFor("me"),op:buyFor("op")}; ["me","op"].forEach(t=>{ MX.cash[t]=Math.max(0,MX.cash[t]-spendFor(R.buy[t],MX.cash[t])); });
+/* ---- v1.76 per-player economy: credits, weapons, armor, drops, pick-ups (no Operator) ---- */
+const WPN={classic:{n:"Classic",c:0,m:-25},ghost:{n:"Ghost",c:500,m:-19},sheriff:{n:"Sheriff",c:800,m:-16},spectre:{n:"Spectre",c:1600,m:-9},bulldog:{n:"Bulldog",c:2050,m:-6},guardian:{n:"Guardian",c:2250,m:-4},phantom:{n:"Phantom",c:2900,m:0},vandal:{n:"Vandal",c:2900,m:0}};
+const ARM=[{n:"-",c:0,m:-9},{n:"Light",c:400,m:-4},{n:"Heavy",c:1000,m:0}];
+const isRifle=w=>w==="vandal"||w==="phantom";
+function wpnOf(p){ return p.wp||"classic"; }
+let WMUL=1.5, TM_K=0.7;   /* v1.76: economy snowballs small edges, so team-wide modifiers count a little less per duel */
+function wpnMod(pl){ const p=pl.ref; return ((WPN[wpnOf(p)]||WPN.classic).m+ARM[p.ar||0].m)*WMUL; }
+function rifleFor(p){ return (p.fight||55)>=(p.util||50)+4||(hash(p.id+"vp")%3===0)?"vandal":"phantom"; }
+function lossBonus(t){ return 1900+500*Math.min(2,(MX.lossN||{})[t]||0); }
+function sideP(t){ return t==="me"?MX.me:MX.op; }
+function teamAvgCr(t){ const a=sideP(t); return a.length?Math.round(a.reduce((s,p)=>s+(p.cr||0),0)/a.length):0; }
+function needFull(p){ return (isRifle(p.wp)?0:2900)+((p.ar||0)===2?0:1000); }
+function teamPhil(t){ try{ const id=t==="me"?G.coTeam[G.team]:G.coTeam[MX.o], c=id&&G.co[id]; return c?coPhlCur(c):null; }catch(e){ return null; } }
+function buyFor(team){ const rn=MX.rn; if(rn===0||rn===12) return "pistol"; const ps=sideP(team);
+  const sur=ps.reduce((s,p)=>s+Math.max(0,(p.cr||0)-needFull(p)),0), short0=ps.reduce((s,p)=>s+Math.max(0,needFull(p)-(p.cr||0)),0);
+  if(short0<=sur*0.85||ps.filter(p=>(p.cr||0)>=needFull(p)).length>=5) return "full";
+  const [a,b]=MX.score, mine=team==="me"?a:b, theirs=team==="me"?b:a, crit=rn===11||rn===23||rn>=24||theirs>=12||(mine<=theirs-4&&rn>6);
+  const nextOK=ps.filter(p=>(p.cr||0)+lossBonus(team)>=needFull(p)).length>=4, avg=teamAvgCr(team), ph=teamPhil(team);
+  if(crit&&avg>=1600) return "half";
+  if(avg>=2900) return "half";   /* bonus round / light buy */
+  if(!nextOK&&avg>=2200) return "half";
+  if(ph==="aggr"&&avg>=2000&&Math.random()<0.35) return "half";
+  return "eco"; }
+function buyPlayer(p,type){ const cr=()=>p.cr||0, pay=c=>{ p.cr=cr()-c; };
+  if(type==="pistol"){ p.wp=null; p.ar=0; const r=Math.random(); if((p.role==="duelist"||(p.fight||50)>=68)&&r<0.45){ p.wp="sheriff"; pay(800); } else if(r<0.55){ p.wp="ghost"; pay(500); } else { p.ar=1; pay(400); } return; }
+  if(type==="full"){ if(!isRifle(p.wp)&&cr()>=2900){ p.wp=rifleFor(p); pay(2900); } if((p.ar||0)<2&&cr()>=1000){ p.ar=2; pay(1000); } else if(!(p.ar)&&cr()>=400){ p.ar=1; pay(400); }
+    if(!isRifle(p.wp)&&WPN[wpnOf(p)].m<-9&&cr()>=1600){ p.wp="spectre"; pay(1600); } return; }
+  if(type==="half"){ if(!isRifle(p.wp)){ if(cr()>=3300){ p.wp=rifleFor(p); pay(2900); } else if(cr()>=2000&&WPN[wpnOf(p)].m<-9){ p.wp=(p.role==="duelist"?"spectre":(Math.random()<0.5?"spectre":"bulldog")); pay(WPN[p.wp].c); } else if(cr()>=800&&WPN[wpnOf(p)].m<-16){ p.wp="sheriff"; pay(800); } }
+    if(!(p.ar)&&cr()>=400){ p.ar=1; pay(400); } return; }
+  /* eco: keep what you have, buy at most a sidearm so next round is a full buy */
+  const keep=Math.max(0,needFull(p)-lossBonus(p.team)); if(!p.wp&&cr()-500>=keep&&Math.random()<0.5){ p.wp=Math.random()<0.6?"ghost":"sheriff"; pay(WPN[p.wp].c); } }
+function econStart(R){ MX.lossN=MX.lossN||{me:0,op:0};
+  const all=MX.me.concat(MX.op); if(MX.rn===0||MX.rn===12){ all.forEach(p=>{ p.cr=800; p.wp=null; p.ar=0; }); MX.lossN={me:0,op:0}; }
+  all.forEach(p=>{ if(p.cr==null){ p.cr=800; p.wp=null; p.ar=0; } });
+  R.buy={me:buyFor("me"),op:buyFor("op")}; R.drops=0;
+  ["me","op"].forEach(t=>{ const ps=sideP(t); ps.forEach(p=>buyPlayer(p,R.buy[t]));
+    if(R.buy[t]==="full"){ ps.filter(p=>!isRifle(p.wp)).forEach(p=>{ const d=ps.filter(x=>x!==p&&(x.cr||0)>=2900).sort((a,b)=>b.cr-a.cr)[0]; if(d){ d.cr-=2900; p.wp=rifleFor(p); R.drops++; if((p.ar||0)<2&&(p.cr||0)>=1000){ p.ar=2; p.cr-=1000; } } }); }
+    MX.cash[t]=teamAvgCr(t); });
   R.kills={}; R.clutch={}; }
-function buyMod(R,team){ const b=R.buy&&R.buy[team]; return b==="eco"?-17:b==="half"?-6:0; }
+function buyMod(R,team){ const ps=sideP(team); return ps.length?ps.reduce((s,p)=>s+(WPN[wpnOf(p)]||WPN.classic).m+ARM[p.ar||0].m,0)/ps.length:0; }
 function onKill(R,w,l){ R.kills[w.ref.id]=(R.kills[w.ref.id]||0)+1;
+  /* pick up a better gun from the body */
+  const lw=wpnOf(l.ref), ww=wpnOf(w.ref); if((WPN[lw]||WPN.classic).m>(WPN[ww]||WPN.classic).m+2){ w.ref.wp=lw; w.ref.pick=(w.ref.pick||0)+1; }
+  l.ref.wp=null; l.ref.ar=0;
+  try{ MX.ult=MX.ult||{}; MX.ult[w.ref.id]=Math.min(ULT_NEED,(MX.ult[w.ref.id]||0)+1); MX.ult[l.ref.id]=Math.min(ULT_NEED,(MX.ult[l.ref.id]||0)+1); }catch(e){}
   ["me","op"].forEach(t=>{ const mine=R.pl.filter(p=>p.team===t&&p.alive), opp=R.pl.filter(p=>p.team!==t&&p.alive);
     if(mine.length===1&&opp.length>=1&&!R.clutch[t]) R.clutch[t]={id:mine[0].ref.id,name:mine[0].ref.name,n:opp.length}; }); }
 function econEnd(R,winTeam){ const lose=winTeam==="me"?"op":"me";
-  MX.cash[winTeam]=Math.min(9000,MX.cash[winTeam]+3000); MX.lossN[winTeam]=0;
-  MX.lossN[lose]++; MX.cash[lose]=Math.min(9000,MX.cash[lose]+1900+500*Math.min(2,MX.lossN[lose]-1));
-  Object.keys(R.kills).forEach(id=>{ const t=MX.me.some(x=>x.id===id)?"me":"op"; MX.cash[t]=Math.min(9000,MX.cash[t]+200*R.kills[id]); }); }
+  MX.lossN[winTeam]=0; MX.lossN[lose]++; const lb=1900+500*Math.min(2,MX.lossN[lose]-1);
+  const alive=new Set(R.pl.filter(p=>p.alive).map(p=>p.ref.id));
+  sideP(winTeam).forEach(p=>{ p.cr=(p.cr||0)+3000; });
+  sideP(lose).forEach(p=>{ p.cr=(p.cr||0)+(alive.has(p.id)&&!(lose===R.atkTeam&&R.plant)?1000:lb); });
+  if(R.plant) sideP(R.atkTeam).forEach(p=>{ p.cr+=300; });
+  Object.keys(R.kills).forEach(id=>{ const p=MX.me.concat(MX.op).find(x=>x.id===id); if(p) p.cr+=200*R.kills[id]; });
+  MX.me.concat(MX.op).forEach(p=>{ p.cr=Math.min(9000,p.cr); if(!alive.has(p.id)){ p.wp=null; p.ar=0; } });
+  ["me","op"].forEach(t=>MX.cash[t]=teamAvgCr(t)); }
 function roundHighlights(R,winTeam){
   const ev=[]; const c=R.clutch[winTeam]; const lostT=winTeam==="me"?"op":"me";
   if(c&&(R.pl.some(p=>p.ref.id===c.id&&p.alive)||R.plant)) ev.push({k:"clutch",team:winTeam,id:c.id,name:c.name,t:`CLUTCH 1v${c.n}`});
@@ -11945,11 +11987,11 @@ function duelDmg(R,w,l,pa){ const pw=w===l?0.5:(w===l?pa:Math.max(pa,1-pa)), mar
   w.expT=R.tick+3; w.lastV=l;
   return {both}; }
 function rating(pl,R){
-  const p=pl.ref; let r=p.ovr+(p.fight-50)*0.13+plFormOf(p)+teamMod(pl.team)+(p.agMod||0)+((MX.cb&&MX.cb[pl.team])||0)+((R.tc&&R.tc[pl.team])||0)+(p.kpr?(p.kpr-0.72)*10:0);
+  const p=pl.ref; let r=p.ovr+(p.fight-50)*0.13+plFormOf(p)+teamMod(pl.team)*TM_K+(p.agMod||0)+((MX.cb&&MX.cb[pl.team])||0)+((R.tc&&R.tc[pl.team])||0)+(p.kpr?(p.kpr-0.72)*10:0);
   const ap=R.ap, dp=R.dp;
   if(pl.side==="atk") r+=R.tac; else r-=R.tac*0.5;
   try{ r+=abilMod(pl,R); }catch(e){}
-  r+=buyMod(R,pl.team);
+  r+=wpnMod(pl);
   if(pl.side==="def"){
     if(!R.plant) r+=9;   /* v1.75 side balance: defenders hold the map before the plant */
     if(!pl.path.length && !R.plant && dp.pat!=="retake") r+=1.5+(p.stab-50)*0.03;
@@ -11996,14 +12038,14 @@ function step(){
       const nA=R.pl.filter(x=>x.alive&&x.team===a.team).length, nB=R.pl.filter(x=>x.alive&&x.team===best.team).length;
       const pa=duelP(R,a,best,nA,nB);
       let [w,l]=Math.random()<pa?[a,best]:[best,a];
-      const dd=duelDmg(R,w,l,pa);
+      const dd=duelDmg(R,w,l,pa), kw=wpnOf(w.ref), lw0=wpnOf(l.ref);
       l.alive=false; w.ref.k++; w.ref.mk++; l.ref.d++; l.ref.md++; onKill(R,w,l); try{ msKill(R,w,l); }catch(e){}
-      if(dd.both){ w.alive=false; l.ref.k++; l.ref.mk++; w.ref.d++; w.ref.md++; onKill(R,l,w); try{ msKill(R,l,w); }catch(e){} MX.feed.unshift({w:l.ref.name,l:w.ref.name,team:l.team}); }
+      if(dd.both){ w.alive=false; l.ref.k++; l.ref.mk++; w.ref.d++; w.ref.md++; onKill(R,l,w); try{ msKill(R,l,w); }catch(e){} MX.feed.unshift({w:l.ref.name,l:w.ref.name,team:l.team,wp:lw0}); }
       let ac=0; R.pl.filter(t=>t.alive&&t.team===w.team&&t!==w&&Math.max(Math.abs(t.x-l.x),Math.abs(t.y-l.y))<=8).sort(()=>Math.random()-0.5).forEach(t=>{
         if(ac>=2) return; const pr=(AST_ROLE[t.ref.ag!=null?DB.agents[t.ref.ag][2]:t.ref.role]||0.3)*(0.6+(t.ref.apr||0.25))*(0.8+(t.ref.util||40)/200);
         if(Math.random()<pr){ t.ref.a++; t.ref.ma++; ac++; try{ msAssist(R,t); }catch(e){} } });
       R.shots.push({t:R.tick,a:[w.x,w.y],b:[l.x,l.y],team:w.team});
-      MX.feed.unshift({w:w.ref.name,l:l.ref.name,team:w.team}); MX.feed=MX.feed.slice(0,6);
+      MX.feed.unshift({w:w.ref.name,l:l.ref.name,team:w.team,wp:kw}); MX.feed=MX.feed.slice(0,6);
     }
   });
   try{ if(R.plant) postPlantAI(R); }catch(e){ console.error(e); }
@@ -12638,9 +12680,10 @@ function drawHUD(light){
   $("#mtSide").textContent=`R${MX.rn+1} | ${sideOf("me")==="atk"?"우리 공격":"우리 수비"} | ${MX.map} (${MX.mi+1}/${MX.maps.length})`;
   $("#mtSeries").textContent=`세트 ${MX.series[0]} : ${MX.series[1]}`;
   const al=new Map(MX.R.pl.map(p=>[p.ref,p.alive]));
-  const row=p=>`<div class="mp ${al.get(p)?"":"dead"}">${ricon(p.ag!=null?DB.agents[p.ag][2]:p.role,13)}<b>${esc(p.name)}<small>${p.ag!=null?agNm(DB.agents[p.ag]):""}</small></b><span>${p.mk}/${p.md}/${p.ma}</span></div>`;
-  $("#mtMe").innerHTML=`<div class="kdah">K / D / A (이번 세트)</div>`+MX.me.map(row).join(""); $("#mtOp").innerHTML=`<div class="kdah">K / D / A (이번 세트)</div>`+MX.op.map(row).join("");
-  $("#mtFeed").innerHTML=MX.feed.map(f=>f.sys?`<div class="sys">${esc(f.sys)}</div>`:`<div><span class="${f.team}">${esc(f.w)}</span> &gt; <span class="${f.team==="me"?"op":"me"}">${esc(f.l)}</span></div>`).join("");
+  const row=p=>`<div class="mp ${al.get(p)?"":"dead"}">${ricon(p.ag!=null?DB.agents[p.ag][2]:p.role,13)}<b>${esc(p.name)}<small>${p.ag!=null?agNm(DB.agents[p.ag]):""}</small></b><span>${p.mk}/${p.md}/${p.ma}</span><em class="wpn">${esc((WPN[wpnOf(p)]||WPN.classic).n)}${p.ar?` · ${ARM[p.ar].n}`:""} <i>${L("크레딧","cr")} ${p.cr||0}</i></em></div>`;
+  const bl=t=>{ const b=MX.R.buy&&MX.R.buy[t]; return b?`<span class="buyt b-${b}">${({pistol:L("피스톨","Pistol"),full:L("풀바이","Full buy"),half:L("포스/하프","Force/half"),eco:L("에코","Eco")})[b]}${t==="me"&&MX.R.drops?` · ${L("드랍","drops")} ${MX.R.drops}`:""}</span>`:""; };
+  $("#mtMe").innerHTML=`<div class="kdah">K / D / A (이번 세트) ${bl("me")}</div>`+MX.me.map(row).join(""); $("#mtOp").innerHTML=`<div class="kdah">K / D / A (이번 세트) ${bl("op")}</div>`+MX.op.map(row).join("");
+  $("#mtFeed").innerHTML=MX.feed.map(f=>f.sys?`<div class="sys">${esc(f.sys)}</div>`:`<div><span class="${f.team}">${esc(f.w)}</span> <i class="fw">${f.wp?esc((WPN[f.wp]||{}).n||""):"&gt;"}</i> <span class="${f.team==="me"?"op":"me"}">${esc(f.l)}</span></div>`).join("");
   const bm=buffSum("me"), bo=buffSum("op");
   $("#mtBuff").innerHTML=`<span>타임아웃 ${MX.to[0]}</span>${bm?`<span class="pos">우리 버프 ${bm>0?"+":""}${bm.toFixed(1)}</span>`:""}${bo?`<span class="neg">상대 버프 +${bo.toFixed(1)}</span>`:""}`;
   if(!light){ document.querySelectorAll(".spd").forEach(b=>b.classList.toggle("on",+b.dataset.s===MX.speed)); drawPlan(); }
@@ -15372,7 +15415,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.75 · 12/03 15:13";
+const APP_VER="VCT MANAGE v1.76 · 12/03 15:21";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
