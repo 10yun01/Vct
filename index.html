@@ -127,6 +127,7 @@
 .ngcl{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}.ngcl .yrs{margin:4px 0 6px}
 .mp{flex-wrap:wrap}.mp .wpn{display:block;width:100%;font-style:normal;font-size:10.5px;color:var(--mute);grid-column:1/-1;margin-top:1px}.mp .wpn i{font-style:normal;opacity:.7;margin-left:4px}.buyt{font-size:10px;padding:1px 6px;border-radius:3px;margin-left:6px;background:rgba(255,255,255,.08)}.buyt.b-eco{color:#f5c542}.buyt.b-full{color:#22C55E}.buyt.b-half{color:#93B4FF}.feed .fw{font-style:normal;font-size:10px;color:var(--mute);margin:0 3px}
 .tibox{margin:4px 0 14px}.tirow{display:grid;grid-template-columns:96px 1fr 120px;gap:10px;align-items:center;font-size:12.5px;margin:5px 0}.tirow b{font-weight:600;color:var(--mint)}.tipop{display:none}.tipop.on{display:block;background:#141414;border:1px solid #2E2E2E;border-radius:6px;padding:8px 12px;margin-top:6px}
+.wpl{font-size:11px;color:var(--mute);display:flex;align-items:center;gap:6px;justify-content:center;margin-top:2px}.wpsvg{display:block}.tlw .tlr,.anl .tlr{display:flex;gap:2px;justify-content:center;flex-wrap:wrap;margin:5px 0}.tlr i{width:17px;height:17px;font-size:9px;font-style:normal;display:flex;align-items:center;justify-content:center;border-radius:2px;color:#fff}.tlr i.me{background:rgba(220,38,38,.8)}.tlr i.op{background:rgba(37,99,235,.8)}.tlr i.half{margin-left:8px}.feed .sys.cmt{font-style:italic;color:#e5d29a}.anl{margin-top:12px;text-align:left}.anlg{display:flex;gap:22px;flex-wrap:wrap;justify-content:center}
 </style>
 <meta name="description" content="VCT 2026 실제 선수, 감독 데이터로 발로란트 프로게임단을 운영하는 웹 매니지먼트 게임">
 <meta property="og:title" content="VCT MANAGE 2.0 | 발로란트 프로게임단 키우기">
@@ -11610,7 +11611,7 @@ function openMatch(){
 }
 function initMapState(){
   const m=MX.maps[MX.mi]; MX.M=buildGrid(m); MX.map=m;
-  MX.score=[0,0]; MX.tiOp=null; MX.coLog=[]; MX.halfAsk=false; MX.rn=0; MX.cuse={atk:{sig:"",n:0},def:{sig:"",n:0}}; MX.cash={me:800,op:800}; MX.lossN={me:0,op:0}; MX.to=[2,2]; MX.buff={me:[],op:[]}; MX.streak=[0,0]; MX.feed=[]; MX.paused=false; MX.read=0; MX.rlog=[];
+  MX.score=[0,0]; MX.tiOp=null; MX.wpH=null; MX._mp=null; MX.cmtU=null; MX.coLog=[]; MX.halfAsk=false; MX.rn=0; MX.cuse={atk:{sig:"",n:0},def:{sig:"",n:0}}; MX.cash={me:800,op:800}; MX.lossN={me:0,op:0}; MX.to=[2,2]; MX.buff={me:[],op:[]}; MX.streak=[0,0]; MX.feed=[]; MX.paused=false; MX.read=0; MX.rlog=[];
   MX.igl={me:{hist:[],cur:{},keep:{atk:0,def:0}},op:{hist:[],cur:{},keep:{atk:0,def:0}}};
   MX.meAtk=MX.meAtkArr?!!MX.meAtkArr[MX.mi]:Math.random()<0.5;
   MX.me.concat(MX.op).forEach(p=>{ p.mk=0; p.md=0; p.ma=0; });
@@ -11665,6 +11666,7 @@ function buyPlayer(p,type){ const cr=()=>p.cr||0, pay=c=>{ p.cr=cr()-c; };
 function econStart(R){ MX.lossN=MX.lossN||{me:0,op:0};
   const all=MX.me.concat(MX.op); if(MX.rn===0||MX.rn===12){ all.forEach(p=>{ p.cr=800; p.wp=null; p.ar=0; }); MX.lossN={me:0,op:0}; }
   all.forEach(p=>{ if(p.cr==null){ p.cr=800; p.wp=null; p.ar=0; } });
+  R.cr0={me:teamAvgCr("me"),op:teamAvgCr("op")};
   R.buy={me:buyFor("me"),op:buyFor("op")}; R.drops=0;
   ["me","op"].forEach(t=>{ const ps=sideP(t); ps.forEach(p=>buyPlayer(p,R.buy[t]));
     if(R.buy[t]==="full"){ ps.filter(p=>!isRifle(p.wp)).forEach(p=>{ const d=ps.filter(x=>x!==p&&(x.cr||0)>=2900).sort((a,b)=>b.cr-a.cr)[0]; if(d){ d.cr-=2900; p.wp=rifleFor(p); R.drops++; if((p.ar||0)<2&&(p.cr||0)>=1000){ p.ar=2; p.cr-=1000; } } }); }
@@ -11677,7 +11679,7 @@ function onKill(R,w,l){ R.kills[w.ref.id]=(R.kills[w.ref.id]||0)+1;
   l.ref.wp=null; l.ref.ar=0;
   try{ MX.ult=MX.ult||{}; MX.ult[w.ref.id]=Math.min(ULT_NEED,(MX.ult[w.ref.id]||0)+1); MX.ult[l.ref.id]=Math.min(ULT_NEED,(MX.ult[l.ref.id]||0)+1); }catch(e){}
   ["me","op"].forEach(t=>{ const mine=R.pl.filter(p=>p.team===t&&p.alive), opp=R.pl.filter(p=>p.team!==t&&p.alive);
-    if(mine.length===1&&opp.length>=1&&!R.clutch[t]) R.clutch[t]={id:mine[0].ref.id,name:mine[0].ref.name,n:opp.length}; }); }
+    if(mine.length===1&&opp.length>=1&&!R.clutch[t]){ R.clutch[t]={id:mine[0].ref.id,name:mine[0].ref.name,n:opp.length}; if(opp.length>=2) cmt(R,"clutch",{w:mine[0].ref.name,n:opp.length}); } }); }
 function econEnd(R,winTeam){ const lose=winTeam==="me"?"op":"me";
   MX.lossN[winTeam]=0; MX.lossN[lose]++; const lb=1900+500*Math.min(2,MX.lossN[lose]-1);
   const alive=new Set(R.pl.filter(p=>p.alive).map(p=>p.ref.id));
@@ -11689,7 +11691,7 @@ function econEnd(R,winTeam){ const lose=winTeam==="me"?"op":"me";
   ["me","op"].forEach(t=>MX.cash[t]=teamAvgCr(t)); }
 function roundHighlights(R,winTeam){
   const ev=[]; const c=R.clutch[winTeam]; const lostT=winTeam==="me"?"op":"me";
-  if(c&&(R.pl.some(p=>p.ref.id===c.id&&p.alive)||R.plant)) ev.push({k:"clutch",team:winTeam,id:c.id,name:c.name,t:`CLUTCH 1v${c.n}`});
+  if(c&&(R.pl.some(p=>p.ref.id===c.id&&p.alive)||R.plant)){ ev.push({k:"clutch",team:winTeam,id:c.id,name:c.name,t:`CLUTCH 1v${c.n}`}); try{ const cp=R.pl.find(p=>p.ref.id===c.id); if(cp){ const s=stOf(cp.ref); s.cl=(s.cl||0)+1; } }catch(e){} }
   Object.keys(R.kills).forEach(id=>{ if(R.kills[id]>=5){ const p=R.pl.find(x=>x.ref.id===id); ev.push({k:"ace",team:p?p.team:winTeam,id,name:p?p.ref.name:id,t:"ACE"}); } });
   const wb=R.buy[winTeam], lb=R.buy[lostT]; if(wb==="eco"&&lb==="full") ev.push({k:"thrifty",team:winTeam,t:"THRIFTY",name:winTeam==="me"?T(G.team).name:T(MX.o).name});
   ev.forEach(e=>{ MX.feed.unshift({sys:`${e.t}: ${e.name}`}); if(e.team==="me") hlMorale(e); if(!MX.skip) hlFX(e); });
@@ -11950,7 +11952,7 @@ function startRound(){
   R.pl.forEach(p=>{ p.hp=100; p.still=0; }); R.trades=0;
   R.tac=tacBonus(ap,dp,{target:R.target||sp.sites[0]});
   try{ abilInit(R); }catch(e){ console.error(e); R.fx=null; }
-  R.buy=R0.buy; R.drops=R0.drops; R.kills={}; R.clutch={}; msRoundStart(R);
+  R.buy=R0.buy; R.drops=R0.drops; R.cr0=R0.cr0; R.kills={}; R.clutch={}; msRoundStart(R);
   MX.R=R; nextGoal(R); drawHUD(); drawPlan();
 }
 function goalCell(R,item){ const M=MX.M; if(item.site){ if(!R.target) return rpick(M.cells(MX.M.sp.mid)); return rpick(M.cells(R.target)); } return rpick(M.cells(item.room)); }
@@ -11987,7 +11989,7 @@ function duelP(R,a,b,nA,nB){ const K=DUEL_K;
 function duelDmg(R,w,l,pa){ const pw=w===l?0.5:(w===l?pa:Math.max(pa,1-pa)), margin=Math.abs(pa-0.5)*2; let both=false;
   if(Math.random()<0.62*(1-margin*0.6)){ const dmg=Math.round(15+Math.random()*70*(1-margin*0.4)); w.hp=(w.hp==null?100:w.hp)-dmg; if(w.hp<=0){ if(Math.random()<0.35) both=true; w.hp=both?0:1+Math.floor(Math.random()*9); } }
   /* trade bookkeeping */
-  if(l.expT>=R.tick&&l.lastV&&l.lastV.team===w.team){ R.trades=(R.trades||0)+1; const s=stOf(w.ref); s.tr=(s.tr||0)+1; }
+  if(l.expT>=R.tick&&l.lastV&&l.lastV.team===w.team){ R.trades=(R.trades||0)+1; R.trT=R.trT||{}; R.trT[w.team]=(R.trT[w.team]||0)+1; const s=stOf(w.ref); s.tr=(s.tr||0)+1; cmt(R,"trade",{w:w.ref.name}); }
   w.expT=R.tick+3; w.lastV=l;
   return {both}; }
 /* ================= v1.77 TEAM INSTRUCTIONS + IGL MID-ROUND CALLS ================= */
@@ -12018,7 +12020,7 @@ function tiUtil(pl,R,v){ const u=tiOf(pl.team).util; return v*(R.plant?1-0.08*u:
 function antiEcoEdge(R,p,foe){ const b=R.buy; if(!b) return 0; return b[p.team]==="full"&&b[foe.team]==="eco"?DUEL_K*0.14:0; }
 /* IGL calls during the round */
 function iglQ(team){ try{ const ids=team==="me"?starters().map(r=>r.id):rosterOf(MX.o).slice(0,5), id=iglOf(ids,team==="me"?G.team:MX.o); return Math.max(0.2,Math.min(1.3,((id?iglVal(P(id)):50)-40)/40)); }catch(e){ return 0.6; } }
-function callFeed(R,team,ko,en){ R.calls=(R.calls||[]).concat([{t:R.tick,team,c:en}]); if(!MX.skip&&MX.feed){ MX.feed.unshift({sys:`${team==="me"?T(G.team).name:T(MX.o).name} IGL: ${L(ko,en)}`}); } }
+function callFeed(R,team,ko,en){ R.calls=(R.calls||[]).concat([{t:R.tick,team,c:en}]); if(!MX.skip&&MX.feed){ MX.feed.unshift({sys:`${team==="me"?T(G.team).name:T(MX.o).name} IGL: ${L(ko,en)}`}); if(Math.random()<0.3) cmt(R,"call",{}); } }
 function iglCall(R){ if(R.plant||R.over) return; const M=MX.M, sp=M.sp, atk=R.pl.filter(p=>p.side==="atk"&&p.alive), def=R.pl.filter(p=>p.side==="def"&&p.alive);
   if(!atk.length||!def.length) return;
   /* attack: the site is stacked -> rotate to the other site */
@@ -12034,6 +12036,60 @@ function iglCall(R){ if(R.plant||R.over) return; const M=MX.M, sp=M.sp, atk=R.pl
   /* defense: read the hit early and rotate faster */
   if(R.rotAt!=null&&R.tick===R.rotAt+1&&!R.dCall){ const q=iglQ(R.defTeam); if(Math.random()<0.55*q){ R.dCall=true; def.forEach(d=>{ if(d.wait>0) d.wait=Math.max(0,d.wait-Math.round(1+2*q)); }); callFeed(R,R.defTeam,`${R.target} 쪽이다, 빨리 돌아!`,`It's ${R.target}, rotate fast!`); } }
 }
+
+/* ================= v1.78 LIVE WIN PROBABILITY, TIMELINE, COMMENTARY, ANALYTICS ================= */
+function rdQ(){ const pw=MX.pWin==null?0.5:MX.pWin; return Math.max(0.3,Math.min(0.7,0.5+(pw-0.5)*0.22)); }
+function mapP(a,b,q){ MX._mp=MX._mp||{}; const key=a+":"+b+":"+q.toFixed(3); if(MX._mp[key]!=null) return MX._mp[key];
+  let v; if(a>=13&&a-b>=2) v=1; else if(b>=13&&b-a>=2) v=0;
+  else if(a>=12&&b>=12){ const po=q*q/(q*q+(1-q)*(1-q)); v=a===b?po:a>b?q+(1-q)*po:q*po; }
+  else v=q*mapP(a+1,b,q)+(1-q)*mapP(a,b+1,q);
+  MX._mp[key]=v; return v; }
+function rdLive(R){ if(!R) return rdQ(); const al=t=>R.pl.filter(p=>p.team===t&&p.alive).length, atkMe=R.atkTeam==="me";
+  let x=Math.log(rdQ()/(1-rdQ()))+0.62*(al("me")-al("op"));
+  if(R.plant){ const left=Math.max(0,45-(R.tick-R.ptick))/45; x+=(atkMe?1:-1)*(0.9+0.8*(1-left)); }
+  else if(R.tick>80) x+=(atkMe?-1:1)*(R.tick-80)/25;
+  try{ x+=(buyMod(R,"me")-buyMod(R,"op"))*WMUL/16; }catch(e){}
+  if(R.over) return R.winner===(atkMe?"atk":"def")?1:0;
+  return 1/(1+Math.exp(-x)); }
+function wpLive(){ if(!MX||!MX.score) return 0.5; const [a,b]=MX.score, q=rdQ(), r=MX.R&&!MX.R.over?rdLive(MX.R):null;
+  return r==null?mapP(a,b,q):r*mapP(a+1,b,q)+(1-r)*mapP(a,b+1,q); }
+function wpSVG(arr,w,h,live){ const pts=arr.concat(live!=null?[live]:[]); if(pts.length<2) return "";
+  const n=Math.max(pts.length-1,1), X=i=>(i/n*w).toFixed(1), Y=v=>((1-v)*h).toFixed(1);
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" class="wpsvg"><line x1="0" y1="${h/2}" x2="${w}" y2="${h/2}" stroke="#444" stroke-dasharray="2 3"/><polyline fill="none" stroke="var(--mint)" stroke-width="1.6" points="${pts.map((v,i)=>X(i)+","+Y(v)).join(" ")}"/><circle cx="${X(pts.length-1)}" cy="${Y(pts[pts.length-1])}" r="2.6" fill="var(--mint)"/></svg>`; }
+const HOW_IC={spike:"💣",elim:"✕",defuse:"✂",time:"⏱"};
+function howTxt(h){ return ({spike:L("스파이크 폭발","Spike detonated"),elim:L("전멸","Elimination"),defuse:L("해체","Defuse"),time:L("시간 초과","Time out")})[h]||""; }
+function tlHTML(rl){ return `<div class="tlr">${rl.map(x=>`<i class="${x.win} ${x.rn===12?"half":""}" title="R${x.rn} ${x.win==="me"?T(G.team).name:T(MX.o).name} | ${howTxt(x.how)}${x.buy?` | ${x.buy.me}/${x.buy.op}`:""}">${HOW_IC[x.how]||""}</i>`).join("")}</div>`; }
+/* commentary: short caster lines on key moments, never the same line twice in a map */
+const CMT={
+  fb:[["{w}이 첫 킬을 가져갑니다!","{w} draws first blood!"],["{w}의 오프닝 픽!","Opening pick from {w}!"],["{l}이 가장 먼저 쓰러집니다.","{l} goes down first."],["{w}, 과감한 진입으로 첫 킬!","{w} takes the entry!"]],
+  trade:[["{w}이 바로 받아칩니다, 트레이드!","{w} trades it right back!"],["깔끔한 트레이드, {w}!","Clean trade by {w}!"],["{w}이 동료의 복수를 합니다.","{w} avenges the teammate."]],
+  plant:[["스파이크 설치! 이제 수비가 들어와야 합니다.","Spike is down! Defenders must retake."],["{s} 사이트 설치 완료.","Plant on {s}."],["설치까지 성공, 공격이 유리해졌습니다.","They get the plant off."]],
+  clutch:[["1대{n} 상황, {w}의 어깨에 라운드가 걸렸습니다.","1v{n}, it's all on {w}."],["{w} 혼자 남았습니다. 1대{n}!","{w} is the last one standing, 1v{n}!"]],
+  call:[["IGL의 콜이 빛을 볼까요?","Will the IGL's call pay off?"],["판단이 빠릅니다, 방향을 틀어요.","Quick decision, they switch it up."]],
+  eco:[["에코 라운드인데 버텨 내고 있습니다!","They're holding on the eco!"]] };
+function cmt(R,k,d){ if(MX.skip||!MX.feed||!CMT[k]) return; MX.cmtU=MX.cmtU||{}; const used=MX.cmtU[k]=MX.cmtU[k]||[]; let pool=CMT[k].map((x,i)=>i).filter(i=>!used.includes(i)); if(!pool.length){ used.length=0; pool=CMT[k].map((x,i)=>i); }
+  const i=pool[Math.floor(Math.random()*pool.length)]; used.push(i); let t=L(CMT[k][i][0],CMT[k][i][1]); for(const key in (d||{})) t=t.split("{"+key+"}").join(d[key]); MX.feed.unshift({sys:t,cmt:true}); }
+/* post-map analytics */
+function mapAnalytics(rl,wpH){ if(!rl||!rl.length) return ""; const me="me", f=fn=>rl.filter(fn).length, pc=(a,b)=>b?Math.round(a/b*100)+"%":"-";
+  const row=(lab,a,b)=>`<tr><td>${lab}</td><td class="num">${a}</td><td class="num">${b}</td></tr>`, op="op";
+  const T2=t=>({fb:f(x=>x.fb===t),fbw:f(x=>x.fb===t&&x.win===t),tr:rl.reduce((s,x)=>s+((x.trT||{})[t]||0),0),cl:f(x=>x.win===t&&x.cl>0),pl:f(x=>x.plant&&x.atk===t),plw:f(x=>x.plant&&x.atk===t&&x.win===t),
+    rt:f(x=>x.plant&&x.atk!==t),rtw:f(x=>x.plant&&x.atk!==t&&x.win===t),pis:f(x=>(x.rn===1||x.rn===13)&&x.win===t),eco:f(x=>x.buy&&x.buy[t]==="eco"),ecow:f(x=>x.buy&&x.buy[t]==="eco"&&x.win===t),
+    frc:f(x=>x.buy&&x.buy[t]==="half"),frcw:f(x=>x.buy&&x.buy[t]==="half"&&x.win===t),atk:f(x=>x.atk===t),atkw:f(x=>x.atk===t&&x.win===t),def:f(x=>x.atk!==t),defw:f(x=>x.atk!==t&&x.win===t),calls:rl.reduce((s,x)=>s+((x.calls||{})[t]||0),0)});
+  const A=T2(me), B=T2(op);
+  const cr=rl.filter(x=>x.cr0), W=300, H=60, mx=9000; const line=(t,c)=>cr.length>1?`<polyline fill="none" stroke="${c}" stroke-width="1.5" points="${cr.map((x,i)=>(i/(cr.length-1)*W).toFixed(1)+","+((1-x.cr0[t]/mx)*H).toFixed(1)).join(" ")}"/>`:"";
+  return `<div class="anl"><div class="anlg"><div><div class="sub">${L("승리 확률 흐름","Win probability")}</div>${wpSVG(wpH||[],300,70)}${tlHTML(rl)}</div>
+      <div><div class="sub">${L("라운드 시작 평균 크레딧","Avg credits at round start")} <span style="color:#FF4655">■</span> ${esc(T(G.team).name)} <span style="color:#3B82F6">■</span> ${esc(T(MX.o).name)}</div><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="wpsvg">${line("me","#FF4655")}${line("op","#3B82F6")}</svg></div></div>
+    <table class="tbl" style="font-size:12px;margin-top:8px"><tr><th></th><th>${esc(T(G.team).name)}</th><th>${esc(T(MX.o).name)}</th></tr>
+      ${row(L("공격 / 수비 라운드 승률","Attack / defense rounds"),`${pc(A.atkw,A.atk)} / ${pc(A.defw,A.def)}`,`${pc(B.atkw,B.atk)} / ${pc(B.defw,B.def)}`)}
+      ${row(L("피스톨 라운드","Pistol rounds"),`${A.pis}/2`,`${B.pis}/2`)}
+      ${row(L("첫 킬 → 라운드 승리","First blood → round win"),`${A.fbw}/${A.fb} (${pc(A.fbw,A.fb)})`,`${B.fbw}/${B.fb} (${pc(B.fbw,B.fb)})`)}
+      ${row(L("트레이드 킬","Trade kills"),A.tr,B.tr)}
+      ${row(L("클러치 승리","Clutches won"),A.cl,B.cl)}
+      ${row(L("설치 후 승률","Post-plant win"),`${A.plw}/${A.pl} (${pc(A.plw,A.pl)})`,`${B.plw}/${B.pl} (${pc(B.plw,B.pl)})`)}
+      ${row(L("리테이크 성공","Retakes"),`${A.rtw}/${A.rt}`,`${B.rtw}/${B.rt}`)}
+      ${row(L("에코 라운드 승리","Eco rounds won"),`${A.ecow}/${A.eco}`,`${B.ecow}/${B.eco}`)}
+      ${row(L("포스/하프 라운드 승리","Force/half rounds won"),`${A.frcw}/${A.frc}`,`${B.frcw}/${B.frc}`)}
+      ${row(L("IGL 라운드 중 콜","IGL mid-round calls"),A.calls,B.calls)}</table></div>`; }
 
 function rating(pl,R){
   const p=pl.ref; let r=p.ovr+(p.fight-50)*0.13+plFormOf(p)+teamMod(pl.team)*TM_K+(p.agMod||0)+((MX.cb&&MX.cb[pl.team])||0)+((R.tc&&R.tc[pl.team])||0)+(p.kpr?(p.kpr-0.72)*10:0);
@@ -12118,7 +12174,7 @@ function step(){
     R.faked=true; MX.feed.unshift({sys:`${R.ap.fake} 사이트에 스킬 소리`}); }
   if(!R.plant && R.target){
     const on=atk.filter(p=>M.zone[p.y][p.x]===R.target);
-    if(on.length && !atk.some(p=>busy.has(p))){ R.pp++; if(R.pp>=6){ R.plant=[on[0].x,on[0].y]; R.ptick=R.tick;
+    if(on.length && !atk.some(p=>busy.has(p))){ R.pp++; if(R.pp>=6){ R.plant=[on[0].x,on[0].y]; R.ptick=R.tick; cmt(R,"plant",{s:R.target});
         def.forEach(d=>{ d.goal=R.plant; d.path=bfs(M,[d.x,d.y],R.plant); d.wait=R.dp.pat==="retake"?rint(4,7):rint(0,3); d.q=[]; });
         atk.forEach(a=>{ a.ppG=null; }); try{ postPlantAI(R); }catch(e){ atk.forEach(a=>{ if(!a.cur||!a.cur.site||!a.path.length){ a.q=[]; a.cur={site:true}; a.goal=rpick(M.cells(R.target)); a.path=bfs(M,[a.x,a.y],a.goal); } }); } } }
     if((on.length||R.hitSite===R.target) && !R.rotAt){ R.rotAt=R.tick;
@@ -12128,20 +12184,21 @@ function step(){
   nextGoal(R);
   try{ iglCall(R); }catch(e){ console.error(e); }
   let win=null;
-  if(!atk.length) win="def"; else if(!def.length) win="atk";
-  else if(!R.plant && R.tick>=115) win="def";
-  else if(R.plant && R.tick-R.ptick>=45) win="atk";
+  if(!atk.length){ win="def"; R.how="elim"; } else if(!def.length){ win="atk"; R.how="elim"; }
+  else if(!R.plant && R.tick>=115){ win="def"; R.how="time"; }
+  else if(R.plant && R.tick-R.ptick>=45){ win="atk"; R.how="spike"; }
   else if(R.plant){ /* defuse: a defender sits on the spike with no attacker close by */
     const dz=def.find(d=>Math.max(Math.abs(d.x-R.plant[0]),Math.abs(d.y-R.plant[1]))<=1&&!d.save&&!(d.mol>=R.tick)&&!(d.blind>R.tick)), near=dz&&atk.some(a=>{ const dd=Math.max(Math.abs(a.x-dz.x),Math.abs(a.y-dz.y)); return dd<=2||dd<=Math.round(6*(M.spd||1))&&los(M,[a.x,a.y],[dz.x,dz.y]); });
-    R.dfz=dz&&!near?(R.dfz||0)+1:0; if(R.dfz>=7){ win="def"; R.defused=true; if(!MX.skip&&MX.feed) MX.feed.unshift({sys:L("스파이크 해체","Spike defused","スパイク解除","炸弹拆除")}); } }
+    R.dfz=dz&&!near?(R.dfz||0)+1:0; if(R.dfz>=7){ win="def"; R.defused=true; R.how="defuse"; if(!MX.skip&&MX.feed) MX.feed.unshift({sys:L("스파이크 해체","Spike defused","スパイク解除","炸弹拆除")}); } }
   if(win){ R.over=true; R.winner=win; endRound(win); }
 }
 function endRound(win){
   const R=MX.R, meWon = sideOf("me")===win;
   MX.igl[R.atkTeam].hist.push({side:"atk",pat:R.ap.pat,won:win==="atk"});
   MX.igl[R.defTeam].hist.push({side:"def",pat:R.dp.pat,won:win==="def"});
-  MX.rlog.push({rn:MX.rn+1,atk:R.atkTeam,ap:R.ap.pat,target:R.target,dp:R.dp.pat,win:meWon?"me":"op",buy:R.buy?Object.assign({},R.buy):null,fb:R.fbTeam||null,k:(R.deaths||[]).length,tr:R.trades||0,plant:!!R.plant,dfz:!!R.defused,cl:R.clutch&&R.clutch[meWon?"me":"op"]?R.clutch[meWon?"me":"op"].n:0,tk:R.tick,hp:R.hpLog||null});
+  MX.rlog.push({rn:MX.rn+1,atk:R.atkTeam,ap:R.ap.pat,target:R.target,dp:R.dp.pat,win:meWon?"me":"op",buy:R.buy?Object.assign({},R.buy):null,fb:R.fbTeam||null,k:(R.deaths||[]).length,tr:R.trades||0,plant:!!R.plant,dfz:!!R.defused,cl:R.clutch&&R.clutch[meWon?"me":"op"]?R.clutch[meWon?"me":"op"].n:0,tk:R.tick,hp:null,how:R.how||null,trT:R.trT||null,calls:(R.calls||[]).reduce((o,c)=>(o[c.team]=(o[c.team]||0)+1,o),{}),cr0:R.cr0||null});
   MX.score[meWon?0:1]++;
+  try{ MX.wpH=MX.wpH||[mapP(0,0,rdQ())]; MX.wpH.push(mapP(MX.score[0],MX.score[1],rdQ())); }catch(e){}
   try{ econEnd(R,meWon?"me":"op"); roundHighlights(R,meWon?"me":"op"); msRoundEnd(R); }catch(e){ console.error(e); }
   if(meWon){ MX.streak[0]=Math.max(0,MX.streak[0])+1; MX.streak[1]=Math.min(0,MX.streak[1])-1; } else { MX.streak[1]=Math.max(0,MX.streak[1])+1; MX.streak[0]=Math.min(0,MX.streak[0])-1; }
   ["me","op"].forEach(t=>{ MX.buff[t].forEach(b=>b.n--); MX.buff[t]=MX.buff[t].filter(b=>b.n>0); });
@@ -12729,11 +12786,12 @@ function drawHUD(light){
   $("#mtScore").innerHTML=`<span class="me">${MX.score[0]}</span><i>:</i><span class="op">${MX.score[1]}</span>`;
   $("#mtSide").textContent=`R${MX.rn+1} | ${sideOf("me")==="atk"?"우리 공격":"우리 수비"} | ${MX.map} (${MX.mi+1}/${MX.maps.length})`;
   $("#mtSeries").textContent=`세트 ${MX.series[0]} : ${MX.series[1]}`;
+  try{ const wp=wpLive(), e=$("#mtWP"); if(e){ if(!MX.wpH) MX.wpH=[mapP(0,0,rdQ())]; e.innerHTML=`${L("승리 확률","Win prob")} <b style="color:${wp>=0.5?"var(--mint)":"var(--red)"}">${Math.round(wp*100)}%</b>${wpSVG(MX.wpH,130,26,wp)}`; } const tl=$("#mtTL"); if(tl) tl.innerHTML=tlHTML(MX.rlog||[]); }catch(e){}
   const al=new Map(MX.R.pl.map(p=>[p.ref,p.alive]));
   const row=p=>`<div class="mp ${al.get(p)?"":"dead"}">${ricon(p.ag!=null?DB.agents[p.ag][2]:p.role,13)}<b>${esc(p.name)}<small>${p.ag!=null?agNm(DB.agents[p.ag]):""}</small></b><span>${p.mk}/${p.md}/${p.ma}</span><em class="wpn">${esc((WPN[wpnOf(p)]||WPN.classic).n)}${p.ar?` · ${ARM[p.ar].n}`:""} <i>${L("크레딧","cr")} ${p.cr||0}</i></em></div>`;
   const bl=t=>{ const b=MX.R.buy&&MX.R.buy[t]; return b?`<span class="buyt b-${b}">${({pistol:L("피스톨","Pistol"),full:L("풀바이","Full buy"),half:L("포스/하프","Force/half"),eco:L("에코","Eco")})[b]}${t==="me"&&MX.R.drops?` · ${L("드랍","drops")} ${MX.R.drops}`:""}</span>`:""; };
   $("#mtMe").innerHTML=`<div class="kdah">K / D / A (이번 세트) ${bl("me")}</div>`+MX.me.map(row).join(""); $("#mtOp").innerHTML=`<div class="kdah">K / D / A (이번 세트) ${bl("op")}</div>`+MX.op.map(row).join("");
-  $("#mtFeed").innerHTML=MX.feed.map(f=>f.sys?`<div class="sys">${esc(f.sys)}</div>`:`<div><span class="${f.team}">${esc(f.w)}</span> <i class="fw">${f.wp?esc((WPN[f.wp]||{}).n||""):"&gt;"}</i> <span class="${f.team==="me"?"op":"me"}">${esc(f.l)}</span></div>`).join("");
+  $("#mtFeed").innerHTML=MX.feed.map(f=>f.sys?`<div class="sys ${f.cmt?"cmt":""}">${esc(f.sys)}</div>`:`<div><span class="${f.team}">${esc(f.w)}</span> <i class="fw">${f.wp?esc((WPN[f.wp]||{}).n||""):"&gt;"}</i> <span class="${f.team==="me"?"op":"me"}">${esc(f.l)}</span></div>`).join("");
   const bm=buffSum("me"), bo=buffSum("op");
   $("#mtBuff").innerHTML=`<span>타임아웃 ${MX.to[0]}</span>${bm?`<span class="pos">우리 버프 ${bm>0?"+":""}${bm.toFixed(1)}</span>`:""}${bo?`<span class="neg">상대 버프 +${bo.toFixed(1)}</span>`:""}`;
   if(!light){ document.querySelectorAll(".spd").forEach(b=>b.classList.toggle("on",+b.dataset.s===MX.speed)); drawPlan(); }
@@ -12742,8 +12800,9 @@ function renderMatchUI(){
   const t=T(G.team), o=T(MX.o);
   $("#mtBox").innerHTML=`<div class="mhead">
       <div class="mt l">${logoImg(t)}<b>${t.name}</b></div>
-      <div class="mc"><div id="mtSeries" class="ser"></div><div id="mtScore" class="sc"></div><div id="mtSide" class="sd"></div></div>
+      <div class="mc"><div id="mtSeries" class="ser"></div><div id="mtScore" class="sc"></div><div id="mtSide" class="sd"></div><div id="mtWP" class="wpl"></div></div>
       <div class="mt r"><b>${o.name}</b>${logoImg(o)}</div></div>
+    <div id="mtTL" class="tlw"></div>
     <div class="mbody2">
       <div class="mside" id="mtMe"></div>
       <div class="mcan"><canvas id="mtCanvas" width="${GW*CS}" height="${GH*CS}"></canvas><div id="mtClock" class="clk"></div><div id="mtTO" class="toov"></div></div>
@@ -12761,12 +12820,12 @@ function skipMap(){
   MX.skip=false; MX.pendingEnd=false; endMap();
 }
 /* ---- series stats: ACS, K/D, HS%, KAST, FK:FD ---- */
-function stOf(p){ return p.ss||(p.ss={r:0,k:0,d:0,a:0,hs:0,fk:0,fd:0,kast:0,sc:0,dmg:0}); }
+function stOf(p){ return p.ss||(p.ss={r:0,k:0,d:0,a:0,hs:0,fk:0,fd:0,kast:0,sc:0,dmg:0,tr:0,cl:0}); }
 function msRoundStart(R){ R.kd={}; R.deaths=[]; R.first=false; R.rk={}; }
 function msKill(R,w,l){ const sw=stOf(w.ref), sl=stOf(l.ref); R.kd=R.kd||{}; R.deaths=R.deaths||[];
   const hsP=Math.max(0.08,Math.min(0.55,((w.ref.hs||(P(w.ref.id).s?P(w.ref.id).s.hs:24))/100)+((w.ref.fight||50)-60)*0.003));
   if(Math.random()<hsP) sw.hs++;
-  if(!R.first){ R.first=true; sw.fk++; sl.fd++; R.fbTeam=w.team; }
+  if(!R.first){ R.first=true; sw.fk++; sl.fd++; R.fbTeam=w.team; cmt(R,"fb",{w:w.ref.name,l:l.ref.name}); }
   R.rk[w.ref.id]=(R.rk[w.ref.id]||0)+1; R.kd[w.ref.id]=1;
   R.deaths.forEach(d=>{ if(d.killer===l.ref.id&&R.tick-d.t<=3) R.kd[d.id]=1; });    // traded
   R.deaths.push({id:l.ref.id,killer:w.ref.id,t:R.tick}); }
@@ -12777,11 +12836,11 @@ function msRoundEnd(R){ const mb=[0,0,50,100,150,200];
     const dmg=k*Math.round(128+Math.random()*34)+a*Math.round(30+Math.random()*30)+Math.round((pl.alive?40:22)*(0.3+Math.random()*1.1)); s.dmg=(s.dmg||0)+dmg;
     s.sc+=k*150+mb[Math.min(5,k)]+a*25+Math.round((pl.alive?45:25)*(0.4+Math.random()*1.0))+(k?Math.round(k*(55+Math.random()*30)):0); }); }
 function seriesRows(side){ return side.map(p=>{ const s=stOf(p); return {id:p.id,name:p.name,role:p.role,ag:p.ag,r:s.r,k:p.k,d:p.d,a:p.a,
-  acs:s.r?Math.round(s.sc/s.r):0, adr:s.r?Math.round((s.dmg||0)/s.r):0, kpr:s.r?p.k/s.r:0, apr:s.r?p.a/s.r:0, kd:p.d?p.k/p.d:p.k, hs:p.k?Math.round(s.hs/p.k*100):0, kast:s.r?Math.round(s.kast/s.r*100):0, fk:s.fk, fd:s.fd}; }); }
-function seriesTable(rows,nm){ return `<table class="tbl" style="font-size:12px"><tr><th>${nm}</th><th>ACS</th><th>K/D/A</th><th>K:D</th><th>ADR</th><th>KPR</th><th>APR</th><th>HS%</th><th>KAST</th><th>FK:FD</th></tr>${rows.slice().sort((a,b)=>b.acs-a.acs).map(r=>`<tr><td style="white-space:nowrap">${ricon(r.role,12)} ${esc(r.name)}</td><td class="num"><b>${r.acs}</b></td><td class="num">${r.k}/${r.d}/${r.a}</td><td class="num" style="color:${r.kd>=1.15?"var(--mint)":r.kd<0.85?"var(--red)":"inherit"}">${r.kd.toFixed(2)}</td><td class="num">${r.adr}</td><td class="num">${r.kpr.toFixed(2)}</td><td class="num">${r.apr.toFixed(2)}</td><td class="num">${r.hs}%</td><td class="num">${r.kast}%</td><td class="num">${r.fk}:${r.fd}</td></tr>`).join("")}</table>`; }
+  acs:s.r?Math.round(s.sc/s.r):0, adr:s.r?Math.round((s.dmg||0)/s.r):0, kpr:s.r?p.k/s.r:0, apr:s.r?p.a/s.r:0, kd:p.d?p.k/p.d:p.k, hs:p.k?Math.round(s.hs/p.k*100):0, kast:s.r?Math.round(s.kast/s.r*100):0, fk:s.fk, fd:s.fd, tr:s.tr||0, cl:s.cl||0}; }); }
+function seriesTable(rows,nm){ return `<table class="tbl" style="font-size:12px"><tr><th>${nm}</th><th>ACS</th><th>K/D/A</th><th>K:D</th><th>ADR</th><th>KPR</th><th>APR</th><th>HS%</th><th>KAST</th><th>FK:FD</th><th>${L("트레이드","Trades")}</th><th>${L("클러치","Clutch")}</th></tr>${rows.slice().sort((a,b)=>b.acs-a.acs).map(r=>`<tr><td style="white-space:nowrap">${ricon(r.role,12)} ${esc(r.name)}</td><td class="num"><b>${r.acs}</b></td><td class="num">${r.k}/${r.d}/${r.a}</td><td class="num" style="color:${r.kd>=1.15?"var(--mint)":r.kd<0.85?"var(--red)":"inherit"}">${r.kd.toFixed(2)}</td><td class="num">${r.adr}</td><td class="num">${r.kpr.toFixed(2)}</td><td class="num">${r.apr.toFixed(2)}</td><td class="num">${r.hs}%</td><td class="num">${r.kast}%</td><td class="num">${r.fk}:${r.fd}</td><td class="num">${r.tr||0}</td><td class="num">${r.cl||0}</td></tr>`).join("")}</table>`; }
 /* detailed stats: per map (difference of cumulative snapshots) or whole series */
 function statRows(list){ return list.map(p=>{ const s=p.ss; return {id:p.id,name:p.name,role:p.role,ag:p.ag,r:s.r,k:p.k,d:p.d,a:p.a,
-  acs:s.r?Math.round(s.sc/s.r):0, adr:s.r?Math.round((s.dmg||0)/s.r):0, kpr:s.r?p.k/s.r:0, apr:s.r?p.a/s.r:0, kd:p.d?p.k/p.d:p.k, hs:p.k?Math.round(s.hs/p.k*100):0, kast:s.r?Math.round(s.kast/s.r*100):0, fk:s.fk, fd:s.fd}; }); }
+  acs:s.r?Math.round(s.sc/s.r):0, adr:s.r?Math.round((s.dmg||0)/s.r):0, kpr:s.r?p.k/s.r:0, apr:s.r?p.a/s.r:0, kd:p.d?p.k/p.d:p.k, hs:p.k?Math.round(s.hs/p.k*100):0, kast:s.r?Math.round(s.kast/s.r*100):0, fk:s.fk, fd:s.fd, tr:s.tr||0, cl:s.cl||0}; }); }
 function mapStatList(i,side){ const cur=MX.maplog[i].box[side], prev=i>0?MX.maplog[i-1].box[side]:null;
   return cur.map((p,j)=>{ const q=prev&&prev[j]&&prev[j].ss?prev[j]:null, ss={}; for(const k in (p.ss||{})) ss[k]=(p.ss[k]||0)-(q?q.ss[k]||0:0);
     return {id:p.id,name:p.name,role:p.role,ag:p.ag,k:p.k,d:p.d,a:p.a,ss}; }); }
@@ -12819,12 +12878,12 @@ function mapBox(){ const s=p=>({id:p.id,name:p.name,role:p.role,ag:p.ag,k:p.mk,d
 function endMap(){
   if(MX&&MX.practice){ MX.R=null; MX.paused=true; $("#mtFeed")&&($("#mtFeed").innerHTML=`<div class="sys">${L("연습 경기 종료 (기록되지 않음)","Practice match over (not recorded)","練習試合終了 (記録なし)","练习赛结束 (不计入)")}</div>`); return; }
   const won=MX.score[0]>MX.score[1]; MX.series[won?0:1]++;
-  MX.maplog.push({map:MX.map,s:[...MX.score],won,box:mapBox()}); try{ if(!MX.practice) (MX.me||[]).forEach(q=>{ if(q.ag!=null&&!/^sub/.test(q.id)) roleUse(q.id,q.ag,2); }); }catch(e){}
+  MX.maplog.push({map:MX.map,s:[...MX.score],won,box:mapBox(),rl:(MX.rlog||[]).slice(),wpH:(MX.wpH||[]).slice()}); try{ if(!MX.practice) (MX.me||[]).forEach(q=>{ if(q.ag!=null&&!/^sub/.test(q.id)) roleUse(q.id,q.ag,2); }); }catch(e){}
   const need=Math.ceil(MX.st.bo/2), over=MX.series[0]>=need||MX.series[1]>=need;
   MX.R=null;
   $("#mtBox").innerHTML=`<div class="mpre"><div class="mk">${MX.map} ${L("종료","final","終了","结束")}</div><div class="big2 ${won?"pos":"neg"}">${MX.score[0]} : ${MX.score[1]}</div>
     <div class="mk">${L("세트 스코어","Series","セットスコア","系列赛比分")} ${MX.series[0]} : ${MX.series[1]}</div>
-    ${boxScore()}${(()=>{ try{ return coMapSummary(); }catch(e){ return ""; } })()}
+    ${boxScore()}${(()=>{ try{ return mapAnalytics(MX.rlog,MX.wpH); }catch(e){ console.error(e); return ""; } })()}${(()=>{ try{ return coMapSummary(); }catch(e){ return ""; } })()}
     <div style="display:flex;gap:8px;justify-content:center;margin-top:10px">${over?`<button class="go" onclick="finishSeries()">경기 종료</button>`:`<button class="go" onclick="MX.mi++;startMap()">${L("다음 맵","Next map","次のマップ","下一张地图")}: ${MX.maps[MX.mi+1]}</button><button class="ghost" onclick="quickSeries()">남은 맵 결과로 (보상 50%)</button>`}</div></div>`;
 }
 function boxScore(){
@@ -12840,7 +12899,7 @@ function quickSeries(){
     if(!MX.R){ if(MX.maplog.length>MX.mi) MX.mi=MX.maplog.length; initMapState(); MX.skip=true; startRound(); }
     let guard=0; while(guard++<80){ if(!MX.R.over) simRoundFast(); if(MX.pendingEnd) break; startRound(); }
     MX.skip=false; MX.pendingEnd=false;
-    const won=MX.score[0]>MX.score[1]; MX.series[won?0:1]++; MX.maplog.push({map:MX.map,s:[...MX.score],won,box:mapBox()}); try{ if(!MX.practice) (MX.me||[]).forEach(q=>{ if(q.ag!=null) roleUse(q.id,q.ag,2); }); }catch(e){} MX.R=null;
+    const won=MX.score[0]>MX.score[1]; MX.series[won?0:1]++; MX.maplog.push({map:MX.map,s:[...MX.score],won,box:mapBox(),rl:(MX.rlog||[]).slice(),wpH:(MX.wpH||[]).slice()}); try{ if(!MX.practice) (MX.me||[]).forEach(q=>{ if(q.ag!=null) roleUse(q.id,q.ag,2); }); }catch(e){} MX.R=null;
   }
   finishSeries();
 }
@@ -15465,7 +15524,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.77 · 12/03 15:31";
+const APP_VER="VCT MANAGE v1.78 · 12/03 15:34";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
