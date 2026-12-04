@@ -12112,6 +12112,16 @@ function moveCheck(R,M,p,n){ const adj=Math.max(Math.abs(n[0]-p.x),Math.abs(n[1]
   const t=M.tp&&M.tp[p.x+","+p.y]; if(t&&t[0]===n[0]&&t[1]===n[1]){ p.wait=1; if(!MX.skip&&MX.feed&&!(R.tpFeed||{})[p.team]){ R.tpFeed=R.tpFeed||{}; R.tpFeed[p.team]=1; MX.feed.unshift({sys:L(`${p.ref.name} 순간이동기 사용`,`${p.ref.name} takes the teleporter`)}); } return "tp"; }
   return "repath"; }
 /* v1.98 visible map walls only (no arrows / link markers): breakable, switch doors, neon locks, rotating doors */
+/* v2.04 ropes (amber) and ziplines (cyan): plain lines, no arrows */
+function ropesDraw(c,M){ if(!M.lk) return; const seen=new Set(); c.save(); c.lineCap="round";
+  for(const a in M.lk) M.lk[a].forEach(l=>{ const b=l.to.join(","), kk=[a,b].sort().join("|"); if(seen.has(kk)) return; seen.add(kk); const [x,y]=a.split(",").map(Number);
+    const A=cpx(M,x,y), B=cpx(M,l.to[0],l.to[1]); let ax=A[0],ay=A[1],bx=B[0],by=B[1]; if(Math.hypot(bx-ax,by-ay)<CS*1.2){ const mx=(ax+bx)/2,my=(ay+by)/2; ax=mx; bx=mx; ay=my-CS*0.45; by=my+CS*0.45; }
+    const zip=l.k==="zip", col=zip?"56,189,248":"245,158,11";
+    c.strokeStyle="rgba(10,10,10,.75)"; c.lineWidth=4; c.beginPath(); c.moveTo(ax,ay); c.lineTo(bx,by); c.stroke();
+    c.strokeStyle=`rgb(${col})`; c.lineWidth=2; c.beginPath(); c.moveTo(ax,ay); c.lineTo(bx,by); c.stroke();
+    if(!zip){ const L=Math.hypot(bx-ax,by-ay)||1, ux=(bx-ax)/L, uy=(by-ay)/L; c.lineWidth=1.2; for(let t=4;t<L-2;t+=5){ const px=ax+ux*t, py=ay+uy*t; c.beginPath(); c.moveTo(px-uy*2.2,py+ux*2.2); c.lineTo(px+uy*2.2,py-ux*2.2); c.stroke(); } }
+    c.fillStyle=`rgb(${col})`; [[ax,ay],[bx,by]].forEach(([px,py])=>{ c.beginPath(); c.arc(px,py,2.2,0,Math.PI*2); c.fill(); }); });
+  c.restore(); c.lineWidth=1; }
 function wallsDraw(c,M){ if(!M.gates||!M.gates.length) return; const t=Date.now()/1000; c.save(); c.lineCap="round";
   const COL={brk:"239,68,68",door:"59,130,246",neon:"212,255,58",rot:"236,72,153"};
   M.gates.forEach(g=>{ const col=COL[g.k]||"200,200,200", shut=!g.open;
@@ -13545,6 +13555,7 @@ function draw(a){
     if(im&&im.complete) c.fillStyle=M.real?"rgba(0,0,0,0)":"rgba(255,255,255,.04)";
     c.fillRect(i*CS,j*CS,CS,CS); if(!M.real){ c.strokeStyle="rgba(255,255,255,.06)"; c.strokeRect(i*CS+.5,j*CS+.5,CS-1,CS-1); } }
   try{ wallsDraw(c,M); }catch(e){}
+  try{ ropesDraw(c,M); }catch(e){}
   M.feat.ropes.forEach(([x,y])=>{ c.strokeStyle="rgba(245,158,11,.6)"; c.setLineDash([3,3]); c.beginPath(); c.moveTo(x*CS+CS/2,y*CS+2); c.lineTo(x*CS+CS/2,y*CS+CS-2); c.stroke(); c.setLineDash([]); });
   if(R&&R.closed) R.closed.forEach(([x,y])=>{ c.fillStyle="rgba(120,120,120,.9)"; c.fillRect(x*CS+1,y*CS+1,CS-2,CS-2); c.strokeStyle="#F59E0B"; c.strokeRect(x*CS+2.5,y*CS+2.5,CS-5,CS-5); });
   c.font="700 22px Anton, sans-serif"; c.textAlign="center"; c.textBaseline="middle";
@@ -16425,7 +16436,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v2.03 · 12/04 12:55";
+const APP_VER="VCT MANAGE v2.04 · 12/04 13:22";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
