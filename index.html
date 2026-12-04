@@ -8398,12 +8398,12 @@ function openClub(k){
       <div class="sec"><h3>구단 소개</h3><div class="tintro">${introHTML(t)}</div></div>
       <div class="sec"><h3>현재 로스터</h3><div class="mute" style="font-size:12px;margin-bottom:6px">선수 언어: ${langLine(ids)}</div>
         <table class="tbl"><tr><th></th><th>선수</th><th>포지션</th><th>국적</th><th>OVR</th></tr>${ids.map((id,i)=>{const p=P(id);return `<tr style="cursor:pointer" onclick="openPlayer('${esc(id)}')" data-tip="${esc(statTip(id))}"><td><span class="st-tag">${i<5?"주전":"벤치"}</span></td><td><b>${esc(p.name)}</b>${p.gen?' <span class="tbadge gen">신예</span>':""}</td><td style="white-space:nowrap">${ricon(p.role,14)} ${ROLE[p.role].k}</td><td>${esc(p.nat)}</td><td class="num">${p.ovr}</td></tr>`}).join("")}</table></div>
-      ${`<div class="sec"><h3>스크림 제의</h3>
+      ${!scrimOK(k)?"":`<div class="sec"><h3>스크림 제의</h3>
         <div class="diffbox" style="line-height:1.8">수락 가능성 ${accLabel(s.acc)}<br>경험치/능력치 배율 <b class="osw">x${s.mult.toFixed(2)}</b><br>연습 맵 <b class="osw">${scrimMap()}</b> (전술 화면에서 변경)<br>스크림 비용 <b class="osw">${short(s.cost)}</b> (성사될 때만 지출)<br>
         <span class="mute" style="font-size:12px">상대가 강하고 명성이 높고 최근 성적이 좋을수록 거절이 잦고, 성사되면 얻는 경험치가 큽니다. 하루 2회 제의 가능 (오늘 남은 횟수 ${G.scrimLeft??2}회).</span></div></div>`}
     </div>
     <div class="foot"><span class="mute" style="font-size:13px">우리 팀 OVR ${s.mine} | 명성 ${G.fame}</span>
-      <div style="display:flex;gap:8px"><button class="ghost" onclick="closeM()">${L("닫기","Close","閉じる","关闭")}</button>${`<button class="ghost" onclick="openTrade('${k}')">${L("트레이드 제안","Propose trade","トレード提案","提出交易")}</button>`}${!scrimOK(k)?`<button class="go cut" disabled style="opacity:.4">${scrimIntl()?L("국제대회 미출전 팀","Not at the event"):L("타 지역 팀","Other region")}</button>`:lk?`<button class="go cut" disabled style="opacity:.4">거절 후 ${lk}일 대기</button>`:`<button class="go cut" onclick="offerScrim('${k}')">스크림 제의</button>`}</div></div>`;
+      <div style="display:flex;gap:8px"><button class="ghost" onclick="closeM()">${L("닫기","Close","閉じる","关闭")}</button>${`<button class="ghost" onclick="openTrade('${k}')">${L("트레이드 제안","Propose trade","トレード提案","提出交易")}</button>`}${!scrimOK(k)?"":lk?`<button class="go cut" disabled style="opacity:.4">거절 후 ${lk}일 대기</button>`:`<button class="go cut" onclick="offerScrim('${k}')">스크림 제의</button>`}</div></div>`;
   
   $("#ov").classList.add("on");
 }
@@ -11341,7 +11341,7 @@ function bkRow(m,slot){ const k=slot?m.b:m.a, t=k&&T(k), sc=slot?m.sb:m.sa, win=
 function bkCard(m){ const hd=`${m.num?`Match ${m.num}`:esc(m.title||"")}${m.bo?` <span class="mute">Bo${m.bo}</span>`:""}`;
   return `<div class="bkCard ${m.gf?"gf":""}" ${m.rec?`onclick="openMRec(${m.rec})" style="cursor:pointer"`:""}><div class="bkH">${m.gf?`<b>Grand Finals</b>`:hd}</div>${bkRow(m,0)}${bkRow(m,1)}</div>`; }
 function bkCol(list){ return `<div class="bkCol">${list.map(x=>x?bkCard(x):`<div class="bkArrow">→</div>`).join("")}</div>`; }
-function bkBoard(heads,upper,lower,note){ const n=heads.length, gc=`grid-template-columns:repeat(${n},minmax(150px,1fr))`;
+function bkBoard(heads,upper,lower,note){ const n=heads.length, gc=`grid-template-columns:repeat(${n},minmax(96px,138px))`;
   return `<div class="bkWrap"><div class="bk" style="${gc}">${heads.map(h=>`<div class="bkHd">${esc(h)}</div>`).join("")}</div>
     ${upper?`<div class="bkSec">${lower?L("상위조 대진표","Upper bracket","勝者側","胜者组"):L("대진표","Bracket","対戦表","对阵")}</div><div class="bk bkBody" style="${gc}">${upper.map(bkCol).join("")}</div>`:""}
     ${lower?`<div class="bkSec">${L("하위조 대진표","Lower bracket","敗者側","败者组")}</div><div class="bk bkBody" style="${gc}">${lower.map(bkCol).join("")}</div>`:""}
@@ -11366,7 +11366,7 @@ function bkGSL(ph){ const all=[].concat(ph.pre||[],ph.stage==="i_gsl"?ph.B.m:[])
   const B={m:all}; return `<div class="bkGrid">${ph.groups.map((g,gi)=>{ const p="g"+gi, by=bkFromB(B,[p+"1",p+"2",p+"w",p+"e",p+"d"]);
       [p+"w",p+"d"].forEach(id=>{ if(by[id]) by[id].gold=false; }); Object.values(by).forEach(m=>{ m.gf=false; });
       const head=`${"ABCD"[gi]}${L("조","","組","组")}`;
-      return `<div><div class="bkSec" style="margin-top:0">${head}</div><div class="bk bkBody" style="grid-template-columns:repeat(3,minmax(140px,1fr))">${[[by[p+"1"],by[p+"2"]],[by[p+"w"],by[p+"e"]],[by[p+"d"]]].map(bkCol).join("")}</div></div>`; }).join("")}</div>`; }
+      return `<div><div class="bkSec" style="margin-top:0">${head}</div><div class="bk bkBody" style="grid-template-columns:repeat(3,minmax(96px,138px))">${[[by[p+"1"],by[p+"2"]],[by[p+"w"],by[p+"e"]],[by[p+"d"]]].map(bkCol).join("")}</div></div>`; }).join("")}</div>`; }
 /* Swiss: columns by round, cards grouped by record */
 function bkSwiss(ph){ const ms=[].concat(ph.stage==="i_sw"?ph.B.m:(ph.pre||[])).filter(m=>/^w\d+_/.test(m.id||"")); if(!ms.length) return "";
   const rounds={}; ms.forEach(m=>{ const r=+m.id.slice(1).split("_")[0]; (rounds[r]=rounds[r]||[]).push(m); });
@@ -11374,7 +11374,7 @@ function bkSwiss(ph){ const ms=[].concat(ph.stage==="i_sw"?ph.B.m:(ph.pre||[])).
       return {a:m.a,b:m.b,w:m.w,sa:m.w?(m.w===m.a?hi:lo):null,sb:m.w?(m.w===m.b?hi:lo):null,bo:m.bo,title:rec,src:[]}; }));
   const q=ph.sw.filter(k=>ph.rec[k].w>=2), o=ph.sw.filter(k=>ph.rec[k].l>=2);
   const lst=(ks,c)=>`<div class="bkCol">${ks.map(k=>`<div class="bkCard"><div class="bkRow ${c} ${k===G.team?"me":""}"><span class="bkTag"><b>${esc(tTag(T(k)))}</b><small>${ph.rec[k].w}-${ph.rec[k].l}</small></span><span class="bkLogo">${logoImg(T(k))}</span><span class="bkSc"></span></div></div>`).join("")}</div>`;
-  const heads=cols.map((c,i)=>RH(i+1)).concat([L("진출","Qualified","進出","晋级"),L("탈락","Eliminated","敗退","淘汰")]), gc=`grid-template-columns:repeat(${heads.length},minmax(140px,1fr))`;
+  const heads=cols.map((c,i)=>RH(i+1)).concat([L("진출","Qualified","進出","晋级"),L("탈락","Eliminated","敗退","淘汰")]), gc=`grid-template-columns:repeat(${heads.length},minmax(96px,138px))`;
   return `<div class="bkWrap"><div class="bk" style="${gc}">${heads.map(h=>`<div class="bkHd">${esc(h)}</div>`).join("")}</div><div class="bk bkBody" style="${gc}">${cols.map(bkCol).join("")}${lst(q,"win")}${lst(o,"out")}</div></div>`; }
 /* regional league playoffs (4-team single elimination) */
 function bkLeaguePO(Lg,ev){ if(!Lg||!Lg.po) return ""; const yr=G.sea.yr, sf=Lg.po.sf||[], fin=Lg.po.fin||(Lg.champ?[Lg.champ,Lg.runner]:null);
@@ -11397,7 +11397,23 @@ function bkLeaguePO(Lg,ev){ if(!Lg||!Lg.po) return ""; const yr=G.sea.yr, sf=Lg.
 .bkSc{text-align:center;font-size:17px;font-weight:600;color:#ddd}
 .bkRow.win .bkLogo{background:#3d6b2f}.bkRow.gold .bkLogo{background:#7d6d1a}.bkRow.out{opacity:.55}.bkRow.me .bkTag b{color:#ff5b66}
 .bkFoot{text-align:center;font-size:11.5px;color:#ccc;padding:6px;border-top:1px solid #2a2a2a;min-width:640px}.bkFoot i{display:inline-block;width:10px;height:10px;margin:0 4px 0 10px;vertical-align:-1px}.bkFoot i.g{background:#3d6b2f}.bkFoot i.y{background:#7d6d1a}
-.bkGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:10px;margin:8px 0}.bkGrid .bk{min-width:440px}.bkGrid>div{border:1px solid #6b5a2e;background:#121314;overflow-x:auto}`; document.head.appendChild(st); })();
+.bkGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:10px;margin:8px 0}.bkGrid .bk{min-width:440px}.bkGrid>div{border:1px solid #6b5a2e;background:#121314;overflow-x:auto}
+/* v1.94 compact brackets: fit the whole board on one screen */
+.bkWrap{width:max-content;max-width:100%;margin:6px auto 4px}
+.bk,.bkSec,.bkFoot,.bkGrid .bk{min-width:0}
+.bkHd{font-size:10.5px;padding:3px 0}
+.bkSec{font-size:10.5px;padding:3px 0}
+.bkCol{gap:5px;padding:5px 4px}
+.bkCard{border-width:1px;font-size:10.5px}
+.bkH{font-size:9.5px;padding:1px 0}
+.bkRow{grid-template-columns:34px 1fr 20px;min-height:21px}
+.bkTag b{font-size:10.5px}.bkTag small{font-size:7.5px;max-width:34px;overflow:hidden;white-space:nowrap}
+.bkLogo{height:21px}.bkLogo img{max-width:18px;max-height:16px}
+.bkSc{font-size:12px}
+.bkSrc{font-size:10.5px}.bkSrc i{font-size:8.5px}
+.bkFoot{font-size:10px;padding:4px}
+.bkGrid{grid-template-columns:repeat(auto-fill,minmax(300px,max-content));gap:8px;justify-content:center}
+`; document.head.appendChild(st); })();
 
 function iViewHTML(ph,p0){ if(!ph||!ph.intl) return ""; let h="";
   const ln=m=>{ const a=m.ta||brT(ph.B,m.a), b=m.tb||brT(ph.B,m.b), nm=k=>k&&T(k)?esc(T(k).name):"TBD"; return `<div class="fxr"><span class="${m.w&&m.w===a?"w":""}${a===G.team?" me":""}">${nm(a)}</span><b style="font-size:13px">${m.w&&m.s?`${m.s[0]} : ${m.s[1]}`:'<span class="mute" style="font-weight:400">vs</span>'}</b><span class="${m.w&&m.w===b?"w":""}${b===G.team?" me":""}">${nm(b)}</span><small class="mute">${esc(m.lab)} (Bo${m.bo})</small></div>`; };
@@ -16237,7 +16253,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.93 · 12/04 11:33";
+const APP_VER="VCT MANAGE v1.94 · 12/04 11:37";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
