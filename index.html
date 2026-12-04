@@ -9393,7 +9393,7 @@ function hgFirstSetup(){ G.cal=2; G.week=1; G.day=3;           // 2026-11-05 (Th
   const target=84; G.dday=target-absNow(); G.twin=G.dday; if(G.sea&&G.sea.fx) G.sea.next="match";
   G.brief=(G.brief||[]).map(x=>typeof x==="string"?x.replace(/D-21/g,"D-"+G.dday):x);
   hgPlan(45,2026);
-  G.brief.push(L(`오프시즌이 시작됐습니다(11/5). 이적시장은 킥오프 첫 경기 전날(${mdOf(target-1)})까지 열려 있습니다. 12/10~12/13에는 ${hgName()} 초청전이 열리고, 우리 팀은 자동 초청됩니다.`,`The offseason has begun (11/5). The transfer window stays open until the day before the Kickoff opener (${mdOf(target-1)}). ${hgName()} runs 12/10-12/13 and we are automatically invited.`,`オフシーズン開始(11/5)。移籍市場はキックオフ初戦の前日(${mdOf(target-1)})まで開いています。12/10~12/13に${hgName()}が開催され、我々は自動招待されます。`,`休赛期开始(11/5)。转会窗口开放至开幕赛首战前一天(${mdOf(target-1)})。12/10~12/13举行${hgName()}，我们自动受邀。`)); }
+  G.brief.push(L(`오프시즌이 시작됐습니다(11/5). 이적시장은 킥오프 첫 경기 전날(${mdOf(target-1)})까지 열려 있습니다. 12/10~12/13에는 ${hgName()} 초청전이 열립니다. 작년 성적 상위 10팀만 초청됩니다.`,`The offseason has begun (11/5). The transfer window stays open until the day before the Kickoff opener (${mdOf(target-1)}). ${hgName()} runs 12/10-12/13; only last season's top 10 teams are invited.`,`オフシーズン開始(11/5)。移籍市場はキックオフ初戦の前日(${mdOf(target-1)})まで開いています。12/10~12/13に${hgName()}が開催され、我々は自動招待されます。`,`休赛期开始(11/5)。转会窗口开放至开幕赛首战前一天(${mdOf(target-1)})。12/10~12/13举行${hgName()}，我们自动受邀。`)); }
 function newGame(k){ try{ teamsMode(true); }catch(e){ console.error(e); } try{ t2Reset(); }catch(e){ console.error(e); }
   const t=T(k);
   const kept = t.custom&&t.pick?t.roster.slice():t.t2?t.roster.slice():t.roster.filter(n=>P(n).status!=="FA");
@@ -9425,7 +9425,7 @@ function newGame(k){ try{ teamsMode(true); }catch(e){ console.error(e); } try{ t
     G.brief=[L(`${t} 단장 취임. 오프시즌 시작(11/5), 킥오프 개막 1/18 (D-${G.dday}).`,`Welcome to ${t}. Offseason from 11/5, Kickoff opener 1/18 (D-${G.dday}).`,`${t}のGMに就任。オフ開始(11/5)、キックオフ開幕1/18 (D-${G.dday})。`,`就任${t}经理。休赛期开始(11/5)，开幕赛1/18 (D-${G.dday})。`)]
       .concat(gone.length?[L(`계약 만료로 ${gone.slice(0,4).join(", ")} FA.${emp?` 주전 ${emp}자리 비었음.`:""}`,`Contracts expired: ${gone.slice(0,4).join(", ")}.${emp?` ${emp} starting spot(s) open.`:""}`,`契約満了でFA: ${gone.slice(0,4).join("、")}。${emp?`スタメン${emp}枠が空き。`:""}`,`合同到期成为自由球员: ${gone.slice(0,4).join("、")}。${emp?`首发空缺${emp}个。`:""}`)]:[])
       .concat([L(`이적시장은 1/17까지. 다른 구단도 영입 중이니 빈 자리부터 채우세요.`,`Transfer window open until 1/17. Other clubs are signing too, so fill gaps first.`,`移籍市場は1/17まで。他クラブも動いているので空き枠から埋めましょう。`,`转会窗口开放至1/17，其他俱乐部也在签人，先补空位。`),
-        L(`12/10~13 레드불 홈그라운드 자동 초청.`,`Auto-invited to Red Bull Home Ground (12/10-13).`,`12/10~13 レッドブル・ホームグラウンドに自動招待。`,`自动受邀红牛主场赛(12/10~13)。`),
+        L(`12/10~13 레드불 홈그라운드: 작년 성적 상위 10팀만 초청됩니다.`,`Red Bull Home Ground (12/10-13): only last season's top 10 teams are invited.`,`12/10~13 レッドブル・ホームグラウンド: 昨年成績上位10チームのみ招待。`,`红牛主场赛(12/10~13): 仅邀请去年成绩前10的队伍。`),
         L(`처음이면 왼쪽 '코치 한마디'부터 보세요.`,`New here? Start with 'Coach tip' on the left.`,`初めてなら左の「コーチの一言」から。`,`新手请先看左侧“教练提示”。`)]); G.bi=0; }
   
 }
@@ -11125,13 +11125,25 @@ function hgSeedScore(k,yr){
   let s=0; ((T(k).results)||[]).forEach(r=>{ const m=/^Stage [12] (.*)$/.exec(r); if(!m) return; const x=m[1];
     s+=/준우승/.test(x)?8:/우승/.test(x)?10:/^3위/.test(x)?7:/^4위/.test(x)?6:/5-6/.test(x)?5:/7-8/.test(x)?4:/9-10/.test(x)?3:/11-12/.test(x)?2:1; });
   return s+tStr(k)*0.01; }
+/* v2.13 invitations go by last season's results only. In-game seasons: championship points + Champions finish (snapshotted when Champions ends).
+   The opening 2026 edition reads the real 2026 results. */
+function hgResPts(k){ let s=0; ((T(k).results)||[]).forEach(r=>{ const pl=/준우승/.test(r)?2:/우승/.test(r)?1:/(^|\s)3위/.test(r)?3:/(^|\s)4위/.test(r)?4:/5-6/.test(r)?5:/7-8/.test(r)?7:/9-1[02]|13-16|11-12/.test(r)?9:0;
+    if(/^Champions/.test(r)) s+=({1:30,2:24,3:20,4:17,5:14,7:12,9:8}[pl]||6);
+    else if(/^Masters/.test(r)) s+=({1:16,2:12,3:10,4:8,5:6,7:5,9:3}[pl]||3);
+    else if(/Esports World Cup/.test(r)) s+=({1:8,2:6,3:5,4:4}[pl]||2);
+    else if(/^Stage [12]/.test(r)) s+=({1:10,2:8,3:7,4:6,5:5,7:4,9:3}[pl]||1);
+    else if(/Kickoff/.test(r)) s+=({1:6,2:5,3:4,4:3}[pl]||1); }); return s; }
+function hgScore(k){ const R=G.hgRank; if(R&&G.hg&&R.yr===G.hg.yr) return (R.d[k]||0)+tStr(k)*0.001; return hgResPts(k)+tStr(k)*0.001; }
+function hgSnapshot(chOrder){ const yr=G.sea.yr, d={}; const CHP=[30,24,20,17,14,14,12,12];
+  DB.teams.forEach(t=>{ if(t.t2) return; let v=0; try{ v=cpOf(t.key)||0; }catch(e){} d[t.key]=v; });
+  (chOrder||[]).forEach((k,i)=>{ d[k]=(d[k]||0)+(CHP[i]!=null?CHP[i]:8); }); G.hgRank={yr,d}; }
 function hgFull(k){ return (k===G.team?G.roster.length:rosterOf(k).length)>=5; }
 function hgSelect(){
-  const h=G.hg, ovr=k=>teamOvr(rosterOf(k)), pick=[G.team];
-  ["AM","EM","PA","CN"].forEach(r=>{ regionTeams(r).filter(k=>k!==G.team&&hgFull(k)).sort((a,b)=>ovr(b)-ovr(a)).slice(0,2).forEach(k=>pick.push(k)); });
-  const low=DB.teams.map(t=>t.key).filter(k=>!pick.includes(k)&&hgFull(k)).sort((a,b)=>ovr(a)-ovr(b)).slice(0,5);
-  if(low.length){ h.wild=low[Math.floor(Math.random()*low.length)]; pick.push(h.wild); }
-  const sd=pick.slice().sort((a,b)=>hgSeedScore(b,h.yr)-hgSeedScore(a,h.yr)), A=[], B=[];
+  const h=G.hg, sc=k=>hgScore(k), pick=[];
+  /* the 2 best teams of last season from each region, then the 2 best of the rest - our team only if it earned it */
+  ["AM","EM","PA","CN"].forEach(r=>{ regionTeams(r).filter(k=>hgFull(k)).sort((a,b)=>sc(b)-sc(a)).slice(0,2).forEach(k=>pick.push(k)); });
+  DB.teams.map(t=>t.key).filter(k=>!T(k).t2&&!pick.includes(k)&&hgFull(k)&&["AM","EM","PA","CN"].includes(T(k).region)).sort((a,b)=>sc(b)-sc(a)).slice(0,10-pick.length).forEach(k=>pick.push(k));
+  const sd=pick.slice().sort((a,b)=>sc(b)-sc(a)), A=[], B=[];
   sd.forEach((k,i)=>{ (i%4===0||i%4===3?A:B).push(k); });     // snake seeding 1,4,5,8,9 / 2,3,6,7,10
   h.teams=pick; h.seed=sd; h.groups=[A,B]; h.stage="set"; hgBuild();
 }
@@ -11213,13 +11225,16 @@ function hgAnnounce(b){ const h=G.hg, gf=h.res.gf, c=T(gf.w).name, r=T(gf.l).nam
 function hgVisible(sl){ const h=G.hg; return !h.pendAnn||h.start+sl.day<absNow(); }
 function hgTick(b){ const h=G.hg; if(!h||h.live) return; const now=absNow();
   if(h.stage==="done"){ if(h.pendAnn&&now>=h.start+3) hgAnnounce(b); return; }
-  if(h.stage==="plan"&&now===h.start-1) b.push(L(`내일(${mdOf(h.start)}) ${hgName()}가 열립니다. 오늘(${mdOf(now)}) 기준 5인 로스터가 완성된 팀 가운데 권역별 OVR 상위 2팀과 하위권 1팀이 우리 팀과 함께 초청됩니다.`,`${hgName()} starts tomorrow (${mdOf(h.start)}). Teams with a full 5-man roster as of today (${mdOf(now)}) are invited: the top 2 by OVR per region and one lower-rated team, plus us.`,`明日(${mdOf(h.start)})${hgName()}が開幕します。今日(${mdOf(now)})時点で5人ロスターが揃ったチームから、地域別OVR上位2チームと下位1チームが我々と共に招待されます。`,`明天(${mdOf(h.start)})${hgName()}开幕。以今天(${mdOf(now)})为准，5人阵容齐全的队伍中各赛区OVR前2和1支低排名队伍将与我们一同受邀。`));
+  if(h.stage==="plan"&&now===h.start-1) b.push(L(`내일(${mdOf(h.start)}) ${hgName()}가 열립니다. 작년 성적 기준 권역별 상위 2팀과 나머지 상위 2팀, 총 10팀이 초청됩니다(5인 로스터 필요).`,`${hgName()} starts tomorrow (${mdOf(h.start)}). Invites go by last season's results: the top 2 per region plus the next best 2, 10 teams (full 5-man roster required).`,`明日(${mdOf(h.start)})${hgName()}が開幕します。今日(${mdOf(now)})時点で5人ロスターが揃ったチームから、地域別OVR上位2チームと下位1チームが我々と共に招待されます。`,`明天(${mdOf(h.start)})${hgName()}开幕。以今天(${mdOf(now)})为准，5人阵容齐全的队伍中各赛区OVR前2和1支低排名队伍将与我们一同受邀。`));
   if(h.stage==="plan"&&now>=h.start){ hgSelect();
+    if(!h.teams.includes(G.team)){ h.out=true; hgNext(); h.champ=h.res.gf&&h.res.gf.w; h.stage="done"; h.pendAnn=true;
+      b.push(L(`${hgName()} 초청 명단에 들지 못했습니다(작년 성적 기준). 초청 팀: ${h.teams.map(k=>T(k).name).join(", ")}. 결과는 ${mdOf(h.start+3)}에 나옵니다.`,`We were not invited to ${hgName()} (last season's results). Invited: ${h.teams.map(k=>T(k).name).join(", ")}. Results on ${mdOf(h.start+3)}.`));
+      try{ txNews(L(`${hgName()} 초청 명단 발표: ${h.teams.map(k=>T(k).name).join(", ")}`,`${hgName()} invites: ${h.teams.map(k=>T(k).name).join(", ")}`)); }catch(e){} return; }
     b.push(L(`${hgName()} 초청 확정. A조: ${h.groups[0].map(k=>T(k).name).join(", ")} / B조: ${h.groups[1].map(k=>T(k).name).join(", ")}. 작년 그룹 스테이지 성적 순으로 지그재그 시드 배정.`,`${hgName()} field set. Group A: ${h.groups[0].map(k=>T(k).name).join(", ")} / Group B: ${h.groups[1].map(k=>T(k).name).join(", ")}. Snake-seeded by last year's group stage results.`,`${hgName()}招待確定。A組: ${h.groups[0].map(k=>T(k).name).join("、")} / B組: ${h.groups[1].map(k=>T(k).name).join("、")}。昨年のグループステージ成績順でスネーク方式シード。`,`${hgName()}名单确定。A组: ${h.groups[0].map(k=>T(k).name).join("、")} / B组: ${h.groups[1].map(k=>T(k).name).join("、")}。按去年小组赛成绩蛇形分组。`));
     try{ txNews(L(`${hgName()} 초청 명단 발표: ${h.teams.map(k=>T(k).name).join(", ")}`,`${hgName()} invites: ${h.teams.map(k=>T(k).name).join(", ")}`,`${hgName()}招待チーム発表: ${h.teams.map(k=>T(k).name).join("、")}`,`${hgName()}受邀名单: ${h.teams.map(k=>T(k).name).join("、")}`)); }catch(e){}
     hgStart(b); } }
 function hgPanel(){ const h=G.hg; if(!h) return "";
-  if(h.stage==="plan") return `<div class="sub" style="margin-top:12px">${h.yr} ${hgName()}</div><p class="mute" style="font-size:13px">${hgDates()} | ${L("초청전 10팀, A/B조 Bo1 풀리그 후 조 상위 2팀이 더블 엘리미네이션(Bo3, 최종 결승 Bo5). 개막 전날 기준 5인 로스터 완성 팀 중 권역별 OVR 상위 2팀과 하위권 1팀, 그리고 우리 팀이 나갑니다.","10-team invitational: Bo1 round robins in Groups A/B, top 2 each into double elimination (Bo3, Grand Final Bo5). Invited the day before: top 2 by OVR per region and one lower team with full rosters, plus us.","10チームの招待大会。A/B組Bo1総当たり後、各組上位2チームがダブルエリミネーション(Bo3、最終決勝Bo5)。","10队邀请赛：A/B组Bo1循环后各组前2进入双败(Bo3，总决赛Bo5)。")}</p>`;
+  if(h.stage==="plan") return `<div class="sub" style="margin-top:12px">${h.yr} ${hgName()}</div><p class="mute" style="font-size:13px">${hgDates()} | ${L("초청전 10팀, A/B조 Bo1 풀리그 후 조 상위 2팀이 더블 엘리미네이션(Bo3, 최종 결승 Bo5). 작년 성적 기준 권역별 상위 2팀 + 나머지 상위 2팀만 초청됩니다.","10-team invitational: Bo1 round robins in Groups A/B, top 2 each into double elimination (Bo3, Grand Final Bo5). Invites by last season's results: top 2 per region plus the next best 2.","10チームの招待大会。A/B組Bo1総当たり後、各組上位2チームがダブルエリミネーション(Bo3、最終決勝Bo5)。","10队邀请赛：A/B组Bo1循环后各组前2进入双败(Bo3，总决赛Bo5)。")}</p>`;
   if(h.stage==="done"&&G.sea&&(((G.sea.ph&&G.sea.ph.round)>0)||(G.sea.pi>0&&G.sea.pi<6))) return "";
   let s=`<div class="sub" style="margin-top:12px">${h.yr} ${hgName()} (${hgDates()})</div><div style="display:flex;gap:12px;flex-wrap:wrap">`;
   [0,1].forEach(g=>{ const t=hgTable(g); s+=`<table class="tbl" style="flex:1;min-width:260px"><tr><th>#</th><th>${"AB"[g]}${L("조"," Group","組","组")}</th><th>${L("승-패","W-L","勝-敗","胜-负")}</th><th>${L("라운드 득실","Round diff","ラウンド得失","回合差")}</th></tr>${t.order.map((k,i)=>`<tr onclick="openClub('${k}')" style="cursor:pointer;${k===G.team?"background:rgba(220,38,38,.12)":""}"><td class="num">${i+1}</td><td>${T(k).name}</td><td class="num">${t.st[k].w}-${t.st[k].l}</td><td class="num">${t.st[k].rd>0?"+":""}${t.st[k].rd}</td></tr>`).join("")}</table>`; });
@@ -11460,6 +11475,7 @@ function iPlaceOf(order,k){ const i=order.indexOf(k); return i<0?99:i<4?i+1:i<6?
 function iEnd(ph,p0,L0){ if(ph.done) return; ph.done=true; const order=iOrder(ph); ph.order=order; const champ=order[0]; ph.champ=champ;
   if(champ){ txNews(`${p0.n} 우승: ${T(champ).name}${order[1]?` (준우승 ${T(order[1]).name})`:""}`); coTitle(champ,p0.n); }
   if(p0.k!=="CH") order.slice(0,6).forEach((k,i)=>cpAdd(k,CP_MASTERS[i<4?i+1:5]||0));
+  if(p0.k==="CH"){ try{ hgSnapshot(order); }catch(e){ console.error(e); } }
   if(!ph.bg&&ph.field.includes(G.team)){ const place=iPlaceOf(order,G.team); const money=phaseRewards(Math.min(place,9),p0); const tr=place===1?[awardTrophy(p0.k)]:[];
     try{ coachIntl(place,p0.k); }catch(e){}
     const pl=place===1?"우승":place===2?"준우승":place===3?"3위":place===4?"4위":place===5?"5-6위":place===7?"7-8위":(ph.sw?"스위스 스테이지 탈락":"조별 리그 탈락");
@@ -11616,7 +11632,7 @@ function startPhase(first){
   } else if(ph0.type==="intl"){
     if((G.sea.q[ph0.k]||[]).includes(G.team)) iStart(ph0,ph,L,false);
     else iBackground(ph0,ph,L);
-  } else { L.push(...offseason()); setPhaseEnd(21); try{ hgPlan(absNow()+10,G.sea.yr); L.push(`${G.sea.yr} ${hgName()}: ${hgDates()} (${LANG==="ko"?"오프시즌 초청전, 우리 팀 자동 초청":"offseason invitational, we are invited"})`); }catch(e){ console.error(e); } }
+  } else { L.push(...offseason()); setPhaseEnd(21); try{ hgPlan(absNow()+10,G.sea.yr); L.push(`${G.sea.yr} ${hgName()}: ${hgDates()} (${LANG==="ko"?"오프시즌 초청전, 올해 성적 상위 10팀 초청":"offseason invitational for this season's top 10 teams"})`); }catch(e){ console.error(e); } }
   return L;
 }
 function fxLeague(){ const ph=G.sea.ph, p0=curPhase(); return {opp:ph.sched[ph.round],label:`${p0.n} ${p0.fmt==="group"?"조별리그":"스위스"} ${ph.round+1}/${p0.rounds}`,bo:3,po:false}; }
@@ -16513,7 +16529,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v2.12 · 12/04 16:45";
+const APP_VER="VCT MANAGE v2.13 · 12/04 17:04";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
