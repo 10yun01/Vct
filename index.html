@@ -7184,7 +7184,7 @@ function t2Intro(t,short){ const lgN=t2LgName(t.lg), ps=(t.roster||[]).map(id=>P
   const sC=c?L(`감독은 ${c.n}입니다.`,`Head coach: ${c.n}.`,`監督は${c.n}。`,`主教练是${c.n}。`):"";
   const sR=stars.length?L(`주축 선수는 ${stars.join(", ")}이며, ${topNat?topNat[0]+" 선수 "+topNat[1]+"명이 주전에 있습니다.":""}`,`Key players: ${stars.join(", ")}.${topNat?` ${topNat[1]} of the starters are from ${natName(topNat[0])}.`:""}`,`主力は${stars.join("、")}。${topNat?`スタメンのうち${topNat[1]}人が${natName(topNat[0])}出身。`:""}`,`核心选手为${stars.join("、")}。${topNat?`首发中有${topNat[1]}人来自${natName(topNat[0])}。`:""}`):"";
   const sP=res.length?L(`최근 성적: ${res.join(", ")}.`,`Recent results: ${res.join(", ")}.`,`最近の成績: ${res.join("、")}。`,`近期成绩: ${res.join("、")}。`):L("최근 2부 리그 주요 대회 기록이 많지 않은 팀입니다.","Few recent tier-2 results on record.","最近の2部主要大会の記録は多くありません。","近期次级联赛主要赛事记录不多。");
-  const sT=[L(`리그 ${n}팀 중 전력 ${rk}위로, ${wins?"우승 경험까지 갖춘 ":""}승격 후보입니다. 시작부터 Ascension을 노릴 수 있습니다.`,`Rated ${rk} of ${n} in the league: a promotion contender${wins?" with titles behind them":""}. Ascension is a realistic goal from day one.`,`リーグ${n}チーム中戦力${rk}位の昇格候補。初年度からAscensionを狙えます。`,`联赛${n}队中实力第${rk}，升级热门，一开始就能冲击Ascension。`),
+  const sT=[L(`리그 ${n}팀 중 전력 ${rk}위로, ${wins?"우승 경험까지 갖춘 ":""}승격 후보입니다. 시작부터 오픈 예선을 통해 VCT 진출을 노릴 수 있습니다.`,`Rated ${rk} of ${n} in the league: a promotion contender${wins?" with titles behind them":""}. the Open Qualifier into VCT is a realistic goal from day one.`,`リーグ${n}チーム中戦力${rk}位の昇格候補。初年度からAscensionを狙えます。`,`联赛${n}队中实力第${rk}，升级热门，一开始就能冲击Ascension。`),
     L(`리그 ${n}팀 중 전력 ${rk}위의 중위권 팀입니다. 영입 한두 건으로 판도를 바꿀 수 있습니다.`,`Rated ${rk} of ${n}: mid-table. One or two signings can change their season.`,`リーグ${n}チーム中戦力${rk}位の中位チーム。補強次第で上位も狙えます。`,`联赛${n}队中实力第${rk}，中游球队，补强一两人即可改变局面。`),
     L(`리그 ${n}팀 중 전력 ${rk}위로 하위권에서 시작합니다. 신예를 키워 올라가는 긴 호흡의 도전입니다.`,`Rated ${rk} of ${n}: starting near the bottom. A long-term build around young players.`,`リーグ${n}チーム中戦力${rk}位の下位スタート。若手を育てる長期戦です。`,`联赛${n}队中实力第${rk}，从下游起步，需要长期培养新人。`)][tier];
   if(short) return [s1,sT].join(" ");
@@ -7212,7 +7212,7 @@ function t2Reset(){ const b=t2Base(); for(let i=DB.teams.length-1;i>=0;i--) if(!
 function t2HomeLg(k){ const o=t2Base().m[k]; return o&&o.t2?o.lg:null; }
 /* a club dropping back into our own Challengers league takes the spot of the weakest club there */
 function t2Rejoin(k){ const t=T(k); if(!G||!G.t2mem||!t||!t.t2||t.lg!==G.t2lg||G.t2mem.includes(k)) return; if(G.t2mem.length>=8){ const w=G.t2mem.filter(x=>x!==G.team&&!t2Acad(x)).sort((a,b)=>tStr(a)-tStr(b))[0]; if(w) G.t2mem=G.t2mem.filter(x=>x!==w); } G.t2mem=G.t2mem.concat([k]); }
-function t2Apply(){ if(!G) return; t2Reset(); t2Cat(); if(G.t2lg&&T2C[G.t2lg]) t2Add(T2C[G.t2lg].teams.map(t=>t.key)); if(G.t2asc) t2Add(G.t2asc);
+function t2Apply(){ if(!G) return; t2Reset(); t2Cat(); if(G.t2lg&&T2C[G.t2lg]) t2Add(T2C[G.t2lg].teams.map(t=>t.key)); if(G.t2asc) t2Add(G.t2asc); if(G.t2up) t2Add(G.t2up);
   (G.t2up||[]).forEach(k=>{ const t=T(k); if(t){ t.t2=false; t.partner=false; } }); (G.t2down||[]).forEach(([k,lg])=>{ const t=T(k); if(t){ t.t2=true; t.lg=lg; } }); }
 function myLeagueTeams(){ return regionTeams(T(G.team).region); }
 /* the Ascension field: our league's top two from the last split plus the best clubs of the other Challengers leagues in our region */
@@ -7629,7 +7629,7 @@ function awardTrophy(kind){
   G.trophies=(G.trophies||[]).concat([tr]); G.pendingTrophy=tr.id; try{ payTitleBonus(tr.event); }catch(e){}
   return `트로피 획득: ${tr.name}. 전시장 탭에 전시됐습니다.`;
 }
-const SHELF=["HG","KO","M1","S1","M2","EW","S2","CH","CS","AS"];
+const SHELF=["HG","KO","M1","S1","M2","EW","S2","CH","CS"];
 /* the club's real titles before the save started (from the title history), shown in the cabinet with a "실제" mark */
 
 /* real match records for the cabinet (from vlr.gg event pages the user sent). key: club|year|event */
@@ -8658,7 +8658,7 @@ function migrateGen(){
 }
 /* fictional career for generated players (built once, kept in the save) */
 const GEN_LG={"한국":"Challengers 한국","일본":"Challengers 일본","브라질":"Challengers 브라질","미국":"Challengers 북미","캐나다":"Challengers 북미","튀르키예":"Challengers 튀르키예","프랑스":"Challengers 프랑스","독일":"Challengers DACH","스페인":"Challengers 스페인","중국":"China Ascension 예선","인도":"Challengers 남아시아","필리핀":"Challengers 동남아","인도네시아":"Challengers 동남아","태국":"Challengers 동남아","베트남":"Challengers 동남아","싱가포르":"Challengers 동남아","말레이시아":"Challengers 동남아"};
-function genLeague(p){ return GEN_LG[p.nat]||({AM:"Challengers 중남미",EM:"Challengers EMEA",PA:"Challengers 아시아 태평양",CN:"China Ascension 예선"})[p.region]||"Challengers"; }
+function genLeague(p){ return GEN_LG[p.nat]||({AM:"Challengers 중남미",EM:"Challengers EMEA",PA:"Challengers 아시아 태평양",CN:"China 2부 리그"})[p.region]||"Challengers"; }
 function genCareer(p){
   let s=hash(p.id+"car"); const rnd=()=>{ s=(s*1103515245+12345)&0x7fffffff; return s/0x7fffffff; }, pick=a=>a[Math.floor(rnd()*a.length)];
   const curY=(G&&G.sea?G.sea.yr:2027), nowY=Math.min(curY,Math.max(G&&G.yr0||curY,p.rk||0)), age=ageOf(p.id)-(curY-nowY), start=Math.max(nowY-(age-15),nowY-6), lg=genLeague(p);
@@ -16677,7 +16677,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v2.14 · 12/04 17:22";
+const APP_VER="VCT MANAGE v2.15 · 12/04 17:41";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
@@ -16688,9 +16688,23 @@ const APP_VER="VCT MANAGE v2.14 · 12/04 17:22";
 /* ================= OPEN QUALIFIER / OPEN PLAYOFFS (VCT 2027) =================
    Partners always play. The other 4 spots of each league go through a simulated open bracket
    (Bo3 Swiss: 2 wins in, 2 losses out) among the region's non-partner clubs: before Kickoff (Open Qualifier) and before each Cup (Open Playoffs). */
+function oqChallengers(r){ let lgs=[]; try{ lgs=t2AllLgs().filter(x=>x.reg===r); }catch(e){ return []; } const out=[]; const pi=G.sea.pi;
+  lgs.forEach(x=>{ let pts={}; try{ pts=bgPts(x.lg,Math.max(0,pi-1)); }catch(e){} const keys=x.keys.filter(k=>T(k)&&T(k).t2&&!t2Acad(k)&&(rosterOf(k)||[]).length>=5);
+    keys.sort((a,b)=>((pts[b]||0)-(pts[a]||0))||(tStr(b)-tStr(a))).slice(0,2).forEach(k=>out.push(k)); }); return out; }
+/* a Challengers club that comes through the Open Qualifier moves up for good; the weakest non-partner club that missed out drops to its Challengers league */
+function oqPromote(k,r,q,out,mine){ const me=T(k); if(!me||!me.t2) return; const lg=me.lg; t2Add([k]);
+  const cand=DB.teams.filter(t=>!t.t2&&t.region===r&&!t.partner&&!t.custom&&!t.oqOnly&&t.key!==G.team&&!q.includes(t.key)).sort((a,b)=>tStr(a.key)-tStr(b.key))[0];
+  me.t2=false; me.partner=false; G.t2up=(G.t2up||[]).filter(x=>x!==k).concat([k]); G.t2down=(G.t2down||[]).filter(x=>x[0]!==k);
+  if(G.rosters&&!G.rosters[k]) G.rosters[k]=(me.roster||[]).slice();
+  if(cand){ cand.t2=true; cand.lg=t2HomeLg(cand.key)||lg; G.t2up=(G.t2up||[]).filter(x=>x!==cand.key); G.t2down=(G.t2down||[]).filter(x=>x[0]!==cand.key).concat([[cand.key,cand.lg]]); }
+  txNews(L(`${me.name}, ${t2LgName(lg)}에서 오픈 예선 통과로 VCT ${REG[r].n} 진출${cand?` / ${cand.name}는 Challengers행`:""}`,`${me.name} come up from ${t2LgName(lg)} through the Open Qualifier into VCT ${REG[r].n}${cand?`; ${cand.name} drop to Challengers`:""}`));
+  if(mine) out.push(L(`챌린저스 팀 ${me.name}(${t2LgName(lg)})이 오픈 예선을 뚫고 VCT ${REG[r].n}에 올라왔습니다.${cand?` ${cand.name}는 챌린저스로 내려갑니다.`:""}`,`Challengers club ${me.name} (${t2LgName(lg)}) came through the Open Qualifier into VCT ${REG[r].n}.${cand?` ${cand.name} drop to Challengers.`:""}`)); }
 function oqRun(k){ if(!v27()) return []; const out=[], yr=G.sea.yr, name=k==="KO"?L("오픈 예선","Open Qualifier","オープン予選","公开预选赛"):L("오픈 플레이오프","Open Playoffs","オープンプレーオフ","公开季后赛");
   G.oq=G.oq||{}; G.oqLog=G.oqLog||{}; const my=T(G.team).region, regs=["AM","EM","PA","CN"];
-  regs.forEach(r=>{ const pool=DB.teams.filter(t=>t.region===r&&!t.t2&&!t.custom&&!t.partner&&!t.oqOnly).map(t=>t.key);   /* v2.14: tier-2 clubs come up through Challengers / Ascension, not straight into the open qualifier */ const rec={}; pool.forEach(x=>rec[x]={w:0,l:0});
+  regs.forEach(r=>{ const pool=DB.teams.filter(t=>t.region===r&&!t.t2&&!t.custom&&!t.partner&&!t.oqOnly).map(t=>t.key);
+    /* v2.15 no Ascension: the only way up from Challengers is the Open Qualifier. Each Challengers league in the region sends its best 2 clubs
+       (circuit points so far this season, or squad strength before the first split); academies and short rosters stay home. */
+    const ch=oqChallengers(r); ch.forEach(x=>{ if(!pool.includes(x)) pool.push(x); }); const rec={}; pool.forEach(x=>rec[x]={w:0,l:0});
     const games=[]; for(let rd=0;rd<6;rd++){ const alive=pool.filter(x=>rec[x].w<2&&rec[x].l<2); if(alive.length<2) break; const g={};
       alive.forEach(x=>{ const kk=rec[x].w+"-"+rec[x].l; (g[kk]=g[kk]||[]).push(x); }); const keys=Object.keys(g).sort().reverse(); let carry=null;
       keys.forEach(kk=>{ const a=g[kk].sort(()=>Math.random()-.5); if(carry){ a.unshift(carry); carry=null; } if(a.length%2) carry=a.pop();
@@ -16698,7 +16712,8 @@ function oqRun(k){ if(!v27()) return []; const out=[], yr=G.sea.yr, name=k==="KO
       if(carry) rec[carry].w++; }
     let q=pool.filter(x=>rec[x].w>=2).sort((a,b)=>rec[a].l-rec[b].l||tStr(b)-tStr(a)).slice(0,4);
     pool.filter(x=>!q.includes(x)).sort((a,b)=>(rec[b].w-rec[b].l)-(rec[a].w-rec[a].l)||tStr(b)-tStr(a)).forEach(x=>{ if(q.length<4) q.push(x); });
-    G.oq[r]=q; G.oqLog[yr+"|"+k+"|"+r]={q,rec,games};
+    try{ q.filter(x=>T(x)&&T(x).t2).forEach(x=>oqPromote(x,r,q,out,r===my)); }catch(e){ console.error(e); }
+    G.oq[r]=q; G.oqLog[yr+"|"+k+"|"+r]={q,rec,games,ch};
     if(r===my) out.push(L(`${yr} ${name} (${REG[r].n}) 통과: ${q.map(x=>T(x).name).join(", ")}.`,`${yr} ${name} (${REG[r].n}) qualified: ${q.map(x=>T(x).name).join(", ")}.`,`${yr} ${name}通過: ${q.map(x=>T(x).name).join("、")}`,`${yr} ${name}晋级: ${q.map(x=>T(x).name).join("、")}`)); });
   if(!T(G.team).partner){ const r=G.oq[my].includes(G.team), x=G.oqLog[yr+"|"+k+"|"+my].rec[G.team]||{w:0,l:0};
     out.push(r?L(`우리 팀은 ${name}에서 ${x.w}승 ${x.l}패로 본선 진출권을 따냈습니다!`,`We came through the ${name} (${x.w}-${x.l})!`,`${name}を${x.w}勝${x.l}敗で突破！`,`我们以${x.w}胜${x.l}负通过${name}！`)
@@ -16710,7 +16725,7 @@ function oqHTML(){ if(!v27()||!G||!G.oqLog) return ""; const my=T(G.team).region
   const rows=Object.keys(o.rec).sort((a,b)=>(o.q.includes(b)?1:0)-(o.q.includes(a)?1:0)||(o.rec[b].w-o.rec[b].l)-(o.rec[a].w-o.rec[a].l));
   let swb=""; try{ const cols=[]; (o.games||[]).forEach(g=>{ if(g[3]==null) return; (cols[g[3]]=cols[g[3]]||[]).push({a:g[0],b:g[1],w:g[0],sa:Math.max(g[2][0],g[2][1]),sb:Math.min(g[2][0],g[2][1]),bo:3,title:g[4]||"",src:[]}); });
     if(cols.length) swb=bkSwissGen(cols.filter(Boolean),o.q,Object.keys(o.rec).filter(x=>!o.q.includes(x)),x=>`${o.rec[x].w}-${o.rec[x].l}`,L("본선 진출","Qualified","本戦進出","晋级"),L("탈락","Out","敗退","淘汰")); }catch(e){ console.error(e); }
-  return `<div class="sub" style="margin-top:16px">${yr} ${nm} | ${REG[my].n}</div>${swb}<table class="tbl"><tr><th>${L("팀","Team","チーム","战队")}</th><th>${L("전적","Record","戦績","战绩")}</th><th></th></tr>${rows.map(x=>`<tr${x===G.team?' style="color:var(--red)"':""}><td>${esc(T(x).name)}</td><td class="num">${o.rec[x].w}-${o.rec[x].l}</td><td>${o.q.includes(x)?`<span style="color:var(--mint)">${L("통과","Qualified","通過","晋级")}</span>`:`<span class="mute">${L("탈락","Out","敗退","出局")}</span>`}</td></tr>`).join("")}</table>`; }
+  return `<div class="sub" style="margin-top:16px">${yr} ${nm} | ${REG[my].n}</div>${swb}<table class="tbl"><tr><th>${L("팀","Team","チーム","战队")}</th><th>${L("전적","Record","戦績","战绩")}</th><th></th></tr>${rows.map(x=>`<tr${x===G.team?' style="color:var(--red)"':""}><td>${esc(T(x).name)}${(o.ch||[]).includes(x)?` <span class="tbadge" style="font-size:10px">${L("챌린저스","Challengers")}</span>`:""}</td><td class="num">${o.rec[x].w}-${o.rec[x].l}</td><td>${o.q.includes(x)?`<span style="color:var(--mint)">${L("통과","Qualified","通過","晋级")}</span>`:`<span class="mute">${L("탈락","Out","敗退","出局")}</span>`}</td></tr>`).join("")}</table>`; }
 /* our club did not get in: the league runs without us */
 function bgLeague(ph0,ph,L0){ const my=T(G.team).region, regs=["AM","EM","PA","CN"], qr={};
   ph.others={}; regs.forEach(r=>ph.others[r]=mkOther(r,ph0));
