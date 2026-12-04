@@ -6206,6 +6206,10 @@ details.help{margin:0 0 10px}details.help>summary{cursor:pointer;font-size:12px;
 .sbtn{padding:4px 9px}
 
 .hlfx{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%) scale(.6);z-index:60;pointer-events:none;text-align:center;opacity:0;animation:hlIn 2.2s ease forwards}
+#rpBadge{position:absolute;left:10px;top:10px;z-index:70;display:flex;align-items:center;gap:8px;padding:6px 12px;background:rgba(0,0,0,.72);border:1px solid #e11d48;border-radius:3px;cursor:pointer;font-size:12px;color:#fff}
+#rpBadge b{font-family:Anton,sans-serif;letter-spacing:.12em;font-size:14px;color:#ff4d6a}#rpBadge i{font-style:normal;font-weight:700}#rpBadge em{font-style:normal;font-size:10px;color:#aaa}
+#rpBadge .rec{width:9px;height:9px;border-radius:50%;background:#ff2d4f;animation:rpBl 1s steps(2) infinite}@keyframes rpBl{50%{opacity:.15}}
+.mcan.rpOn canvas{filter:saturate(.75) contrast(1.08) sepia(.12)}.mcan.rpOn::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:60;box-shadow:inset 0 0 70px rgba(0,0,0,.75);background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px)}
 .hlfx b{display:block;font-family:var(--disp,inherit);font-size:64px;letter-spacing:.08em;line-height:1;font-weight:800}
 .hlfx span{display:block;margin-top:8px;font-size:16px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.8)}
 .hlfx.clutch b{color:#ffd166;text-shadow:0 0 24px rgba(255,209,102,.8),0 0 60px rgba(255,140,0,.5)}
@@ -12350,6 +12354,7 @@ function roundHighlights(R,winTeam){
   const wb=R.buy[winTeam], lb=R.buy[lostT]; if(wb==="eco"&&lb==="full") ev.push({k:"thrifty",team:winTeam,t:"THRIFTY",name:winTeam==="me"?T(G.team).name:T(MX.o).name});
   ev.forEach(e=>{ MX.feed.unshift({sys:`${e.t}: ${e.name}`}); if(e.team==="me") hlMorale(e); if(!MX.skip) hlFX(e,ev.indexOf(e)); });
   MX.hl=(MX.hl||[]).concat(ev.map(e=>({k:e.k,team:e.team,name:e.name,rn:MX.rn+1})));
+  try{ const hero=ev.find(e=>e.k==="ace")||ev.find(e=>e.k==="clutch"); if(hero&&!MX.skip) rpStart(R,hero); }catch(e){ console.error(e); }
 }
 const HL_MOR={clutch:{all:3,me:5},ace:{all:2,me:4},thrifty:{all:2,me:0}};   // clutch highest, then ace and thrifty
 function hlMorale(e){ const m=HL_MOR[e.k]; starters().forEach(r=>{ setMor(r,m.all+(r.id===e.id?m.me:0)); }); }
@@ -12595,6 +12600,7 @@ function abilDraw(c,M,R){ if(!R||!R.fx) return; const t=R.tick, px=cpx(M,1,0)[0]
   R.pl.forEach(p=>{ if(!p.alive) return; const [x,y]=cpx(M,p.x,p.y); if(p.blind>t){ c.strokeStyle="rgba(255,255,255,.9)"; c.setLineDash([2,2]); c.beginPath(); c.arc(x,y,9,0,Math.PI*2); c.stroke(); c.setLineDash([]); }
  }); }
 function startRound(){
+  if(MX.replay) rpEnd(); MX.recOn=!MX.skip&&!!$("#mtCanvas");
   if(MX.handoff) ["atk","def"].forEach(sd=>{ const r=MX.handoff[sd]; if(r!=null&&(MX.rn||0)>=r){ delete MX.handoff[sd]; MX.manual[sd]=null; if(MX.combo) MX.combo[sd]=[]; if(MX.tacMeta) delete MX.tacMeta[sd]; if(MX.feed){ MX.feed.unshift({sys:L(`약속한 라운드가 지나 ${sd==="atk"?"공격":"수비"} 택틱을 IGL 판단에 넘깁니다`,`${sd==="atk"?"Attack":"Defense"} plan handed back to the IGL`,`${sd==="atk"?"攻撃":"守備"}タクティクをIGLに戻します`,`${sd==="atk"?"进攻":"防守"}战术交还IGL`)}); MX.feed=MX.feed.slice(0,6); } } });
   const M=MX.M, sp=M.sp;
   M.g=M.g0.map(r=>r.slice()); gatesReset(M);
@@ -13375,11 +13381,25 @@ function askTimeout(kind){ MX.paused=true; tfOpen(kind==="op"?"op":kind==="me"?"
 function skipTO(){ $("#mtTO").classList.remove("on"); MX.paused=false; MX.nextRound=true; }
 function callTO(){ if(!MX.R||MX.to[0]<=0||MX.paused) return; MX.wantTO=true; toast("이번 라운드가 끝나면 타임아웃을 부릅니다."); }
 /* ---------- loop & render ---------- */
+/* ---- v1.96 instant replay of an ACE / clutch: every watched round is recorded tick by tick, the highlight plays back at 0.7x ---- */
+function rpRec(){ const R=MX.R; if(!R||!MX.recOn) return; (R.rec=R.rec||[]).push({t:R.tick,pl:R.pl.map(p=>[p.x,p.y,p.px,p.py,(p.trail||[]).slice(),p.alive,p.still]),sh:(R.shots||[]).slice(),pt:R.plant?R.plant.slice():null,pk:R.ptick,fx:(R.fx||[]).slice()}); }
+function rpStart(R,e){ rpRec(); const f=R.rec; if(!f||f.length<4) return; let st=0;
+  if(e.k==="ace"){ const ks=(R.deaths||[]).filter(d=>d.killer===e.id).map(d=>d.t); if(ks.length) st=f.findIndex(x=>x.t>=Math.min(...ks)-5); }
+  else { const pi=R.pl.findIndex(p=>p.ref.id===e.id), tm=pi>=0?R.pl[pi].team:null; st=f.findIndex(x=>x.pl.filter((q,i)=>R.pl[i].team===tm&&q[5]).length<=1)-4; }
+  st=Math.max(0,Math.min(st-6,f.length-28),f.length-80); MX.replay={f:f.slice(st),i:0,acc:0,e}; const box=document.querySelector("#mt .mcan"); if(box){ const d=document.createElement("div"); d.id="rpBadge";
+    d.innerHTML=`<span class="rec"></span><b>REPLAY</b><i>${e.k==="ace"?"ACE":esc(e.t||"CLUTCH")} · ${esc(e.name)}</i><em>${L("탭하여 건너뛰기","tap to skip","タップでスキップ","点击跳过")}</em>`; d.onclick=rpEnd; box.appendChild(d); box.classList.add("rpOn"); } }
+function rpApply(fr){ const R=MX.R; fr.pl.forEach((q,i)=>{ const p=R.pl[i]; if(!p) return; p.x=q[0]; p.y=q[1]; p.px=q[2]; p.py=q[3]; p.trail=q[4]; p.alive=q[5]; p.still=q[6]; });
+  R.shots=fr.sh; R.plant=fr.pt; R.ptick=fr.pk; R.fx=fr.fx; R.tick=fr.t; }
+function rpTick(dt,tickMs){ const rp=MX.replay; if(MX.paused) return false; const tm=Math.max(tickMs,75)/0.7; rp.acc+=dt; while(rp.acc>=tm){ rp.acc-=tm; rp.i++; }
+  if(rp.i>=rp.f.length){ rpEnd(); return false; } rpApply(rp.f[rp.i]); draw(Math.min(1,rp.acc/tm)); return true; }
+function rpEnd(){ const rp=MX.replay; if(!rp) return; MX.replay=null; try{ rpApply(rp.f[rp.f.length-1]); }catch(e){} const b=$("#rpBadge"); if(b) b.remove(); const box=document.querySelector("#mt .mcan"); if(box) box.classList.remove("rpOn");
+  MX.pauseUntil=Math.max(MX.pauseUntil||0,performance.now()+500); }
 function loop(now){
   if(!MX){ return; }
   MX.raf=requestAnimationFrame(loop);
   const dt=now-MX.last; MX.last=now;
   const tickMs=150/MX.speed;
+  if(MX.replay&&MX.R){ if(rpTick(dt,tickMs)) return; }
   if(!MX.paused && MX.R){
     if(MX.R.over){
       if(now>=(MX.pauseUntil||0)){
@@ -13570,6 +13590,7 @@ function renderMatchUI(){
   drawHUD(); bcColors();
 }
 function simRoundFast(){ while(!MX.R.over) step(); }
+{ const _st=step; step=function(){ _st(); try{ rpRec(); }catch(e){} }; }
 function skipMap(){
   if(!MX.R) return; MX.skip=true; MX.skipped=true; $("#mtTO").classList.remove("on"); MX.paused=false;
   let guard=0; while(guard++<80){ if(!MX.R.over) simRoundFast(); if(MX.pendingEnd) break; startRound(); }
@@ -16282,7 +16303,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.95 · 12/04 11:40";
+const APP_VER="VCT MANAGE v1.96 · 12/04 11:45";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
