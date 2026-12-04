@@ -11163,7 +11163,8 @@ function fixturesHTML(reg){ const my=T(G.team).region, p0=curPhase(), out=[]; if
     if(L.po){ const sf=L.po.sf||[]; out.push(`<div class="fxrd"><div class="fxh">플레이오프 4강 (Bo5)</div>${sf.map(([a,b])=>pairLine(L.k,yr,a,b,null)).join("")}</div>`);
       const fin=L.po.fin||(L.champ?[L.champ,L.runner]:null); if(fin) out.push(`<div class="fxrd"><div class="fxh">결승 (Bo5)</div>${pairLine(L.k,yr,fin[0],fin[1],null)}</div>`); } }
   const recent=(G.mlog||[]).filter(x=>x.reg===reg||(reg===my&&x.reg==="INT")).slice(-24).reverse();
-  return `<div class="sub" style="margin-top:16px">${L&&L.st&&(L.rr||L.pairs)?`대진표 | ${PHASES.find(p=>p.k===L.k).n}`:"대진표"} <span class="mute" style="font-size:11px;font-weight:400">경기를 누르면 세부 기록</span></div>
+  let poB=""; try{ if(L&&L.po) poB=`<div class="sub" style="margin-top:16px">${PHASES.find(p=>p.k===L.k).n} 플레이오프 대진표</div>`+bkLeaguePO(L,L.k); }catch(e){ console.error(e); }
+  return poB+`<div class="sub" style="margin-top:16px">${L&&L.st&&(L.rr||L.pairs)?`대진표 | ${PHASES.find(p=>p.k===L.k).n}`:"대진표"} <span class="mute" style="font-size:11px;font-weight:400">경기를 누르면 세부 기록</span></div>
     ${out.length?`<div class="fxgrid">${out.join("")}</div>`:`<p class="mute" style="font-size:12px">이번 대회 대진은 새로 시작하는 리그 단계부터 표시됩니다.</p>`}
     <div class="sub" style="margin-top:14px">최근 경기 결과${reg===my?" (국제대회 포함)":""}</div>
     ${recent.length?`<div class="fxgrid">${recent.map(x=>recLine(x,`${mEvName(x)} ${String(x.stage||"").replace(mEvName(x)+" ","")}`)).join("")}</div>`:`<p class="mute" style="font-size:12px">아직 기록된 경기가 없습니다.</p>`}`; }
@@ -11314,11 +11315,81 @@ function iResult(win,ms){ const ph=G.sea.ph, p0=curPhase(), L0=[]; const m=ph.B.
 function iBackground(ph0,ph,L0){ iStart(ph0,ph,L0,true); ph.out=true; const last=Math.max(14,...[].concat(ph.pre||[],ph.B?ph.B.m:[]).map(m=>m.day||0));
   if(ph.champ) L0.push(L(`${ph0.n}에 나가지 못했습니다. 대회는 약 ${last}일 동안 열리고 그동안 정비 기간입니다. 우승: ${T(ph.champ).name}.`,`We are not at ${ph0.n}. It runs about ${last} days; time to regroup. Champion: ${T(ph.champ).name}.`,`${ph0.n}には出場できません。優勝: ${T(ph.champ).name}。`,`未参加${ph0.n}。冠军: ${T(ph.champ).name}。`));
   setPhaseEnd(last+3); }
+/* ================= v1.91 BRACKET BOARD (namu-wiki style) ================= */
+/* match card: {a,b,sa,sb,w,bo,src:[sa,sb],num,sub:[subA,subB],gold,rec} ; a/b team keys or null (TBD) */
+function bkRow(m,slot){ const k=slot?m.b:m.a, t=k&&T(k), sc=slot?m.sb:m.sa, win=m.w&&k&&m.w===k, src=(m.src||[])[slot], sub=(m.sub||[])[slot];
+  let left;
+  if(src&&/^[WL]:/.test(src)){ const n=m.nums&&m.nums[src.slice(2)]; left=src[0]==="L"?`<span class="bkSrc">${n?`<i>M${n}</i><em>${L("패자","loser","敗者","败者")}</em>`:""}→</span>`:`<span class="bkSrc">${slot?"↗":"↘"}</span>`; }
+  else left=`<span class="bkTag"><b>${t?esc(tTag(t)):"TBD"}</b>${sub?`<small>${esc(sub)}</small>`:""}</span>`;
+  return `<div class="bkRow ${win?(m.gold?"gold":"win"):""} ${k===G.team?"me":""}" ${t?`title="${esc(t.name)}"`:""}>${left}<span class="bkLogo">${t?logoImg(t):""}</span><span class="bkSc">${m.w&&sc!=null?sc:""}</span></div>`; }
+function bkCard(m){ const hd=`${m.num?`Match ${m.num}`:esc(m.title||"")}${m.bo?` <span class="mute">Bo${m.bo}</span>`:""}`;
+  return `<div class="bkCard ${m.gf?"gf":""}" ${m.rec?`onclick="openMRec(${m.rec})" style="cursor:pointer"`:""}><div class="bkH">${m.gf?`<b>Grand Finals</b>`:hd}</div>${bkRow(m,0)}${bkRow(m,1)}</div>`; }
+function bkCol(list){ return `<div class="bkCol">${list.map(x=>x?bkCard(x):`<div class="bkArrow">→</div>`).join("")}</div>`; }
+function bkBoard(heads,upper,lower,note){ const n=heads.length, gc=`grid-template-columns:repeat(${n},minmax(150px,1fr))`;
+  return `<div class="bkWrap"><div class="bk" style="${gc}">${heads.map(h=>`<div class="bkHd">${esc(h)}</div>`).join("")}</div>
+    ${upper?`<div class="bkSec">${lower?L("상위조 대진표","Upper bracket","勝者側","胜者组"):L("대진표","Bracket","対戦表","对阵")}</div><div class="bk bkBody" style="${gc}">${upper.map(bkCol).join("")}</div>`:""}
+    ${lower?`<div class="bkSec">${L("하위조 대진표","Lower bracket","敗者側","败者组")}</div><div class="bk bkBody" style="${gc}">${lower.map(bkCol).join("")}</div>`:""}
+    <div class="bkFoot"><i class="g"></i>${L("다음 라운드 진출","Advances","次ラウンド進出","晋级")} <i class="y"></i>${note||L("우승","Champion","優勝","冠军")}</div></div>`; }
+const RH=n=>L(`${n}라운드`,`Round ${n}`,`${n}回戦`,`第${n}轮`), FH=()=>L("결승","Final","決勝","决赛");
+/* turn an engine bracket (B.m with ids and W:/L: refs) into cards */
+function bkFromB(B,order,showFn){ const nums={}; order.forEach((id,i)=>nums[id]=i+1); const by={};
+  B.m.forEach(m=>{ const a=m.ta||brT(B,m.a), b=m.tb||brT(B,m.b), shown=showFn?showFn(m):true, s=m.s||[]; const hi=Math.max(s[0]||0,s[1]||0), lo=Math.min(s[0]||0,s[1]||0);
+    let rec=null; try{ if(m.w&&shown&&a&&b){ const p=curPhase(); const r=findRec(p.k,G.sea.yr,a,b,null); rec=r&&r.id!=null?r.id:null; } }catch(e){}
+    by[m.id]={a:shown||!/^[WL]:/.test(m.a)?a:null,b:shown||!/^[WL]:/.test(m.b)?b:null,w:shown?m.w:null,sa:m.w?(m.w===a?hi:lo):null,sb:m.w?(m.w===b?hi:lo):null,bo:m.bo,src:[m.a,m.b],num:nums[m.id],nums,gf:m.id==="gf",gold:m.id==="gf",rec}; });
+  return by; }
+function bkDE(B,showFn,sub){ const ids=B.m.map(m=>m.id), has=id=>ids.includes(id);
+  if(has("s1")){ const by=bkFromB(B,["u1","u2","u3","u4","l1","l2","s1","s2","l3","l4","uf","l5","lf","gf"],showFn);
+    if(sub) ["u1","u2","u3","u4"].forEach(id=>{ const m=by[id]; m.sub=[sub(m.a),sub(m.b)]; });
+    return bkBoard([RH(1),RH(2),RH(3),RH(4),FH()],[[by.u1,by.u2,by.u3,by.u4],[by.s1,by.s2],[by.uf],[null],[by.gf]],[[by.l1,by.l2],[by.l3,by.l4],[by.l5],[by.lf],[]]); }
+  if(has("u3")){ const by=bkFromB(B,["u1","u2","u3","u4","l1","uf","l2","l3","lf","gf"],showFn);
+    return bkBoard([RH(1),RH(2),RH(3),RH(4),FH()],[[by.u1,by.u2],[by.u3,by.u4],[by.uf],[null],[by.gf]],[[by.l1],[by.l2],[by.l3],[by.lf],[]]); }
+  const by=bkFromB(B,["u1","u2","uf","l1","lf","gf"],showFn);
+  return bkBoard([RH(1),RH(2),RH(3),FH()],[[by.u1,by.u2],[by.uf],[null],[by.gf]],[[by.l1],[by.lf],[],[]]); }
+/* GSL groups: one small board per group */
+function bkGSL(ph){ const all=[].concat(ph.pre||[],ph.stage==="i_gsl"?ph.B.m:[]); if(!all.length) return "";
+  const B={m:all}; return `<div class="bkGrid">${ph.groups.map((g,gi)=>{ const p="g"+gi, by=bkFromB(B,[p+"1",p+"2",p+"w",p+"e",p+"d"]);
+      [p+"w",p+"d"].forEach(id=>{ if(by[id]) by[id].gold=false; }); Object.values(by).forEach(m=>{ m.gf=false; });
+      const head=`${"ABCD"[gi]}${L("조","","組","组")}`;
+      return `<div><div class="bkSec" style="margin-top:0">${head}</div><div class="bk bkBody" style="grid-template-columns:repeat(3,minmax(140px,1fr))">${[[by[p+"1"],by[p+"2"]],[by[p+"w"],by[p+"e"]],[by[p+"d"]]].map(bkCol).join("")}</div></div>`; }).join("")}</div>`; }
+/* Swiss: columns by round, cards grouped by record */
+function bkSwiss(ph){ const ms=[].concat(ph.stage==="i_sw"?ph.B.m:(ph.pre||[])).filter(m=>/^w\d+_/.test(m.id||"")); if(!ms.length) return "";
+  const rounds={}; ms.forEach(m=>{ const r=+m.id.slice(1).split("_")[0]; (rounds[r]=rounds[r]||[]).push(m); });
+  const B={m:ms}, nums={}; ms.forEach((m,i)=>nums[m.id]=i+1); const cols=Object.keys(rounds).sort((a,b)=>a-b).map(r=>rounds[r].map(m=>{ const s=m.s||[], hi=Math.max(s[0]||0,s[1]||0), lo=Math.min(s[0]||0,s[1]||0), rec=(m.lab.match(/\((\d-\d)\)/)||[])[1]||"";
+      return {a:m.a,b:m.b,w:m.w,sa:m.w?(m.w===m.a?hi:lo):null,sb:m.w?(m.w===m.b?hi:lo):null,bo:m.bo,title:rec,src:[]}; }));
+  const q=ph.sw.filter(k=>ph.rec[k].w>=2), o=ph.sw.filter(k=>ph.rec[k].l>=2);
+  const lst=(ks,c)=>`<div class="bkCol">${ks.map(k=>`<div class="bkCard"><div class="bkRow ${c} ${k===G.team?"me":""}"><span class="bkTag"><b>${esc(tTag(T(k)))}</b><small>${ph.rec[k].w}-${ph.rec[k].l}</small></span><span class="bkLogo">${logoImg(T(k))}</span><span class="bkSc"></span></div></div>`).join("")}</div>`;
+  const heads=cols.map((c,i)=>RH(i+1)).concat([L("진출","Qualified","進出","晋级"),L("탈락","Eliminated","敗退","淘汰")]), gc=`grid-template-columns:repeat(${heads.length},minmax(140px,1fr))`;
+  return `<div class="bkWrap"><div class="bk" style="${gc}">${heads.map(h=>`<div class="bkHd">${esc(h)}</div>`).join("")}</div><div class="bk bkBody" style="${gc}">${cols.map(bkCol).join("")}${lst(q,"win")}${lst(o,"out")}</div></div>`; }
+/* regional league playoffs (4-team single elimination) */
+function bkLeaguePO(Lg,ev){ if(!Lg||!Lg.po) return ""; const yr=G.sea.yr, sf=Lg.po.sf||[], fin=Lg.po.fin||(Lg.champ?[Lg.champ,Lg.runner]:null);
+  const card=(a,b,num,gf)=>{ const r=a&&b?findRec(ev,yr,a,b,null):null; const w=r?r.w:(gf&&Lg.champ&&(Lg.champ===a||Lg.champ===b)?Lg.champ:null);
+    const sa=r?(r.a===a?r.s[0]:r.s[1]):null, sb=r?(r.a===a?r.s[1]:r.s[0]):null; return {a,b,w,sa,sb,bo:5,num,gf,gold:gf,src:[],rec:r&&r.id!=null?r.id:null}; };
+  return bkBoard([L("4강","Semifinals","準決勝","半决赛"),FH()],[[card(sf[0]&&sf[0][0],sf[0]&&sf[0][1],1),card(sf[1]&&sf[1][0],sf[1]&&sf[1][1],2)],[card(fin&&fin[0],fin&&fin[1],0,true)]],null); }
+(function(){ const st=document.createElement("style"); st.textContent=`
+.bkWrap{overflow-x:auto;margin:8px 0 4px;border:1px solid #6b5a2e;border-radius:4px;background:#121314}
+.bk{display:grid;min-width:640px}.bkHd{background:#c9b27a;color:#1a1408;text-align:center;font-weight:800;font-size:12.5px;padding:5px 0;border-right:1px solid #8a7440}
+.bkSec{text-align:center;font-size:12px;font-weight:700;color:#d6c48a;padding:6px 0;border-top:1px solid #2a2a2a;border-bottom:1px solid #2a2a2a;background:#161718;min-width:640px}
+.bkBody>.bkCol{border-right:1px solid #262626}
+.bkCol{display:flex;flex-direction:column;justify-content:space-around;gap:10px;padding:10px 6px}
+.bkArrow{text-align:center;color:#888;font-size:18px}
+.bkCard{border:2px solid #b9a26a;background:#141516;font-size:12px}.bkCard.gf{border-color:#e6d08f;box-shadow:0 0 0 1px #e6d08f inset}
+.bkH{text-align:center;color:#d6c48a;padding:3px 0;border-bottom:1px solid #2c2c2c;font-size:11.5px}.bkCard.gf .bkH{background:#efe6c8;color:#1a1408}
+.bkRow{display:grid;grid-template-columns:52px 1fr 30px;align-items:center;border-bottom:1px solid #262626;min-height:38px}.bkRow:last-child{border-bottom:none}
+.bkTag{display:flex;flex-direction:column;align-items:center;line-height:1.1;padding:2px}.bkTag b{color:#e8a33a;font-size:13px;font-weight:800}.bkTag small{color:#bbb;font-size:9.5px}
+.bkSrc{display:flex;flex-direction:column;align-items:center;color:#ccc;font-size:13px;line-height:1}.bkSrc i{font-style:normal;font-size:10px}.bkSrc em{font-style:normal;font-size:8.5px;color:#e05555}
+.bkLogo{display:flex;justify-content:center;align-items:center;height:38px;border-left:1px solid #262626;border-right:1px solid #262626}.bkLogo img{max-width:34px;max-height:30px;object-fit:contain}
+.bkSc{text-align:center;font-size:17px;font-weight:600;color:#ddd}
+.bkRow.win .bkLogo{background:#3d6b2f}.bkRow.gold .bkLogo{background:#7d6d1a}.bkRow.out{opacity:.55}.bkRow.me .bkTag b{color:#ff5b66}
+.bkFoot{text-align:center;font-size:11.5px;color:#ccc;padding:6px;border-top:1px solid #2a2a2a;min-width:640px}.bkFoot i{display:inline-block;width:10px;height:10px;margin:0 4px 0 10px;vertical-align:-1px}.bkFoot i.g{background:#3d6b2f}.bkFoot i.y{background:#7d6d1a}
+.bkGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:10px;margin:8px 0}.bkGrid .bk{min-width:440px}.bkGrid>div{border:1px solid #6b5a2e;background:#121314;overflow-x:auto}`; document.head.appendChild(st); })();
+
 function iViewHTML(ph,p0){ if(!ph||!ph.intl) return ""; let h="";
   const ln=m=>{ const a=m.ta||brT(ph.B,m.a), b=m.tb||brT(ph.B,m.b), nm=k=>k&&T(k)?esc(T(k).name):"TBD"; return `<div class="fxr"><span class="${m.w&&m.w===a?"w":""}${a===G.team?" me":""}">${nm(a)}</span><b style="font-size:13px">${m.w&&m.s?`${m.s[0]} : ${m.s[1]}`:'<span class="mute" style="font-weight:400">vs</span>'}</b><span class="${m.w&&m.w===b?"w":""}${b===G.team?" me":""}">${nm(b)}</span><small class="mute">${esc(m.lab)} (Bo${m.bo})</small></div>`; };
   if(ph.sw){ h+=`<div class="sub" style="margin-top:12px">${L("스위스 스테이지","Swiss stage","スイスステージ","瑞士轮")}</div><table class="tbl"><tr><th>${L("팀","Team","チーム","战队")}</th><th>${L("전적","Record","戦績","战绩")}</th><th>${L("상태","Status","状態","状态")}</th></tr>${ph.sw.slice().sort((a,b)=>(ph.rec[b].w-ph.rec[b].l)-(ph.rec[a].w-ph.rec[a].l)).map(k=>`<tr style="${k===G.team?"background:rgba(220,38,38,.12)":""}"><td>${esc(T(k).name)} <span class="mute">${REG[T(k).region].n}</span></td><td class="num">${ph.rec[k].w}-${ph.rec[k].l}</td><td>${ph.rec[k].w>=2?L("진출","In","進出","晋级"):ph.rec[k].l>=2?L("탈락","Out","敗退","淘汰"):"-"}</td></tr>`).join("")}</table>
     <div class="mute" style="font-size:12px;margin-top:4px">${L("플레이오프 직행 (리그 우승)","Direct to playoffs (league champions)","プレーオフ直行","直通季后赛")}: ${(ph.seed||[]).map(k=>esc(T(k).name)).join(", ")}</div>`; }
-  if(ph.groups) ph.groups.forEach((g,gi)=>{ h+=`<div class="sub" style="margin-top:12px">${"ABCD"[gi]}${L("조","","組","组")}: ${g.map(k=>esc(T(k).name)).join(", ")}</div>`; });
+  if(ph.sw) try{ h+=bkSwiss(ph); }catch(e){ console.error(e); }
+  if(ph.groups){ h+=`<div class="sub" style="margin-top:12px">${L("조별 리그 (GSL)","Group stage (GSL)","グループステージ","小组赛")}</div>`; try{ h+=bkGSL(ph); }catch(e){ console.error(e); } }
+  if(ph.stage==="i_de8"&&ph.B){ h+=`<div class="sub" style="margin-top:12px">${L("플레이오프 대진표","Playoff bracket","プレーオフ対戦表","季后赛对阵")}</div>`; try{ h+=bkDE(ph.B,null,k=>k&&T(k)?REG[T(k).region].n:""); }catch(e){ console.error(e); } }
   const all=[].concat(ph.pre||[],ph.B?ph.B.m:[]); h+=`<div class="sub" style="margin-top:12px">${L("경기 결과와 대진","Results and schedule","結果と組み合わせ","赛果与对阵")}</div><div class="fxgrid">${all.filter(m=>m.w||(brT(ph.B,m.a)&&brT(ph.B,m.b))).map(ln).join("")}</div>`;
   if(ph.done&&ph.order) h+=`<div class="mute" style="font-size:13px;margin-top:6px">${L("최종 순위","Final standings","最終順位","最终排名")}: ${ph.order.slice(0,8).map((k,i)=>`${i<4?i+1:i<6?"5-6":"7-8"}. ${esc(T(k).name)}`).join(" | ")}</div>`;
   return h; }
@@ -11734,6 +11805,9 @@ function bgLeagueHTML(lg){ const pi=bgPiShown(), f=bgFrac(pi), x=bgGet(lg,pi), p
     rds.push(`<div class="fxrd"><div class="fxh">${r+1}${L("라운드","R","R","轮")}${cur?' <span class="tbadge" style="border-color:var(--red);color:var(--red)">'+L("진행 중","in progress","進行中","进行中")+'</span>':""}</div>${ms.map(m=>bgLine(m,m.th<=f+1e-9)).join("")}</div>`); }
   const po=x.ms.filter(m=>m.r<0), poShown=f>=0.8;
   h+=`<div class="sub" style="margin-top:16px">${L("경기 기록","Match results","試合記録","比赛记录")} | ${esc(sp)}</div><div class="fxgrid">${rds.join("")}</div>`;
+  if(poShown) try{ const six=x.mem.length>=6, ids=six?["u1","u2","u3","u4","l1","uf","l2","l3","lf","gf"]:["u1","u2","uf","l1","lf","gf"], ref=six?de6([0,1,2,3,4,5],"",false):de4([0,1,2,3],"");
+      const B={m:po.map((m,i)=>{ const r=ref[i]||{}; return {id:ids[i],a:r.a,b:r.b,bo:m.bo,ta:m.a,tb:m.b,w:m.w,l:m.w===m.a?m.b:m.a,s:[Math.max(...m.sa),Math.min(...m.sa)],th:m.th}; })};
+      h+=`<div class="sub" style="margin-top:14px">${L("플레이오프 대진표","Playoff bracket","プレーオフ対戦表","季后赛对阵")}</div>`+bkDE(B,m=>m.th<=f+1e-9); }catch(e){ console.error(e); }
   h+=`<div class="sub" style="margin-top:14px">${L("플레이오프 (더블 엘리미네이션)","Playoffs (double elimination)","プレーオフ(ダブルエリミ)","季后赛(双败)")}</div>${poShown?`<div class="fxgrid">${po.filter(m=>m.th<=f+1e-9||po.indexOf(m)===po.findIndex(z=>z.th>f+1e-9)).map(m=>bgLine(m,m.th<=f+1e-9)).join("")}</div>`:`<p class="mute" style="font-size:12px">${L("정규 리그가 끝나면 대진이 정해집니다.","The bracket is set after the regular season.","レギュラー終了後に組み合わせが決まります。","常规赛结束后确定对阵。")}</p>`}`;
   return h; }
 let lgView=null, lgQ="";
@@ -11853,8 +11927,8 @@ const LINK_T={rope:2,zip:1};
 function ekey(x,y,nx,ny){ return x<nx||(x===nx&&y<ny)?x+","+y+"|"+nx+","+ny:nx+","+ny+"|"+x+","+y; }
 function fxClrW(M,x,y,nx,ny){ if(!M.w) return; let cx,cy,bit; if(y===ny){ cx=Math.min(x,nx); cy=y; bit=1; } else if(x===nx){ cx=x; cy=Math.min(y,ny); bit=2; } else return;
   const row=M.w[cy]; if(row==null) return; const arr=typeof row==="string"?row.split(""):row.slice(); const v=+arr[cx]||0; if(!(v&bit)) return; arr[cx]=String(v&~bit); M.w[cy]=typeof row==="string"?arr.join(""):arr; }
-function mapFxApply(name,M){ const F=MAPFX[name]; M.gates=[]; M.gE=new Map(); M.ow=new Set(); M.lk={}; M.under=new Set(); M.sw=[]; if(!F) return;
-  (F.block||[]).forEach(([x,y])=>{ if(M.g[y]) M.g[y][x]=0; if(M.g0&&M.g0[y]) M.g0[y][x]=0; if(M.zone&&M.zone[y]) M.zone[y][x]=""; });
+function mapFxApply(name,M){ const F=MAPFX[name]; M.gates=[]; M.gE=new Map(); M.ow=new Set(); M.lk={}; M.under=new Set(); M.sw=[]; M.blk=new Set(); if(!F) return;
+  (F.block||[]).forEach(([x,y])=>{ if(M.g[y]&&M.g[y][x]){ M.blk.add(x+","+y); M.g[y][x]=0; if(M.g0&&M.g0[y]) M.g0[y][x]=0; if(M.zone&&M.zone[y]) M.zone[y][x]=""; } });  /* v1.90: brown cells stay on the map but only vertical movement skills get you up there */
   (F.gates||[]).forEach(g0=>{ if(!g0.e||!g0.e.length) return; const g={...g0,open:g0.k==="door"||g0.k==="neon",prog:0,until:0};
     g.e.forEach(([x,y,nx,ny])=>{ fxClrW(M,x,y,nx,ny); M.gE.set(ekey(x,y,nx,ny),g); });
     g.cells=[...new Set(g.e.flatMap(([x,y,nx,ny])=>[x+","+y,nx+","+ny]))].map(s=>s.split(",").map(Number)); M.gates.push(g); });
@@ -11866,7 +11940,19 @@ function mapFxApply(name,M){ const F=MAPFX[name]; M.gates=[]; M.gE=new Map(); M.
 function gateShut(M,x,y,nx,ny){ if(!M.gE||!M.gE.size) return false; const g=M.gE.get(ekey(x,y,nx,ny)); return !!g&&!g.open&&!(M._plan&&g.plan!==false); }
 function owBlock(M,x,y,nx,ny){ if(!M.ow||!M.ow.size) return false; const o=M.ow, k=(a,b,c,d)=>o.has(a+","+b+">"+c+","+d);
   if(x===nx||y===ny) return k(x,y,nx,ny); return k(x,y,x,ny)||k(nx,y,nx,ny)||k(x,y,nx,y)||k(x,ny,nx,ny); }
-function mvOK(M,x,y,nx,ny){ return stepOK(M,x,y,nx,ny)&&!owBlock(M,x,y,nx,ny); }
+function upBlk(M,x,y,nx,ny){ return !!(M.blk&&M.blk.size&&M.blk.has(nx+","+ny)&&!M.blk.has(x+","+y)); }
+function mvOK(M,x,y,nx,ny){ if(!stepOK(M,x,y,nx,ny)) return false; if(M._mob) return true; return !owBlock(M,x,y,nx,ny)&&!upBlk(M,x,y,nx,ny); }
+/* v1.90 vertical movement skills: Jett updraft, Raze satchel, Omen / Yoru teleports can climb drop-only ledges and reach skill-only spots */
+const VERT={Jett:["mv"],Raze:["dash"],Omen:["tp"],Yoru:["tp"]};
+const VERT_NM={Jett:["상승 기류","Updraft"],Raze:["블래스트 팩","Blast Pack"],Omen:["어둠의 발자국","Shrouded Step"],Yoru:["관문 충돌","Gatecrash"]};
+function vertK(p){ const a=VERT[agEn(p.ref)]; return a?a.find(k=>hasKit(p,k))||null:null; }
+function mobPath(M,a,b){ M._mob=1; try{ return bfs(M,a,b); } finally{ M._mob=0; } }
+function mobPlan(R){ const M=MX.M, t=R.tick; if(!M.ow||(!M.ow.size&&!M.blk.size)) return;
+  R.pl.forEach(p=>{ if(!p.alive||p.save||p.mobDone||!vertK(p)) return;
+    if(p.side==="atk"&&R.target&&!R.plant&&t>=8&&t<=60&&p.goal&&p.path.length>6){ p.mobDone=true; const q=mobPath(M,[p.x,p.y],p.goal); if(q.length&&q.length+4<=p.path.length) p.path=q; }
+    else if(p.side==="def"&&t>=2&&t<=6){ p.mobDone=true; if(!M.blk.size||Math.random()>0.4) return; const g=p.goal||[p.x,p.y];
+      const c=[...M.blk].map(k=>k.split(",").map(Number)).filter(c=>cheb(c,g)<=Math.max(4,Math.round(fxR(M,4)))).sort(()=>Math.random()-0.5)[0];
+      if(c){ const q=mobPath(M,[p.x,p.y],c); if(q.length&&q.length<=40){ p.goal=c; p.path=q; } } } }); }
 function linkAt(M,a,b){ const L=M.lk&&M.lk[a[0]+","+a[1]]; return L?L.find(l=>l.to[0]===b[0]&&l.to[1]===b[1]):null; }
 function gateBetween(M,a,b){ if(!M.gE||!M.gE.size) return null; const x=a[0],y=a[1],nx=b[0],ny=b[1]; const G=(p,q,r,s)=>M.gE.get(ekey(p,q,r,s));
   if(x===nx||y===ny) return G(x,y,nx,ny)||null; return G(x,y,nx,y)||G(nx,y,nx,ny)||G(x,y,x,ny)||G(x,ny,nx,ny)||null; }
@@ -11888,7 +11974,9 @@ function gateUse(R,M,p,g){ if(g.open) return true; if(g.k==="neon") return false
   return false; }
 function moveCheck(R,M,p,n){ const adj=Math.max(Math.abs(n[0]-p.x),Math.abs(n[1]-p.y))<=1;
   if(adj){ const g=gateBetween(M,[p.x,p.y],n); if(g&&!g.open&&!gateUse(R,M,p,g)) return (g.k==="brk"&&p.side!=="atk")||g.k==="neon"?"repath":"wait";
-    return mvOK(M,p.x,p.y,n[0],n[1])?"ok":"repath"; }
+    if(mvOK(M,p.x,p.y,n[0],n[1])) return "ok";
+    M._mob=1; const sok=stepOK(M,p.x,p.y,n[0],n[1]); M._mob=0; if(sok){ const k=vertK(p); if(k&&useKit(p,k)){ p.wait=1; p.offA=true; if(!MX.skip&&MX.feed){ const nm=VERT_NM[agEn(p.ref)]; MX.feed.unshift({sys:L(`${p.ref.name}, ${nm[0]}로 높은 곳에 올라갑니다`,`${p.ref.name} uses ${nm[1]} to get up high`)}); } return "ok"; } }
+    return "repath"; }
   const lk=linkAt(M,[p.x,p.y],n); if(lk){ p.wait=(LINK_T[lk.k]||2)+(lk.k==="zip"?Math.floor(Math.max(Math.abs(n[0]-p.x),Math.abs(n[1]-p.y))/6):0); return "link"; }
   const t=M.tp&&M.tp[p.x+","+p.y]; if(t&&t[0]===n[0]&&t[1]===n[1]){ p.wait=1; if(!MX.skip&&MX.feed&&!(R.tpFeed||{})[p.team]){ R.tpFeed=R.tpFeed||{}; R.tpFeed[p.team]=1; MX.feed.unshift({sys:L(`${p.ref.name} 순간이동기 사용`,`${p.ref.name} takes the teleporter`)}); } return "tp"; }
   return "repath"; }
@@ -11908,7 +11996,7 @@ function gatesDraw(c,M){ if(M.under&&M.under.size){ c.fillStyle="rgba(168,85,247
 
 /* walls: white lines on the map are walls. M.w[y][x] bit1 = wall to the right, bit2 = wall below */
 function wallE(M,x,y,nx,ny){ if(gateShut(M,x,y,nx,ny)) return true; if(!M.w) return false; if(nx===x+1&&ny===y) return (+M.w[y][x]&1)>0; if(nx===x-1&&ny===y) return (+M.w[y][nx]&1)>0; if(ny===y+1&&nx===x) return (+M.w[y][x]&2)>0; if(ny===y-1&&nx===x) return (+M.w[ny][x]&2)>0; return false; }
-function stepOK(M,x,y,nx,ny){ if(!M.g[ny]||!M.g[ny][nx]) return false; const dx=nx-x, dy=ny-y;
+function stepOK(M,x,y,nx,ny){ if(!M.g[ny]||!M.g[ny][nx]){ if(!(M._mob&&M.blk&&M.blk.has(nx+","+ny)&&(nx===x||ny===y))) return false; } const dx=nx-x, dy=ny-y;
   if(dx&&dy){ /* no peeking or walking through corners: both L paths must be open */
     if(!M.g[y][nx]||!M.g[ny][x]) return false;
     if(wallE(M,x,y,nx,y)||wallE(M,nx,y,nx,ny)||wallE(M,x,y,x,ny)||wallE(M,x,ny,nx,ny)) return false; return true; }
@@ -12342,7 +12430,7 @@ function smokeBlocks(a,b){ const R=MX&&MX.R; if(!R||!R.smk||!R.smk.size) return 
   let x0=a[0],y0=a[1]; const x1=b[0],y1=b[1], dx=Math.abs(x1-x0), dy=Math.abs(y1-y0), sx=x0<x1?1:-1, sy=y0<y1?1:-1; let e=dx-dy;
   while(!(x0===x1&&y0===y1)){ const e2=2*e; if(e2>-dy){ e-=dy; x0+=sx; } if(e2<dx){ e+=dx; y0+=sy; } if(R.smk.has(x0+","+y0)) return true; }
   return false; }
-function abilMod(pl,R){ const t=R.tick; let r=0; if(pl.blind>t) r-=30; if(pl.stun>t) r-=16; if(pl.vuln>t) r-=4; if(pl.supp>t) r-=2; if(pl.mol>=t) r-=12; if(pl.rev>t) r-=8; if(pl.boost>t) r+=7; if(pl.dashT>=t) r+=8;
+function abilMod(pl,R){ const t=R.tick; let r=0; if(pl.blind>t) r-=30; if(pl.stun>t) r-=16; if(MX.M.blk&&MX.M.blk.has(pl.x+","+pl.y)&&!R.plant) r+=3; if(pl.vuln>t) r-=4; if(pl.supp>t) r-=2; if(pl.mol>=t) r-=12; if(pl.rev>t) r-=8; if(pl.boost>t) r+=7; if(pl.dashT>=t) r+=8;
   if(pl.kit0==null) pl.kit0=kitOf(pl.ref); if(pl.kit0.includes("duel")) r+=2.5;
   const st=R.sty&&R.sty[pl.team]; if(!st) return r; const w=k=>(st.main===k?1:0)+(st.sub===k?0.5:0);
   const buddy=()=>R.pl.some(o=>o!==pl&&o.alive&&o.team===pl.team&&Math.max(Math.abs(o.x-pl.x),Math.abs(o.y-pl.y))<=3);
@@ -12620,6 +12708,7 @@ function step(){
     if(canA && !R.plant && R.tick>45 && A.length && (A.length<=D.length-2&&A.length<=2 || A.length===1&&D.length>=3&&R.tick>60) && !R.atkSave){ R.atkSave=true; A.forEach(p=>{ p.save=true; p.q=[]; p.cur=null; p.goal=rpick(M.cells("AS")); p.path=bfs(M,[p.x,p.y],p.goal); }); MX.feed.unshift({sys:"공격팀 세이브"}); }
     if(canD && R.plant && 45-(R.tick-R.ptick)<38 && D.length && (D.length<=A.length-2&&D.length<=2) && !R.defSave){ R.defSave=true; D.forEach(p=>{ p.save=true; p.q=[]; p.goal=rpick(M.cells("DS")); p.path=bfs(M,[p.x,p.y],p.goal); }); MX.feed.unshift({sys:"수비팀 세이브"}); } }
   try{ abilTick(R); }catch(e){ console.error(e); }
+  try{ mobPlan(R); }catch(e){ console.error(e); }
   const alive=R.pl.filter(p=>p.alive); const busy=new Set();
   alive.sort(()=>Math.random()-0.5).forEach(a=>{
     if(busy.has(a)||!a.alive||a.save) return;
@@ -12645,7 +12734,7 @@ function step(){
   try{ if(R.plant) postPlantAI(R); }catch(e){ console.error(e); }
   R.pl.forEach(p=>{ if(!p.alive||busy.has(p)) return; if(p.wait>0){ p.wait--; return; } if(p.hold) return; if(!p.path.length){ try{ if(R.fx&&R.tick>3) jiggle(R,p); }catch(e){} return; } if((R.tick%p.mv)!==0) return; p.anc=null;
     p.acc=(p.acc||0)+(M.spd||1);
-    let guard=0; while(p.acc>=1&&p.path.length&&guard++<6){ const n=p.path[0]; if(!M.g[n[1]][n[0]]){ p.path=bfs(M,[p.x,p.y],p.goal); continue; } const mv=moveCheck(R,M,p,n); if(mv==='wait'){ p.acc=0; break; } if(mv==='repath'){ M._real=1; try{ p.path=bfs(M,[p.x,p.y],p.goal); } finally{ M._real=0; } if(!p.path.length){ p.acc=0; break; } continue; }
+    let guard=0; while(p.acc>=1&&p.path.length&&guard++<6){ const n=p.path[0]; if(!M.g[n[1]][n[0]]&&!(M.blk&&M.blk.has(n[0]+","+n[1]))){ p.path=bfs(M,[p.x,p.y],p.goal); continue; } const mv=moveCheck(R,M,p,n); if(mv==='wait'){ p.acc=0; break; } if(mv==='repath'){ M._real=1; try{ p.path=bfs(M,[p.x,p.y],p.goal); } finally{ M._real=0; } if(!p.path.length){ p.acc=0; break; } continue; }
       p.acc-=1; const m=p.path.shift(); p.x=m[0]; p.y=m[1]; p.trail.push([m[0],m[1]]); if(mv==='link'||mv==='tp'){ p.acc=0; break; } }
     if(!p.path.length) p.acc=0; });
   R.pl.forEach(p=>{ p.still=(p.x===p.px&&p.y===p.py)?(p.still||0)+1:0; });
@@ -16083,7 +16172,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.89 · 12/04 09:36";
+const APP_VER="VCT MANAGE v1.90 · 12/04 09:53";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
