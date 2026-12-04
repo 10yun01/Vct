@@ -10179,7 +10179,8 @@ function setTrain(mode){ trainPlan().mode=mode; save(); renderAll(); if(curTab==
 function setTrainInt(k){ trainPlan().int=k; save(); renderAll(); if(curTab==="squad") openSheet("squad",true); }
 /* runs on every training day; returns briefing lines */
 function runTraining(b,tr){
-  const tp=trainPlan(), key=curTrain(), T0=TRAIN[key], I=TRAIN_INT[tp.int];
+  const tp=trainPlan(), key=curTrain(), T0=TRAIN[key], I0=TRAIN_INT[tp.int], I=bootOn()?Object.assign({},I0,{xp:I0.xp*1.3,n:I0.n+(LANG==="ko"?", 부트캠프":", bootcamp")}):I0;
+  if(bootOn()&&(G.boot.wk||0)!==Math.floor(absNow()/7)){ G.boot.wk=Math.floor(absNow()/7); G.synergy=Math.min(100,(G.synergy||0)+1); }
   const fatAdd=T0.fat<0?T0.fat:Math.round(T0.fat*I.fat);
   G.roster.forEach(r=>{ r.fat=Math.max(0,Math.min(100,r.fat+fatAdd)); if(T0.cond) r.cond=Math.min(100,r.cond+T0.cond); if(T0.mor) setMor(r,T0.mor); if(tp.int==="hard"&&r.fat>=80) setMor(r,-1); });
   const ids=G.roster.map(r=>r.id); window.__TB=1; let up=[]; try{ up=useXP(ids, Math.round(T0.xp*I.xp), false, T0.focus); } finally{ window.__TB=0; }
@@ -11524,7 +11525,15 @@ function v27(){ return !!(G&&G.v27); }
 try{ Object.assign(TD,{"VCT 컵 1":["VCT Cup 1","VCT カップ1","VCT 杯赛1"],"VCT 컵 2":["VCT Cup 2","VCT カップ2","VCT 杯赛2"]}); }catch(e){}
 function curPhase(){ return PHASES[G.sea.pi]; }
 function setFixture(fx,days){ G.sea.fx=fx; G.sea.next="match"; G.dday=days; }
-function setPhaseEnd(days){ G.sea.fx=null; G.sea.next="phase"; G.dday=days; }
+/* v2.16 season calendar: every phase starts no earlier than its date, so the year keeps its shape (Champions in October, offseason Oct-Jan) */
+function absOf(y,m,d){ const b=G&&G.cal===2?Date.UTC(2026,10,2):Date.UTC(2026,11,28); return 7+Math.round((Date.UTC(y,m-1,d)-b)/86400000); }
+const PH_START={KO:[11,5,-1],M1:[2,24,0],S1:[3,21,0],M2:[6,1,0],S2:[6,29,0],CH:[10,1,0],OFF:[10,14,0]};
+function phaseStartAbs(k,yr){ const t=PH_START[k]; return t?absOf(yr+t[2],t[0],t[1]):null; }
+function setPhaseEnd(days){ G.sea.fx=null; G.sea.next="phase"; G.dday=days;
+  try{ const ni=(G.sea.pi+1)%PHASES.length, nk=PHASES[ni].k, yr=G.sea.yr+(ni===0?1:0), t=phaseStartAbs(nk,yr); if(t!=null&&G.week!=null) G.dday=Math.max(days,t-absNow());
+    /* a long wait before an international event we are going to becomes a bootcamp: training counts for more */
+    const p=PHASES[ni]; if(p.type==="intl"&&(G.sea.q[p.k]||[]).includes(G.team)&&G.dday>=8){ G.boot={k:p.k,until:absNow()+G.dday}; try{ (G.brief=G.brief||[]).push(L(`${p.n}까지 ${G.dday}일. 부트캠프 기간입니다: 훈련 성장 +30%, 팀 합 주 1회 +1.`,`${G.dday} days until ${p.n}: bootcamp time. Training growth +30%, synergy +1 a week.`)); }catch(e){} } else G.boot=null; }catch(e){} }
+function bootOn(){ return !!(G&&G.boot&&absNow()<G.boot.until); }
 function rankTeams(list,st){ return list.slice().sort((a,b)=>(st[b].w-st[a].w)||(st[b].md-st[a].md)||(tStr(b)-tStr(a))); }
 function initSeason(keep){ G.sea={yr:2027,pi:0,q:{},hist:[]}; const oql=v27()?oqRun("KO"):[]; const lines=oql.concat(startPhase(!keep)); if(keep) G.dday=Math.max(G.dday,1); return lines; }
 /* ================= INTERNATIONAL EVENTS (2026 format) =================
@@ -11779,7 +11788,7 @@ function startPhase(first){
   } else if(ph0.type==="intl"){
     if((G.sea.q[ph0.k]||[]).includes(G.team)) iStart(ph0,ph,L,false);
     else iBackground(ph0,ph,L);
-  } else { L.push(...offseason()); setPhaseEnd(21); try{ hgPlan(absNow()+10,G.sea.yr); L.push(`${G.sea.yr} ${hgName()}: ${hgDates()} (${LANG==="ko"?"오프시즌 초청전, 올해 성적 상위 10팀 초청":"offseason invitational for this season's top 10 teams"})`); }catch(e){ console.error(e); } }
+  } else { L.push(...offseason()); setPhaseEnd(21); try{ hgPlan(Math.max(absNow()+10,absOf(G.sea.yr,12,10)),G.sea.yr); L.push(`${G.sea.yr} ${hgName()}: ${hgDates()} (${LANG==="ko"?"오프시즌 초청전, 올해 성적 상위 10팀 초청":"offseason invitational for this season's top 10 teams"})`); }catch(e){ console.error(e); } }
   return L;
 }
 function fxLeague(){ const ph=G.sea.ph, p0=curPhase(); return {opp:ph.sched[ph.round],label:`${p0.n} ${p0.fmt==="group"?"조별리그":"스위스"} ${ph.round+1}/${p0.rounds}`,bo:3,po:false}; }
@@ -11797,7 +11806,10 @@ function advancePhase(){
   try{ aiGrowPass(); }catch(e){ console.error(e); }
   if(G.sea.pi===0){ try{ roleShift(L); }catch(e){ console.error(e); } G.sea.yr++; L.push(`${G.sea.yr} 시즌이 시작됐습니다.`); try{ rotateMaps(L); }catch(e){ console.error(e); } if((G.jobs||[]).length){ G.jobs=[]; L.push("단장 제의 기간이 끝났습니다."); } }
   try{ const nk=PHASES[G.sea.pi].k; if(v27()&&["KO","S1","S2"].includes(nk)) L.push(...oqRun(nk)); }catch(e){ console.error(e); }
-  return L.concat(startPhase(false));
+  const out=L.concat(startPhase(false));
+  /* the Kickoff opener is always mid-January (the KO phase itself opens in November with the transfer window) */
+  try{ if(PHASES[G.sea.pi].k==="KO"&&G.sea.next==="match"){ const t=absOf(G.sea.yr,1,18)-absNow(); if(t>G.dday) G.dday=t; G.twin=Math.max(0,G.dday-1); } }catch(e){ console.error(e); }   /* transfer window stays open until the day before the opener */
+  return out;
 }
 function phaseRewards(place,ph0){
   const mult={1:1,2:0.5,3:0.25,4:0.25}[place]||0.08, money=Math.round(ph0.prize*mult/1000)*1000;
@@ -16677,7 +16689,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v2.15 · 12/04 17:41";
+const APP_VER="VCT MANAGE v2.16 · 12/04 17:59";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
