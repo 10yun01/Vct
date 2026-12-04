@@ -7073,7 +7073,7 @@ function attrSync(id){ const p=P(id); if(!p||!p.A) return 0; const tgt=1.042*p.o
     p.A[best]=(p.A[best]||0)+1; if(!p.gen){ G.dev=G.dev||{}; const d=G.dev[id]=G.dev[id]||{xp:0,pts:0,A:{},ovr:0}; d.A[best]=(d.A[best]||0)+1; } n++; }
   return n; }
 function ovrAdd(id,d){ const p=P(id); if(!p||!d) return; const nv=Math.max(40,Math.min(99,p.ovr+d)), dd=nv-p.ovr; if(!dd) return; p.ovr=nv; if(!p.gen){ G.dev=G.dev||{}; const v=G.dev[id]=G.dev[id]||{xp:0,pts:0,A:{},ovr:0}; v.ovr=(v.ovr||0)+dd; } if(dd>0) try{ attrSync(id); }catch(e){} }
-function potAdd(id,d){ const p=P(id); if(!p||!d) return; if(p.gen) p.pot=Math.max(p.ovr,Math.min(99,(p.pot||p.ovr)+d)); else { G.pot=G.pot||{}; G.pot[id]=Math.max(p.ovr,Math.min(99,potOf(id)+d)); } }
+function potAdd(id,d){ const p=P(id); if(!p||!d) return; if(p.gen) p.pot=Math.max(p.ovr,Math.min(99,(p.pot||p.ovr)+d)); else { G.pot=G.pot||{}; G.pot[id]=Math.max(p.ovr,Math.min(d>0?93:99,potOf(id)+d)); } }
 /* end of season: starters on winning teams get a bump, bench players barely move, and a last-place or relegated club costs rating and potential */
 function seasonForm(L0){ const yr=G.sea?G.sea.yr:2027, down=new Set((G.t2down||[]).map(x=>x[0])), Y=(G.pss||{})[yr]||{}; const mineNote=[];
   const teams=Object.keys(G.rosters||{}).concat([G.team]);
@@ -7081,15 +7081,15 @@ function seasonForm(L0){ const yr=G.sea?G.sea.yr:2027, down=new Set((G.t2down||[
     ids.forEach((id,ix)=>{ const st=ix<5, a=ageOf(id), x=Y[id], rt=x&&x[2]>0?0.5+x[3]/x[2]*1.0+x[5]/x[2]*0.35-x[4]/x[2]*0.55:1; let d=0, dp=0;
       if(last){ d=-1; dp=-2; if(rt<0.9) d--; }
       else if(poor){ if(Math.random()<0.5) dp=-1; if(st&&rt<0.85) d=-1; }
-      else if(st){ if(pf<=0.25&&a<=27&&Math.random()<0.6) d=1; if(rt>=1.15&&a<=26&&Math.random()<0.5) dp=1; }
+      else if(st){ if(pf<=0.25&&a<=27&&Math.random()<0.6*ovrRoom(P(id).ovr)) d=1; if(rt>=1.15&&a<=26&&potOf(id)<90&&Math.random()<0.5) dp=1; }
       if(!st&&!last&&a<=24&&Math.random()<0.3) dp=-1;
-      { const c=(()=>{ try{ return coOf(k); }catch(e){ return null; } })(), g=c&&c.grow!=null?c.grow:60; if(a<=24&&g>=68&&!last&&Math.random()<(g-65)/60) dp+=1; if(st&&a<=25&&g>=75&&!last&&d<=0&&Math.random()<(g-70)/80) d+=1; }
+      { const c=(()=>{ try{ return coOf(k); }catch(e){ return null; } })(), g=c&&c.grow!=null?c.grow:60; if(a<=24&&g>=68&&!last&&potOf(id)<90&&Math.random()<(g-65)/60) dp+=1; if(st&&a<=25&&g>=75&&!last&&d<=0&&Math.random()<(g-70)/80*ovrRoom(P(id).ovr)) d+=1; }
       if(d) ovrAdd(id,d); if(dp) potAdd(id,dp); if(k===G.team&&(d||dp)) mineNote.push(`${P(id).name} ${d?`OVR ${d>0?"+":""}${d}`:""}${d&&dp?", ":""}${dp?L_(`잠재력 ${dp>0?"+":""}${dp}`,`POT ${dp>0?"+":""}${dp}`,`潜在 ${dp}`,`潜力 ${dp}`):""}`); }); });
   if(mineNote.length) L0.push(L_(`시즌 성적에 따른 능력 변화: ${mineNote.slice(0,6).join(" / ")}`,`Season form changes: ${mineNote.slice(0,6).join(" / ")}`,`成績による能力変化: ${mineNote.slice(0,6).join(" / ")}`,`赛季表现带来的变化: ${mineNote.slice(0,6).join(" / ")}`)); }
 function aiGrowPass(){ try{ aiMapTick(1); }catch(e){ console.error(e); } const m=AI_GROW[(G&&G.diff)||"basic"]||1, mine=new Set(G.roster.map(r=>r.id)), done=new Set(G.retired||[]);
   for(const k in G.rosters){ const ac=T(k)&&T(k).t2&&t2Acad(k), pf=perfOf(k), cg=(()=>{ try{ const c=coOf(k); return c&&c.grow!=null?Math.max(0.85,Math.min(1.25,1+(c.grow-60)/150)):1; }catch(e){ return 1; } })(), mk=(ac?Math.min(m,1)*0.55:m)*(1.3-0.6*pf)*cg; (G.rosters[k]||[]).forEach((id,ix)=>{ if(mine.has(id)||done.has(id)) return; const p=P(id); if(!p) return; const gap=potOf(id)-p.ovr, a=ageOf(id); const m=mk*(ix<5?1.2:0.5);
-    const af=a<=20?1.25:a<=23?1.05:a<=25?0.8:a<=27?0.55:a<=29?0.3:0.12; let n=0; const ch=Math.min(0.97,(0.2+Math.max(0,gap)*0.07)*af*m);
-    if(gap>0&&Math.random()<ch) n=1; if(gap>=4&&Math.random()<ch*0.5*m) n++; if(gap>=8&&Math.random()<ch*0.25*m) n++; if(gap<=0&&a<=27&&Math.random()<0.06*m+(m>1.2?(m-1.2)*0.15:0)) n=1;
+    const af=a<=20?1.25:a<=23?1.05:a<=25?0.8:a<=27?0.55:a<=29?0.3:0.12; let n=0; const ch=Math.min(0.97,(0.2+Math.max(0,gap)*0.07)*af*m*ovrRoom(p.ovr));
+    if(gap>0&&Math.random()<ch) n=1; if(gap>=4&&Math.random()<ch*0.5*m) n++; if(gap>=8&&Math.random()<ch*0.25*m) n++; if(gap<=0&&a<=27&&p.ovr<84&&Math.random()<0.06*m+(m>1.2?(m-1.2)*0.15:0)) n=1;
     if(!n) return; const ks=Object.keys(p.A).sort(()=>Math.random()-0.5).slice(0,2);
     if(p.gen){ p.ovr=Math.min(99,p.ovr+n); ks.forEach(x=>p.A[x]=Math.min(99,p.A[x]+n)); }
     else { G.dev=G.dev||{}; const d=G.dev[id]=G.dev[id]||{xp:0,pts:0,A:{},ovr:0}; d.ovr=(d.ovr||0)+n; ks.forEach(x=>d.A[x]=(d.A[x]||0)+n); p.ovr=Math.min(99,p.ovr+n); ks.forEach(x=>p.A[x]=Math.min(99,p.A[x]+n)); } }); } }
@@ -7328,6 +7328,9 @@ function marketAsk(p){
   const x=Math.max(0,(OVO(p.ovr)-55)/40);
   let v=20000 + Math.pow(x,2.4)*900000;
   v*=1+0.04*(p.intl||0);
+  try{ v*=1+Math.max(0,expOf(p)-60)/200; }catch(e){}
+  /* v1.1 fame pays: the OVR part is trimmed 15%, then fame adds it back and more (명성 30 x0.9 ... 명성 90+ x1.2) */
+  try{ const fm=fameOf(p); v*=0.85*Math.max(0.9,Math.min(1.2,0.9+(fm-30)/200)); }catch(e){}
   if(p.tier===2) v*=0.85;
   if(p.gen) v*=0.6;
   v*=0.93+(hash(p.id+"a")%15)/100;
@@ -7384,14 +7387,14 @@ function upgradeFX(k, from, to, cost){
 function potGrp(p){ return (p.tier===2||p.status==="T2")?"t2":p.status==="FA"?"fa":"t1"; }
 function potOf(id){
   const p=P(id); if(!p||!p.A) return 70;
-  if(p.gen){ if(p.pot==null) p.pot=Math.min(99,p.ovr+rint(0,18)); return Math.max(p.pot,p.ovr); }
+  if(p.gen){ if(p.pot==null) p.pot=Math.min(92,p.ovr+rint(0,18)); return Math.max(p.pot,p.ovr); }
   G.pot=G.pot||{};
   if(!G.potV2){ G.potV2=true; const own=ownedSet(); Object.keys(G.pot).forEach(k=>{ const q=P(k); if(q&&!q.gen&&potGrp(q)!=="t1"&&!own.has(k)){ delete G.pot[k]; if(G.scouted) delete G.scouted[k]; } }); }
   if(G.pot[id]==null){ const b=(BASE[id]||p).ovr, grp=potGrp(p); const raw=p.potUp!=null?p.potUp:(grp==="t2"?5:4);
     const perf=p.s?Math.max(-3,Math.min(grp==="t1"?8:5,(p.s.r-1.0)*45)):0;
     const gemOdds=grp==="t1"?10:grp==="fa"?22:18, gem=hash(id+"gem")%gemOdds===0?(grp==="t1"?6+hash(id+"g2")%6:4+hash(id+"g2")%5):0;
     const mul=grp==="t2"?0.75:grp==="fa"?0.75:1, cap=grp==="t2"?14:grp==="fa"?11:99;
-    const up=Math.max(0,Math.min(cap,Math.round((raw+perf)*mul*(b>=82?0.45:b>=76?0.75:1))+gem+rint(-1,1))); G.pot[id]=Math.min(grp==="t1"?95:grp==="fa"?89:85,b+up); }
+    const up=Math.max(0,Math.min(cap,Math.round((raw+perf)*mul*(b>=82?0.45:b>=76?0.75:1))+gem+rint(-1,1))); G.pot[id]=Math.min(grp==="t1"?92:grp==="fa"?88:85,b+up); }
   return Math.max(G.pot[id],p.ovr);
 }
 const SCOUT=[
@@ -8110,9 +8113,35 @@ img.lgdk{filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 0 4px r
 /* ================= IGL (in-game leader) ================= */
 function iglVal(p){ const A=p.A||{}; return A.iq||40; }
 /* experience: no longer a stat; derived from years as a pro and maps played (used for veteran checks, incident risk, coach ratings) */
-function expOf(p){ if(!p) return 40; let y=0; try{ y=proYears(p.id); }catch(e){} return Math.max(5,Math.min(99,Math.round(22+y*9+Math.min(30,(p.maps||0)/6)))); }
+function expOf(p){ if(!p) return 40; let y=0; try{ y=proYears(p.id); }catch(e){} const bx=Math.min(20,((typeof G!=="undefined"&&G&&G.bigX&&G.bigX[p.id])||0)*4); return Math.max(5,Math.min(99,Math.round(22+y*9+bx+Math.min(30,(p.maps||0)/6)))); }
 function iglFitLabel(v){ return v>=75?L("매우 적합","Excellent","最適","非常适合"):v>=66?L("적합","Good","適任","适合"):v>=56?L("보통","Okay","普通","一般"):L("부적합","Poor","不向き","不适合"); }
 function iglOf(ids,teamKey){ ids=ids.slice(0,5); if(teamKey===G.team && G.iglId && ids.includes(G.iglId)) return G.iglId; return ids.slice().sort((a,b)=>iglVal(P(b))-iglVal(P(a)))[0]; }
+/* ===== v1.1 「베테랑의 부재」: experience (경험) now matters =====
+   - every match: starters' average experience = composure; a lineup with no veteran (경험 72+) loses some, more on big stages
+   - big stage (international events, playoffs, Bo5 finals): inexperienced players play below their level, veterans above
+   - clutch (1vN) duels, tilt after lost rounds, and teammates' drama are steadied by experience
+   - veterans mentor young players (경험 50 미만): training XP up
+   - every international event a player attends adds experience (+4, up to +20) */
+const VET_EXP=72;
+function expTier(e){ return e>=85?{k:"leg",n:L("레전드","Legend","レジェンド","传奇"),c:"#f5c542"}:e>=VET_EXP?{k:"vet",n:L("베테랑","Veteran","ベテラン","老将"),c:"#3ddba4"}:e>=50?{k:"mid",n:L("중견","Seasoned","中堅","中坚"),c:"#93B4FF"}:{k:"rook",n:L("신예","Rookie","新人","新秀"),c:"#9aa0a6"}; }
+function bigLv(st){ let v=0; try{ const p0=curPhase(); if(p0&&(p0.type==="intl"||p0.k==="EW")) v+=1; }catch(e){} if(st&&st.po) v+=0.5; if(st&&st.bo===5) v+=0.5; return Math.min(2,v); }
+function vetInfo(ids){ ids=(ids||[]).slice(0,5); const ex=ids.map(id=>expOf(P(id))); const avg=ex.length?ex.reduce((a,b)=>a+b,0)/ex.length:50;
+  return {avg,vets:ex.filter(e=>e>=VET_EXP).length,anchor:ex.some(e=>e>=VET_EXP)}; }
+function vetMod(ids,lv){ if(!ids||!ids.length) return 0; lv=lv||0; const vi=vetInfo(ids);
+  /* one veteran alone is a title-level difference; each extra one still helps, a little less every time */
+  let v=(vi.avg-55)/15*0.4*(1+0.5*lv);
+  if(!vi.anchor) v-=0.5+0.5*lv; else { v+=1.5+1.0*lv; for(let i=1;i<vi.vets;i++) v+=(0.6+0.4*lv)*Math.pow(0.8,i-1); }
+  return Math.max(-2.5,Math.min(7,v)); }
+function vetLineHTML(){ try{ const ids=starters().map(r=>r.id), vi=vetInfo(ids), lv=bigLv(null), m=vetMod(ids,lv), mm=vetMod(ids,1.5);
+  const vn=ids.filter(id=>expOf(P(id))>=VET_EXP).map(id=>esc(P(id).name)), yg=G.roster.filter(r=>expOf(P(r.id))<50).length, mt=G.roster.filter(r=>expOf(P(r.id))>=VET_EXP).length;
+  const col=vi.anchor?"#3ddba4":"#ff4655", sg=v=>(v>=0?"+":"")+v.toFixed(1);
+  return `<div class="diffbox" style="font-size:12.5px;line-height:1.7;margin-bottom:8px;border-left:3px solid ${col}"><b style="color:${col}">${vi.anchor?L(`베테랑 ${vn.length}명: ${vn.join(", ")}`,`${vn.length} veteran(s): ${vn.join(", ")}`):L("베테랑의 부재: 주전에 경험 72 이상 선수가 없습니다","No veteran: no starter has 72+ experience")}</b><br>
+    ${L(`주전 평균 경험 ${Math.round(vi.avg)} | 경기력 ${sg(m)} (지금), 국제전·결승 ${sg(mm)}`,`Starters avg experience ${Math.round(vi.avg)} | power ${sg(m)} now, ${sg(mm)} on big stages`)}${yg&&mt?`<br>${L(`멘토링: 신예 ${yg}명 훈련 경험치 +${Math.round(mentorPct(mt)*100)}%`,`Mentoring: ${yg} rookie(s) get +${Math.round(mentorPct(mt)*100)}% training XP`)}`:""}
+    <br><span class="mute">${L("경험은 큰 무대 긴장감, 1대N 클러치, 연패 후 흔들림, 동료 말썽, 신예 성장에 영향을 줍니다. 국제대회에 나갈 때마다 경험이 쌓입니다.","Experience affects big-stage nerves, 1vN clutches, tilt after lost rounds, teammate drama and rookie growth. Every international event adds experience.")}</span></div>`; }catch(e){ console.error(e); return ""; } }
+function bigStageCredit(teams){ G.bigX=G.bigX||{}; (teams||[]).forEach(k=>{ const ids=k===G.team?G.roster.map(r=>r.id):((G.rosters&&G.rosters[k])||[]); ids.slice(0,7).forEach(id=>{ G.bigX[id]=(G.bigX[id]||0)+1; }); }); }
+function mentorMul(id){ try{ if(!G||!G.roster||!G.roster.some(r=>r.id===id)) return 1; if(expOf(P(id))>=50) return 1;
+  const n=G.roster.filter(r=>r.id!==id&&expOf(P(r.id))>=VET_EXP).length; return 1+mentorPct(n); }catch(e){ return 1; } }
+function mentorPct(n){ return n<=0?0:Math.min(0.4,0.2+(n-1)*0.08); }
 function iglBonus(ids,teamKey){ const id=iglOf(ids,teamKey); if(!id) return -1; return Math.max(-2.5,Math.min(2.5,(iglVal(P(id))-62)/10)); }
 function setIGL(id){ G.iglId=id; save(); toast(`${P(id).name} 선수를 IGL로 지정했습니다.`); openSheet("squad",true); renderAll(); }
 
@@ -8143,7 +8172,16 @@ function ovScale(ovr,reg,tier){ return Math.max(40,Math.min(99,Math.round(OVN(ov
 for(const id in DB.players){ const p=DB.players[id]; const n=ovScale(p.ovr,p.region,p.tier), d=n-p.ovr; p.ovr=n; for(const k in (p.A||{})) if(k!=="exp") p.A[k]=Math.max(5,Math.min(99,p.A[k]+d)); }
 /* v1.4: every real player gets +1..4 OVR (shown scale), stats follow */
 const NEW27=new Set(["alym","canezerra","Iceyyy","Yoze"]);
-for(const id in DB.players){ const p=DB.players[id]; if(p.status==="RET"||NEW27.has(id)) continue; const n=[1,1,2,2,2,3,3,4][hash(id+"v14")%8]; const nv=Math.min(99,p.ovr+n), d=nv-p.ovr; p.ovr=nv; for(const k in (p.A||{})) if(k!=="exp") p.A[k]=Math.max(5,Math.min(99,p.A[k]+d)); }
+/* v1.1 (new numbering): the v1.4 +1..4 bump is gone and ratings above 82 are squeezed (x0.85), so the start isn't inflated: top players ~88, median ~73 */
+const OVR_V11={};
+for(const id in DB.players){ const p=DB.players[id]; if(p.status==="RET") continue; const nv=p.ovr>82?Math.round(82+(p.ovr-82)*0.85):p.ovr, d=nv-p.ovr; if(!d) continue; OVR_V11[id]=d; p.ovr=nv; for(const k in (p.A||{})) if(k!=="exp") p.A[k]=Math.max(5,Math.min(99,p.A[k]+d)); }
+/* v1.1 hand fixes: stats overrate these players (trent: solid upper-mid, not a top-5 player) */
+const OVR_FIX11={trent:-4};
+for(const id in OVR_FIX11){ const p=DB.players[id]; if(!p) continue; const d=OVR_FIX11[id]; p.ovr=Math.max(40,p.ovr+d); for(const k in (p.A||{})) if(k!=="exp") p.A[k]=Math.max(5,Math.min(99,p.A[k]+Math.round(d/2))); OVR_V11[id]=(OVR_V11[id]||0)+d; }
+for(const id in DB.players){ const p=DB.players[id]; if(p.status==="RET"||NEW27.has(id)) continue; OVR_V11[id]=(OVR_V11[id]||0)-[1,1,2,2,2,3,3,4][hash(id+"v14")%8]; }
+/* growth gets harder near the top: 82+ slows, 88+ is rare, 91+ almost never */
+function ovrRoom(o){ return o>=91?0.06:o>=88?0.2:o>=85?0.45:o>=82?0.75:1; }
+function ovrV11Migrate(){ if(!G||G.ovrV11) return; G.ovrV11=true; if(G.pot) for(const id in G.pot){ const d=OVR_V11[id]; if(d) G.pot[id]=Math.max(40,G.pot[id]+d); } }
 function scaleMigrate(){ if(G.ovrV2) return; G.ovrV2=true;
   if(G.gen) Object.values(G.gen).forEach(p=>{ const n=ovScale(p.ovr,p.region,2), d=n-p.ovr; p.ovr=n; for(const k in (p.A||{})) if(k!=="exp") p.A[k]=Math.max(5,Math.min(99,p.A[k]+d)); if(p.pot!=null) p.pot=Math.max(n,ovScale(p.pot,p.region,2)); });
   if(G.pot) for(const id in G.pot){ const p=DB.players[id]; if(p) G.pot[id]=ovScale(G.pot[id],p.region,p.tier); } }
@@ -8200,7 +8238,7 @@ function gainXP(id, xp, focus){
   { const rr=G.roster&&G.roster.find(r=>r.id===id); if(rr&&isOut(rr)) return []; if(rr&&isLowMood(rr)) xp=Math.round(xp*0.7); }
   
   G.dev=G.dev||{}; const d=G.dev[id]=G.dev[id]||{xp:0,pts:0,A:{},ovr:0};
-  const p=P(id); const gap=potOf(id)-p.ovr; xp=gap<=0?Math.round(xp*(window.__FXNOW?0.7:0.1)):Math.round(xp*Math.max(window.__FXNOW?0.8:0,Math.min(1.12,0.25+gap/12))); xp=Math.round(xp*(isProspect(id)?DF().grow:1)*1*GROW*(G.co?coXPMul():1)*pcXPMul()*acXPMul()*(p.gen?0.62:(p.s&&p.s.r>=1.05?1.4:p.s&&p.s.r>=0.98?1.2:1.05))); d.xp+=xp; const ups=[];
+  const p=P(id); const gap=potOf(id)-p.ovr; xp=gap<=0?Math.round(xp*(window.__FXNOW?0.7:0.1)):Math.round(xp*Math.max(window.__FXNOW?0.8:0,Math.min(1.12,0.25+gap/12))); xp=Math.round(xp*(isProspect(id)?DF().grow:1)*1*GROW*(G.co?coXPMul():1)*pcXPMul()*acXPMul()*mentorMul(id)*(p.gen?0.62:(p.s&&p.s.r>=1.05?1.4:p.s&&p.s.r>=0.98?1.2:1.05))); xp=Math.round(xp*Math.max(0.3,ovrRoom(p.ovr))); d.xp+=xp; const ups=[];
   while(d.xp>=100){
     d.xp-=100;
     const pool=ROLE_ATTR[p.role].concat(Object.keys(ATTR));
@@ -8828,6 +8866,7 @@ function initWorld(){ if(G&&G.attrV!==2){ try{ Object.values(G.dev||{}).forEach(
   try{ if(G.rosters&&!G.mv151){ G.mv151=1; [["crazyguy","gam"],["sociablEE","ef"]].forEach(([id,to])=>{ if(!G.rosters[to]||G.roster.some(r=>r.id===id)||to===G.team) return;
       for(const k in G.rosters) G.rosters[k]=G.rosters[k].filter(x=>x!==id); if(G.freed) G.freed=G.freed.filter(x=>x!==id); G.rosters[to].push(id); }); } }catch(e){ console.error(e); }
   try{ scaleMigrate(); }catch(e){ console.error(e); }
+  try{ ovrV11Migrate(); }catch(e){ console.error(e); }
   /* v2.01 existing first-season saves: protect the opening rosters for their first year too */
   try{ if(G.rosters&&!G.sdV){ G.sdV=1; if(G.sea&&G.yr0!=null&&G.sea.yr===G.yr0){ G.aiSD=G.aiSD||{}; const d0=absNow()-((G.week||0)*7+(G.day||0)); for(const k in G.rosters) (G.rosters[k]||[]).forEach(id=>{ if(G.aiSD[id]==null) G.aiSD[id]=d0; }); } } }catch(e){ console.error(e); }
   sanitizeRosters();
@@ -9250,7 +9289,7 @@ function openPlayer(id){
   </div>`;
   /* ---------- info strip ---------- */
   const chip=(k,v,c)=>`<div class="pvchip"><span>${k}</span><b${c?` style="color:${c}"`:""}>${v}</b></div>`;
-  let strip=chip(L("경험","Experience","経験","经验"),expOf(p))+chip(L("언어","Language","言語","语言"),esc(langTag(id)))+(G&&milTag(id)?chip(L("병역","Service","兵役","兵役"),esc(milTag(id))):"");
+  const _e=expOf(p), _et=expTier(_e); let strip=chip(L("경험","Experience","経験","经验"),`${_e} ${_et.n}`,_et.c)+chip(L("언어","Language","言語","语言"),esc(langTag(id)))+(G&&milTag(id)?chip(L("병역","Service","兵役","兵役"),esc(milTag(id))):"");
   if(rr){ const m=morOf(rr), fs=fatState(Math.round(rr.fat||0));
     strip+=chip(L("사기","Morale","士気","士气"),`${m} ${morLabel(m)}`,morCol(m))+chip(L("컨디션","Condition","調子","状态"),rr.cond)+chip(L("피로","Fatigue","疲労","疲劳"),`${Math.round(rr.fat||0)} ${fs.t}`,fs.c)
       +chip(L("연봉","Salary","年俸","年薪"),short(rr.salary||0))+chip(L("계약","Contract","契約","合同"),`${rr.years||0}${L("년","y","年","年")}`)+(()=>{ const h=hapOf(rr); return chip(L("만족도","Happiness"),`${h} ${hapLabel(h)}`,hapCol(h)); })()+(()=>{ const t=temperOf(rr.id), y=clubYears(rr.id); const pct=Math.round(dramaMul(rr.id)*100); return chip(L("성격","Temperament"),`${L(t.n,t.en)}${t.k!=="model"?` · ${L("말썽","drama")} ${pct}%`:""}${y?` · ${L(`구단 ${y}년`,`${y}y here`)}`:""}`,t.c); })()+(clauseTxt(rr)?chip(L("조항","Clauses"),clauseTxt(rr)):"")+(rr.treq==="ok"?chip(L("이적 요청","Transfer request"),L("수락됨","accepted"),"#FF4655"):""); }
@@ -9444,7 +9483,7 @@ function newGame(k){ try{ teamsMode(true); }catch(e){ console.error(e); } try{ t
     ],
     released:left, record:{w:0,l:0}, log:[], brief:[], bi:0, matchNo:1, lock:{}, nego:{}
   };
-  G.v=4; G.fansBase=G.fans; G.econV2=true; G.sponsors=[]; fitSponsors(true); G.twin=21;
+  G.v=4; G.ovrV11=true; G.fansBase=G.fans; G.econV2=true; G.sponsors=[]; fitSponsors(true); G.twin=21;
   const b=[];
   b.push(L(`${t.name} 단장 취임을 환영합니다. 2027 프리시즌이 시작됐습니다.`,`Welcome, ${t.name} GM. The 2027 preseason has begun.`,`${t.name}のGM就任おめでとうございます。2027プレシーズンが始まりました。`,`欢迎就任${t.name}经理，2027季前赛已经开始。`));
   if(left.length) b.push(L(`계약이 끝난 ${left.join(", ")} 선수가 FA 시장으로 나갔습니다. 주전 ${Math.max(0,5-G.roster.length)}자리가 비어 있습니다.`,`${left.join(", ")} left for free agency as contracts expired. ${Math.max(0,5-G.roster.length)} starting spot(s) are open.`,`契約が切れた${left.join("、")}がFA市場に出ました。スタメンの${Math.max(0,5-G.roster.length)}枠が空いています。`,`合同到期的${left.join("、")}进入自由市场，首发空缺${Math.max(0,5-G.roster.length)}个。`));
@@ -10404,7 +10443,7 @@ function myPower(){
   const base=st.reduce((s,r)=>s+P(r.id).ovr*(0.75+r.cond/400)-r.fat*0.05,0)+(5-st.length)*55;
   const roles=new Set(st.map(r=>P(r.id).role)); const balance=(roles.has("controller")?1:0)+(roles.has("initiator")?1:0)+(roles.has("duelist")?1:0)+(roles.has("sentinel")?1:0)+(roles.has("flex")?1:0);
   const mapAvg=MAPS.reduce((a,m)=>a+(G.maps[m]||0),0)/MAPS.length;
-  return base/5 + moraleBonus() + coPow(G.team) + pcPow() + acPow() + G.synergy*0.08 + mapAvg*0.05 + Math.min(4,balance)*0.8 - 3 - (1-commScore(st.map(r=>r.id),G.team))*6 + iglBonus(st.map(r=>r.id),G.team)*0.8;
+  return base/5 + moraleBonus() + coPow(G.team) + pcPow() + acPow() + G.synergy*0.08 + mapAvg*0.05 + Math.min(4,balance)*0.8 - 3 - (1-commScore(st.map(r=>r.id),G.team))*6 + iglBonus(st.map(r=>r.id),G.team)*0.8 + vetMod(st.map(r=>r.id),bigLv(null));
 }
 function playMatch(){ benchInjured(); if(!lineupOK()){ const need=emergNeed(); toast(need>0?L(`출전 가능한 선수가 ${need}명 부족해 경기를 진행할 수 없습니다. FA를 긴급 영입하세요.`,`Not enough available players (${need} short). Sign free agents to play.`,`出場可能な選手が${need}人足りず試合を進められません。FAを緊急獲得してください。`,`可出场选手不足${need}人，无法比赛。请紧急签下自由球员。`):L("부상 선수가 주전에 있어 경기를 진행할 수 없습니다. 로스터를 조정하세요.","An injured player is in the starting five. Adjust the roster.","負傷中の選手がスタメンにいるため試合を進められません。","首发中有伤员，无法比赛，请调整阵容。")); renderAll(); return; } openMatch(); }
 
@@ -10546,7 +10585,7 @@ function squadHTML(){
       <td class="num" style="color:${morCol(morOf(r))}" title="${morLabel(morOf(r))}">${morOf(r)}</td><td class="num">${r.cond}</td><td>${fatBadge(r.fat)}</td><td class="num">${((G.dev||{})[r.id]||{xp:0}).xp}</td><td class="num" style="white-space:nowrap">${short(r.salary)} / ${r.years}년</td>
       <td style="white-space:nowrap"><button class="sbtn" onclick="swapStarter(${i})">${i<5?"후보로":"주전으로"}</button> ${i<5?`<button class="sbtn" onclick="setIGL('${esc(r.id)}')">IGL</button> `:""}<button class="sbtn" onclick="care(${i})" title="${short(careCost(r))}">멘탈 코칭 ${short(careCost(r))}</button> <button class="sbtn" onclick="reSign(${i})">재계약</button> <button class="sbtn red" onclick="release(${i})">방출</button></td></tr>`; }).join("");
   const ig=iglOf(starters().map(x=>x.id),G.team);
-  return trainBox+acSquadHTML()+`<p class="mute" style="font-size:13px;margin-bottom:6px">IGL: <b>${ig?esc(P(ig).name):"-"}</b>${G.iglId&&ig===G.iglId?"":" (지정 안 함, 자동 선택)"}. IGL의 판단력(IGL 적합도)이 경기 중 팀 전체 판단과 전술 읽기에 영향을 줍니다. 주전 중에서 IGL 버튼으로 바꿀 수 있습니다.</p><details class="help"><summary>도움말: 로스터, 성장, 멘탈 코칭, 사기</summary><p class="mute" style="font-size:12.5px;margin:6px 0 4px">로스터 최대 ${MAXR}명(주전 5 + 벤치 5), 위 5명이 주전입니다. 주전으로 공식 경기, 스크림을 뛰면 경험치가 쌓이고 포텐셜에 가까워질수록 성장이 느려집니다. 포텐셜(POT)은 스카우터 리포트로만 확인할 수 있습니다. 멘탈 코칭은 534만원로 사기 +12, 컨디션 +10, 피로 -10 (4일 안에 같은 선수를 다시 코칭하면 사기 +5). 사기는 최근 경기력에 따라 오르내리고, 낮아지면 자연 회복이 거의 없어서 코칭이 필요합니다. 주전 사기가 높으면 팀 전체 전력이 오르고, 35 아래로 떨어지면 갈등, 스크림 거부 같은 사건이 생깁니다. 방출 시 남은 연봉의 30%를 위약금으로 냅니다.</p></details>
+  return trainBox+acSquadHTML()+vetLineHTML()+`<p class="mute" style="font-size:13px;margin-bottom:6px">IGL: <b>${ig?esc(P(ig).name):"-"}</b>${G.iglId&&ig===G.iglId?"":" (지정 안 함, 자동 선택)"}. IGL의 판단력(IGL 적합도)이 경기 중 팀 전체 판단과 전술 읽기에 영향을 줍니다. 주전 중에서 IGL 버튼으로 바꿀 수 있습니다.</p><details class="help"><summary>도움말: 로스터, 성장, 멘탈 코칭, 사기</summary><p class="mute" style="font-size:12.5px;margin:6px 0 4px">로스터 최대 ${MAXR}명(주전 5 + 벤치 5), 위 5명이 주전입니다. 주전으로 공식 경기, 스크림을 뛰면 경험치가 쌓이고 포텐셜에 가까워질수록 성장이 느려집니다. 포텐셜(POT)은 스카우터 리포트로만 확인할 수 있습니다. 멘탈 코칭은 534만원로 사기 +12, 컨디션 +10, 피로 -10 (4일 안에 같은 선수를 다시 코칭하면 사기 +5). 사기는 최근 경기력에 따라 오르내리고, 낮아지면 자연 회복이 거의 없어서 코칭이 필요합니다. 주전 사기가 높으면 팀 전체 전력이 오르고, 35 아래로 떨어지면 갈등, 스크림 거부 같은 사건이 생깁니다. 방출 시 남은 연봉의 30%를 위약금으로 냅니다.</p></details>
   <table class="tbl"><tr><th></th><th>선수</th><th>포지션</th><th>OVR</th><th>POT</th><th title="IGL 적합도">판단력</th><th>출전</th><th>사기</th><th>컨디</th><th>피로</th><th>XP</th><th>계약</th><th></th></tr>${rows||'<tr><td colspan="13" class="mute">선수가 없습니다.</td></tr>'}</table>
   ${G.released.length?`<p class="mute" style="font-size:13px;margin-top:14px">시즌 종료 후 FA로 나간 선수: ${G.released.map(plink).join(", ")}</p>`:""}${compHTML()}`;
 }
@@ -11329,7 +11368,7 @@ function ewSetNext(out){ const e=G.ewc, s=ewNext();
   ewFinish(out); }
 function ewPlace(k){ const r=G.ewc.res; if(r.gf&&r.gf.w===k) return 1; if(r.gf&&r.gf.l===k) return 2; if((r.s1&&r.s1.l===k)||(r.s2&&r.s2.l===k)) return 3; if(["q1","q2","q3","q4"].some(id=>r[id]&&r[id].l===k)) return 5; return 9; }
 /* v2.17 EWC is a regular season phase (M2 -> EWC -> Stage 2) and pays VCT championship points like a Masters */
-function ewPhaseStart(ph,L0){ ewPlan(absNow()); const e=G.ewc; e.phase=true; ewSelect(); G.sea.q.EW=e.teams.slice(); ph.field=e.teams.slice(); ph.ew=1;
+function ewPhaseStart(ph,L0){ ewPlan(absNow()); const e=G.ewc; e.phase=true; ewSelect(); G.sea.q.EW=e.teams.slice(); try{ bigStageCredit(e.teams); }catch(x){} ph.field=e.teams.slice(); ph.ew=1;
   L0.push(L(`${e.yr} ${ewName()} ${ewCityKo(e.city)} 출전 16팀 확정 (시즌 성적 자동 선발): ${e.teams.map(k=>T(k).name).join(", ")}.`,`${e.yr} ${ewName()} ${e.city} field (auto-selected by season results): ${e.teams.map(k=>T(k).name).join(", ")}.`));
   if(e.teams.includes(G.team)){ ewStart(L0); return; }
   ewNext(); e.stage="done"; e.pendAnn=true; ewFinish([]);
@@ -11410,7 +11449,7 @@ const PHASES=[
   {k:"CH",n:"Champions",type:"intl",prize:1000000},
   {k:"OFF",n:"오프시즌",type:"off"}
 ];
-function tStr(k){ return k===G.team ? myPower() : DF().ai-dynPen(k)+teamOvr(rosterOf(k))-(1-commScore(rosterOf(k),k))*6+iglBonus(rosterOf(k),k)*0.8+(G.co?coPow(k):0); }
+function tStr(k){ return k===G.team ? myPower() : vetMod(rosterOf(k),bigLv(null))+DF().ai-dynPen(k)+teamOvr(rosterOf(k))-(1-commScore(rosterOf(k),k))*6+iglBonus(rosterOf(k),k)*0.8+(G.co?coPow(k):0); }
 function regionTeams(r){ return DB.teams.filter(t=>t.region===r&&!t.t2&&oqIn(t)).map(t=>t.key); }
 function oqIn(t){ if(!v27()) return !t.oqOnly||!t.n27; if(t.partner) return true; const q=G&&G.oq&&G.oq[t.region]; return q?q.includes(t.key):!t.oqOnly; }
 /* ================= MATCH LOG, FIXTURES, BOX SCORES ================= */
@@ -11808,6 +11847,7 @@ function startPhase(first){
     { const nx=trText(PHASES.find(p=>p.k===ph0.to).n), pn=trText(ph0.n); L.push(LANG==="ko"?`${G.sea.yr} ${ph0.n} 일정이 나왔습니다. ${ph0.fmt==="group"?"6팀 조별 풀리그 5경기":"스위스 3경기"} 후 상위 4팀이 플레이오프(Bo5)에 갑니다. 결승 진출 2팀은 ${PHASES.find(p=>p.k===ph0.to).n} 진출.`:LANG==="en"?`The ${G.sea.yr} ${pn} schedule is out. After ${ph0.fmt==="group"?"a 5-match round robin in groups of 6":"3 Swiss matches"}, the top 4 go to the playoffs (Bo5). The 2 finalists qualify for ${nx}.`:LANG==="ja"?`${G.sea.yr} ${pn}の日程が発表されました。${ph0.fmt==="group"?"6チーム総当たり5試合":"スイス3試合"}の後、上位4チームがプレーオフ(Bo5)へ。決勝進出2チームは${nx}に出場。`:`${G.sea.yr} ${pn}赛程公布。${ph0.fmt==="group"?"6队小组循环5场":"瑞士轮3场"}后前4名进入季后赛(Bo5)，进入决赛的2队晋级${nx}。`); }
   } else if(ph0.k==="EW"){ ewPhaseStart(ph,L);
   } else if(ph0.type==="intl"){
+    try{ bigStageCredit(G.sea.q[ph0.k]); }catch(e){ console.error(e); }
     if((G.sea.q[ph0.k]||[]).includes(G.team)) iStart(ph0,ph,L,false);
     else iBackground(ph0,ph,L);
   } else { L.push(...offseason()); setPhaseEnd(21); try{ hgPlan(Math.max(absNow()+10,absOf(G.sea.yr,12,10)),G.sea.yr); L.push(`${G.sea.yr} ${hgName()}: ${hgDates()} (${LANG==="ko"?"오프시즌 초청전, 올해 성적 상위 10팀 초청":"offseason invitational for this season's top 10 teams"})`); }catch(e){ console.error(e); } }
@@ -12552,7 +12592,7 @@ function tacBonus(ap,dp,R){
 let MX=null;
 function mkSide(ids, team){
   const tb=team==="me"?moraleBonus():0, ab=team==="me"?0:Math.round(DF().ai*1.4);
-  const list=ids.slice(0,5).map(id=>{ const p=P(id), s=p.s||{}; const rr=team==="me"?G.roster.find(x=>x.id===id):null, mb=rr?Math.round((morOf(rr)-60)/12+tb):0; return {id,name:p.name,role:p.role,ovr:p.ovr,fight:(p.A.fight||40)+mb,stab:(p.A.stab||40)+mb,util:p.A.util||40,iq:p.A.iq||40,kpr:s.kpr||null,apr:s.apr||null}; });
+  const list=ids.slice(0,5).map(id=>{ const p=P(id), s=p.s||{}; const rr=team==="me"?G.roster.find(x=>x.id===id):null, mb=rr?Math.round((morOf(rr)-60)/12+tb):0; return {id,name:p.name,role:p.role,ovr:p.ovr,exp:expOf(p),fight:(p.A.fight||40)+mb,stab:(p.A.stab||40)+mb,util:p.A.util||40,iq:p.A.iq||40,kpr:s.kpr||null,apr:s.apr||null}; });
   if(ab) list.forEach(q=>["fight","stab","util","iq"].forEach(a=>{ if(q[a]!=null) q[a]=Math.min(99,q[a]+ab); }));
   while(list.length<5) list.push({id:"sub"+list.length,name:L("대체 선수","Stand-in","代役","替补"),role:"sentinel",ovr:45,fight:30,stab:30,util:30,iq:30});
   return list.map(p=>({...p,team,k:0,d:0,a:0,mk:0,md:0,ma:0}));
@@ -12583,7 +12623,8 @@ function startMap(){
 function sideOf(team){ const half=MX.rn<12?0:MX.rn<24?1:(MX.rn%2); const meAtk = half===0?MX.meAtk:half===1?!MX.meAtk:(MX.meAtk!==(MX.rn%2===0)); return team==="me"?(meAtk?"atk":"def"):(meAtk?"def":"atk"); }
 function buffSum(team){ return MX.buff[team].reduce((s,b)=>s+b.v,0); }
 function teamMod(team){
-  let v=(G.co?coachMod(team):0)+buffSum(team)+Math.min(2,Math.max(-2,(MX.streak[team==="me"?0:1])*0.5));
+  const _ids=team==="me"?starters().map(r=>r.id):rosterOf(MX.o), _sk=MX.streak[team==="me"?0:1]*0.5, _vi=vetInfo(_ids);
+  let v=(G.co?coachMod(team):0)+buffSum(team)+Math.min(2,Math.max(-2,_sk<0?_sk*(1-Math.min(0.6,_vi.vets*0.2)):_sk))+vetMod(_ids,bigLv(MX.st)+(MX.final?0.3:0));
   if(team==="me"){ const st=starters(); const ac=st.length?st.reduce((s,r)=>s+r.cond,0)/st.length:70, af=st.length?st.reduce((s,r)=>s+r.fat,0)/st.length:30;
     v+=(G.synergy-50)/12+(G.maps[MX.map]-50)/12+(ac-75)/15-af/30-(1-commScore(starters().map(r=>r.id),G.team))*5+iglBonus(starters().map(r=>r.id),G.team); }
   else v+=(MX.oform||0)-dynPen(MX.o)*0.8+(aiMap(MX.o,MX.map)-55)/12+AI_FLAT+(MX.skip?autoPen():0)+aiEdge()-(1-commScore(rosterOf(MX.o),MX.o))*5+iglBonus(rosterOf(MX.o),MX.o);
@@ -13038,7 +13079,7 @@ function nextGoal(R){
 }
 /* 안정력: every map each player draws a form value; high stability keeps it near zero (fewer bad/great days) */
 function formSd(stab){ return Math.max(1.5,Math.min(9,9-((stab||42)-20)*0.12)); }   /* duel scale is 40, so 9 = clearly streaky, 1.5 = rock steady */
-function plFormOf(p){ if(typeof MX==="undefined"||!MX) return 0; const k=MX.mi||0; p.fm=p.fm||{}; if(p.fm[k]==null) p.fm[k]=gauss()*formSd(p.stab); return p.fm[k]; }
+function plFormOf(p){ if(typeof MX==="undefined"||!MX) return 0; const k=MX.mi||0; p.fm=p.fm||{}; if(p.fm[k]==null) p.fm[k]=gauss()*formSd(p.stab)+Math.max(-3,Math.min(2,bigLv(MX.st)*((p.exp||55)-60)*0.05)); return p.fm[k]; }
 /* v1.75 duel model: local crossfire, hold vs peek, HP damage, trade windows, consistency */
 function losN(R,p,foe,r){ const M=MX.M; let n=0; R.pl.forEach(o=>{ if(o===p||!o.alive||o.team!==p.team||o.save) return; const d=Math.max(Math.abs(o.x-foe.x),Math.abs(o.y-foe.y)); if(d<=r&&los(M,[o.x,o.y],[foe.x,foe.y])) n++; }); return n; }
 function duelEdge(R,p,foe){ const K=DUEL_K, q=p.ref; let e=0;
@@ -13055,7 +13096,7 @@ function duelEdge(R,p,foe){ const K=DUEL_K, q=p.ref; let e=0;
   const sd=K*0.28*(1.15-((q.stab||60)-50)/100); e+=(Math.random()+Math.random()+Math.random()-1.5)*sd*0.9;
   return e; }
 function duelP(R,a,b,nA,nB){ const K=DUEL_K;
-  const cl=p=>(0.25+((p.ref.stab||60)-55)/45*0.45)*K, lone=nA===1&&nB>=2?1:nB===1&&nA>=2?-1:0;
+  const cl=p=>(0.25+((p.ref.stab||60)-55)/45*0.45+((p.ref.exp||55)-55)/45*0.2)*K, lone=nA===1&&nB>=2?1:nB===1&&nA>=2?-1:0;
   const cf=Math.max(-2,Math.min(2,losN(R,a,b,7)-losN(R,b,a,7)));
   const adv=(nA-nB)*K*(lone?0.1:0.2)+cf*K*0.18+(lone===1?cl(a):lone===-1?-cl(b):0)
     -Math.max(0,(R.kills[a.ref.id]||0)-2)*K*0.22+Math.max(0,(R.kills[b.ref.id]||0)-2)*K*0.22;
@@ -15909,7 +15950,8 @@ let _BRATS=null; function bratSet(){ if(_BRATS) return _BRATS; const ids=Object.
 function temperOf(id){ const p=P(id); if(!p) return TEMPER[2]; if(bratSet().has(id)) return BRAT_T; const h=hash(String(id)+"tmp")%100; return h<30?TEMPER[0]:h<65?TEMPER[1]:h<90?TEMPER[2]:TEMPER[3]; }
 function clubYears(id){ let n=0; try{ n=acTenureY(id); }catch(e){ try{ n=((G.seaC&&G.seaC[id])||[]).filter(x=>x[1]===G.team).length; }catch(x){} } return n||0; }
 function dramaMul(id){ const t=temperOf(id); if(t.k==="brat") return t.m; let a=21; try{ a=ageOf(id); }catch(e){}
-  return t.m*Math.pow(0.8,Math.max(0,a-21))*Math.pow(0.6,clubYears(id)); }
+  let vp=1; try{ const nv=G.roster.filter(r=>r.id!==id&&expOf(P(r.id))>=VET_EXP).length; vp=nv>=3?0.55:nv===2?0.65:nv===1?0.75:1; }catch(e){}   /* v1.1 a veteran in the dressing room calms everyone */
+  return t.m*Math.pow(0.8,Math.max(0,a-21))*Math.pow(0.6,clubYears(id))*vp; }
 function tryMoraleEvent(b){
   const low=G.roster.filter(r=>morOf(r)<40&&dramaMul(r.id)>0); if(!low.length) return;
   G.roster.forEach(x=>{ x.lowD=morOf(x)<=3?(x.lowD||0)+1:0; });
@@ -16728,7 +16770,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.0 · 12/04 21:27";
+const APP_VER="VCT MANAGE v1.1 「베테랑의 부재」 · 12/04 21:56";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
