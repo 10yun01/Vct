@@ -7746,18 +7746,30 @@ const TRO3D=(()=>{
     b.lathe([[0,1.86],[0.07,1.86],[0.12,1.95],[0.93,3.46],[0.97,3.5]],40,"goldCrk",{uv:[0,.27,1.5,.6]});
     b.lathe([[0.97,3.5],[0.95,3.53],[0.9,3.5],[0.08,2.0],[0,1.98]],40,"goldD"); }
   /* v2.00 Masters: the silver chalice. Body is the same every year; the cracked-open front shows a different emblem for each event */
-  /* v2.11 every Masters event gets its own trophy: same silver chalice, but its own front emblem, glow colour, side panel colour and crystals */
-  const M_SHAPE=["rings","gem","flower","star","orb","shards","tri","swirl"], M_GLOW=["mintGlow","violetGlow","amber","blueGlow","crimsonGlow","teal","violetGlow"], M_ACC=[null,"greenM","violetM","cobalt","purpleM","crimsonM","skyM","gold"];
-  function masters(b,n,seed){ seed=seed||0; const a0=-Math.PI/9, shape=M_SHAPE[seed%8], g=M_GLOW[(seed*5+2)%7], acc=M_ACC[(seed*3+1)%8], cry=seed%3===0;
-    b.lathe([[0,0],[0.8,0],[0.82,0.04],[0.76,0.13],[0.52,0.3],[0.44,0.4]],9,"silver",{flat:1,a0});
+  /* v2.12 every Masters event gets its own trophy. Shared DNA (cracked-open chalice, rock sleeve, VCT mark) but each event varies
+     bowl shape, metal, stem, emblem, glow, side colour and - for about half of them - decorations that break out of the silhouette */
+  const M_SHAPE=["rings","gem","flower","star","orb","shards","tri","swirl"], M_GLOW=["mintGlow","violetGlow","amber","blueGlow","crimsonGlow","teal","violetGlow","mintGlow"],
+    M_ACC=[null,"greenM","violetM","cobalt","purpleM","crimsonM","skyM","gold"], M_MET=["silver","silver","gunmetal","champagne","silver","steel"], M_DECO=["none","spikes","wings","halo","none","shards","crown","none","spikes","halo"];
+  const M_BOWL=[
+    {p:[[0.44,2.32],[0.66,2.58],[0.84,3.02],[0.94,3.46],[0.89,3.49],[0.8,3.06],[0.62,2.66],[0,2.62]],seg:9,cy:2.92},
+    {p:[[0.4,2.32],[0.56,2.62],[0.72,3.12],[0.84,3.62],[0.79,3.65],[0.7,3.15],[0.52,2.68],[0,2.64]],seg:8,cy:3.05},
+    {p:[[0.46,2.32],[0.8,2.55],[0.99,2.95],[1.02,3.3],[0.96,3.33],[0.9,2.98],[0.72,2.62],[0,2.6]],seg:7,cy:2.9},
+    {p:[[0.42,2.32],[0.74,2.5],[0.9,2.8],[0.9,3.25],[0.97,3.42],[0.9,3.44],[0.84,3.26],[0.84,2.84],[0.66,2.58],[0,2.56]],seg:12,cy:2.95}];
+  function masters(b,n,seed){ seed=seed||0; const pick=(arr,k,m)=>arr[((seed*k+m)%arr.length+arr.length)%arr.length];
+    const shape=pick(M_SHAPE,1,0), g=pick(M_GLOW,5,2), acc=pick(M_ACC,3,1), met=pick(M_MET,7,3), deco=pick(M_DECO,1,(seed>>3)), BW=pick(M_BOWL,3,seed>>2), cry=seed%3===0;
+    const seg=BW.seg, a0=-Math.PI/seg, cyl=Math.cos(Math.PI/seg);
+    b.lathe([[0,0],[0.8,0],[0.82,0.04],[0.76,0.13],[0.52,0.3],[0.44,0.4]],seg,met,{flat:1,a0});
     if(acc) b.lathe([[0.83,0.005],[0.85,0.045],[0.79,0.135],[0.55,0.305]],6,acc,{flat:1,a0:Math.PI*0.14,arc:0.36});
     b.lathe([[0.45,0.36],[0.47,0.6],[0.41,0.9],[0.33,1.18],[0.24,1.45],[0.2,1.5]],11,"rock",{flat:1});
-    b.lathe([[0.22,1.42],[0.17,1.72],[0.19,2.0],[0.3,2.16]],28,"silver");
-    b.lathe([[0.3,2.14],[0.5,2.18],[0.56,2.26],[0.55,2.34],[0.44,2.35]],9,"crust",{flat:1,a0});
-    b.lathe([[0.44,2.32],[0.66,2.58],[0.84,3.02],[0.94,3.46],[0.89,3.49],[0.8,3.06],[0.62,2.66],[0,2.62]],9,"silver",{flat:1,a0});
-    if(acc) b.lathe([[0.465,2.335],[0.69,2.585],[0.87,3.02],[0.97,3.45]],6,acc,{flat:1,a0:Math.PI*0.14,arc:0.36});
-    const fz=y=>(0.66+(0.84-0.66)*(y-2.58)/0.44)*Math.cos(Math.PI/9), cy=2.92, jag=(r,k,s)=>{ const o=[]; for(let i=0;i<k;i++){ const a=i/k*Math.PI*2, rr=r*(1+((i*s)%5-2)*0.06); o.push([Math.sin(a)*rr*1.1,cy+Math.cos(a)*rr]); } return o; };
-    b.extrude(jag(0.46,18,3+seed%4),fz(cy)-0.2,fz(cy)+0.035,cry?g:"crust"); b.extrude(jag(0.38,16,7),fz(cy)-0.2,fz(cy)+0.06,"rock");
+    if(seed%2) b.lathe([[0.22,1.42],[0.17,1.62],[0.26,1.7],[0.26,1.78],[0.17,1.86],[0.19,2.0],[0.3,2.16]],28,met);
+    else b.lathe([[0.22,1.42],[0.15,1.72],[0.17,2.0],[0.3,2.16]],28,met);
+    b.lathe([[0.3,2.14],[0.5,2.18],[0.56,2.26],[0.55,2.34],[0.44,2.35]],seg,cry?g:"crust",{flat:1,a0});
+    b.lathe(BW.p,seg,met,{flat:1,a0});
+    const outer=BW.p.slice(0,BW.p.findIndex((q,i)=>i>0&&q[1]<BW.p[i-1][1])), rAt=y=>{ for(let i=0;i<outer.length-1;i++){ const [r0,y0]=outer[i],[r1,y1]=outer[i+1]; if(y>=y0&&y<=y1) return r0+(r1-r0)*(y-y0)/((y1-y0)||1); } return outer[outer.length-1][0]; };
+    const top=outer[outer.length-1][1], rTop=outer[outer.length-1][0];
+    if(acc) b.lathe(outer.map(([r,y])=>[r+0.02,y]),6,acc,{flat:1,a0:Math.PI*0.14,arc:0.36});
+    const cy=BW.cy, fz=y=>rAt(y)*cyl, jag=(r,k,s)=>{ const o=[]; for(let i=0;i<k;i++){ const a=i/k*Math.PI*2, rr=r*(1+((i*s)%5-2)*0.06); o.push([Math.sin(a)*rr*1.1,cy+Math.cos(a)*rr]); } return o; };
+    b.extrude(jag(0.46,18,3+seed%4),fz(cy)-0.22,fz(cy)+0.035,cry?g:"crust"); b.extrude(jag(0.38,16,7),fz(cy)-0.22,fz(cy)+0.06,"rock");
     b.extrude([[0,0.95],[0.05,0.9],[0.09,0.95],[0.05,0.82],[0.09,0.7],[0.05,0.75],[0,0.7],[-0.05,0.75],[-0.09,0.7],[-0.05,0.82],[-0.09,0.95],[-0.05,0.9]],0.43,0.47,cry?g:"gold");
     if(cry) for(let i=0;i<5;i++){ const a=-0.9+i*0.45, x=Math.sin(a)*0.44, y=0.55+(i%2)*0.25; b.extrude([[x-0.04,y],[x+0.04,y],[x,y+0.16+(i%3)*0.05]],0.38,0.47,g); }
     const z=fz(cy)+0.06;
@@ -7765,10 +7777,19 @@ const TRO3D=(()=>{
     else if(shape==="gem"){ b.extrude([[0,cy+0.3],[0.2,cy],[0,cy-0.3],[-0.2,cy]],z,z+0.09,g); b.extrude([[0,cy+0.18],[0.11,cy],[0,cy-0.18],[-0.11,cy]],z+0.09,z+0.12,"pearl"); }
     else if(shape==="flower"){ for(let i=0;i<6;i++){ const a=i*Math.PI/3; b.extrude(b.star(Math.sin(a)*0.17,cy+Math.cos(a)*0.17,0.09,0.078,3),z,z+0.07,g); } b.extrude(b.star(0,cy,0.1,0.085,3),z,z+0.1,"pearl"); }
     else if(shape==="star"){ b.extrude(b.star(0,cy,0.3,0.11,6),z,z+0.08,g); b.extrude(b.star(0,cy,0.14,0.06,6),z+0.08,z+0.11,"pearl"); }
-    else if(shape==="orb"){ b.sphere(0,cy,0.22,20,14,g,false,{t:[0,0,z]}); b.torus(0.27,0.025,0,Math.PI*2,30,6,"silver",{t:[0,cy,z]}); }
+    else if(shape==="orb"){ b.sphere(0,cy,0.22,20,14,g,false,{t:[0,0,z]}); b.torus(0.27,0.025,0,Math.PI*2,30,6,met,{t:[0,cy,z]}); }
     else if(shape==="shards"){ for(let i=0;i<7;i++){ const a=i/7*Math.PI*2, r0=0.05, r1=0.2+(i%3)*0.07; b.extrude([[Math.sin(a-0.25)*r0,cy+Math.cos(a-0.25)*r0],[Math.sin(a)*r1,cy+Math.cos(a)*r1],[Math.sin(a+0.25)*r0,cy+Math.cos(a+0.25)*r0]],z,z+0.06+(i%2)*0.03,g); } b.sphere(0,cy,0.06,10,8,"pearl",false,{t:[0,0,z+0.04]}); }
     else if(shape==="tri"){ b.extrude([[0,cy+0.3],[0.27,cy-0.17],[-0.27,cy-0.17]],z,z+0.08,g); b.extrude([[0,cy+0.13],[0.11,cy-0.07],[-0.11,cy-0.07]],z+0.08,z+0.11,"pearl"); }
-    else { for(let i=0;i<3;i++) b.torus(0.12+i*0.07,0.028,i*2.1,i*2.1+Math.PI*1.3,20,6,g,{t:[0,cy,z+i*0.01]}); b.sphere(0,cy,0.05,10,8,"pearl",false,{t:[0,0,z+0.03]}); } }
+    else { for(let i=0;i<3;i++) b.torus(0.12+i*0.07,0.028,i*2.1,i*2.1+Math.PI*1.3,20,6,g,{t:[0,cy,z+i*0.01]}); b.sphere(0,cy,0.05,10,8,"pearl",false,{t:[0,0,z+0.03]}); }
+    /* decorations that break out of the silhouette */
+    const dm=acc||g;
+    if(deco==="spikes"){ for(let i=0;i<9;i++){ const a=-1.25+i*0.31, h=0.24+((i*7+seed)%4)*0.08, w=0.06+(i%2)*0.025; if(Math.abs(a)<0.3&&i%2) continue;
+        b.extrude([[-w,0],[w,0],[0,h]],-0.025,0.025,g,{m:mm3(R3.y(a),R3.z(-Math.sin(a)*0.35)),t:[Math.sin(a)*rTop*0.97,top-0.08,Math.cos(a)*rTop*0.97]}); } }
+    else if(deco==="crown"){ for(let i=0;i<12;i++){ const a=i/12*Math.PI*2, h=0.18+(i%2)*0.14; b.extrude([[-0.07,0],[0.07,0],[0,h]],-0.02,0.02,met,{m:R3.y(a),t:[Math.sin(a)*rTop*0.98,top-0.02,Math.cos(a)*rTop*0.98]}); } b.sphere(0,top+0.32,0.07,10,8,g,false,{t:[0,0,rTop*0.98]}); }
+    else if(deco==="wings"){ [-1,1].forEach(sx=>{ const x0=sx*(rAt(cy)+0.02); b.extrude([[x0,cy+0.05],[x0+sx*0.55,cy+0.55],[x0+sx*0.42,cy+0.3],[x0+sx*0.62,cy+0.25],[x0+sx*0.4,cy+0.08],[x0+sx*0.5,cy-0.08],[x0,cy-0.15]].map(([x,y])=>[x,y]),-0.04,0.04,dm); }); }
+    else if(deco==="halo"){ b.torus(rTop+0.28,0.035,0,Math.PI*2,48,8,dm,{m:mm3(R3.x(Math.PI/2),R3.y(0.3)),t:[0,cy+0.15,0]}); [0.6,2.2,3.9,5.3].forEach(a=>b.sphere(0,0,0.06,10,8,g,false,{t:[Math.sin(a)*(rTop+0.28),cy+0.15+Math.sin(a*2)*0.06,Math.cos(a)*(rTop+0.28)]})); }
+    else if(deco==="shards"){ [[-1.15,3.2,0.2],[1.12,2.7,-0.1],[-0.98,2.45,0.35],[1.05,3.45,0.25],[0.0,top+0.45,0.1]].forEach(([x,y,zz],i)=>b.extrude([[x,y+0.16],[x+0.07,y],[x,y-0.16],[x-0.07,y]],zz-0.03,zz+0.03,i%2?g:"pearl")); }
+  }
   let TRIM=null, CURK=null; function base(b,o){ o=o||{}; if(TRIM) o.trim=TRIM; const top=o.top||0.56, sg=o.seg||6, a0=Math.PI/sg;
     b.lathe([[0,0],[1.0,0],[1.0,0.16],[0.93,0.22],[0.93,top-0.06],[0.84,top],[0,top]],sg,"black",{flat:1,a0});
     b.lathe([[0.94,0.30],[0.95,0.31],[0.95,0.36],[0.94,0.37]],sg,o.trim||"gold",{flat:1,a0});
@@ -16492,7 +16513,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v2.11 · 12/04 16:43";
+const APP_VER="VCT MANAGE v2.12 · 12/04 16:45";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
