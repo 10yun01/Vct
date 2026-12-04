@@ -15594,7 +15594,12 @@ function moraleAfterMatch(win){ if(!MX) return; const rows=[];
 function moraleDay(ev,b){ G.roster.forEach((r,i)=>{ const m=morOf(r);
     if(ev==="rest"&&m>=35&&m<70) setMor(r,1);         // rest helps a bit, but never below 35
     if(r.fat>=85) setMor(r,-1); });
-  if(!G.mEv) tryMoraleEvent(b); }
+  if(!G.mEv) tryMoraleEvent(b); if(!G.mEv) tryStarEvent(b); }
+/* v2.02 success breeds ego, just a little: the more titles and fame the club piles up, the more often a happy star still makes a demand */
+function starLvl(){ const d=typeof dynOf==="function"?dynOf(G.team):0; return Math.max(0,Math.min(1,d/3+Math.max(0,(G.fame||0)-60)/80)); }
+function tryStarEvent(b){ const S=starLvl(); if(S<=0||!G.sea||curPhase().type==="off") return; if(Math.random()>0.004*S) return;
+  const st=starters().filter(r=>morOf(r)>=40); if(!st.length) return; const r=st.sort((a,b)=>P(b.id).ovr-P(a.id).ovr)[Math.floor(Math.random()*Math.min(3,st.length))];
+  const k=["pay","pay","rolechg","burnout","comm"][Math.floor(Math.random()*5)]; const e=mkLowEv2(k,r)||mkLowEv(k,r,null); if(!e) return; G.mEv=e; b.push(e.head); }
 function moraleWeek(b){ G.roster.forEach((r,i)=>{ if(i>=5&&P(r.id).ovr>=65) setMor(r,-2); });   // bench time hurts good players
   if(!G.mEv&&G.sea&&curPhase().type!=="off"){ const c=G.roster.filter(r=>morOf(r)>=90&&(r.years||1)<=2&&!(G.extAsk||{})[r.id]); if(c.length&&Math.random()<0.45){ const r=c[0]; G.extAsk=G.extAsk||{}; G.extAsk[r.id]=G.week; G.mEv=mkExtEv(r); b.push(`${P(r.id).name} 선수가 먼저 재계약을 제안했습니다.`); } } }
 function moraleEvTitle(e){ return e.title; }
@@ -16413,7 +16418,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v2.01 · 12/04 12:43";
+const APP_VER="VCT MANAGE v2.02 · 12/04 12:44";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
