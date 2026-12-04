@@ -9059,7 +9059,8 @@ function verParts(){ let v=""; try{ v=APP_VER; }catch(e){} const m=/v(\d+(?:\.\d
 function verBadge(){ const v=verParts(); if(!v) return ""; return `<div style="display:flex;align-items:center;gap:8px"><span class="no-tr" style="font:700 13px ui-monospace,monospace;padding:4px 9px;border-radius:6px;background:#ff4655;color:#fff">v${v.n}</span>${v.sub?`<span class="no-tr" style="font-weight:700;font-size:15px;color:#f5c542;letter-spacing:.02em">${esc(v.sub)}</span>`:""}</div>`; }
 function patchBox(){ const v=verParts(); if(!v||!PATCH_NOTES.length) return ""; return `<div style="margin:0 0 18px;padding:10px 14px;border-left:3px solid #f5c542;background:rgba(10,10,14,.55);border-radius:6px;font-size:12.5px;line-height:1.75"><b style="color:#f5c542;letter-spacing:.06em">${L("이번 업데이트","WHAT'S NEW","アップデート","本次更新")}</b>${PATCH_NOTES.map(x=>`<div>· ${LANG==="ko"?x[0]:x[1]}</div>`).join("")}</div>`; }
 /* ================= MODE SCREEN (manager mode only) ================= */
-function modeOpen(){ closeM(); let el=$("#modeScreen"); if(!el){ document.body.insertAdjacentHTML("beforeend",'<div id="modeScreen" style="position:fixed;inset:0;z-index:45;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow:auto"></div>'); el=$("#modeScreen"); }
+function scrMark(k){ try{ localStorage.setItem("vctmgr_scr",k); }catch(e){} }
+function modeOpen(){ scrMark("home"); closeM(); let el=$("#modeScreen"); if(!el){ document.body.insertAdjacentHTML("beforeend",'<div id="modeScreen" style="position:fixed;inset:0;z-index:45;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow:auto"></div>'); el=$("#modeScreen"); }
   const card=(on,ttl,sub,desc,col)=>`<button onclick="${on}" style="text-align:left;padding:26px;min-height:220px;background:rgba(255,255,255,.03);border:1px solid ${col};border-radius:10px;color:#eee;cursor:pointer"><div style="font:700 34px Anton,sans-serif;letter-spacing:1px;color:${col}">${ttl}</div><div class="mute" style="font-size:13px;margin:4px 0 14px">${sub}</div><div style="font-size:14px;line-height:1.65">${desc}</div></button>`;
   el.innerHTML=`<div style="max-width:860px;width:100%;margin:auto 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="font:700 44px Anton,sans-serif;letter-spacing:2px">VCT MANAGE</div>${verBadge()}</div><div class="modeLang" style="display:flex;align-items:center;gap:8px"><span class="mute no-tr" style="font-size:12px;letter-spacing:.08em">LANGUAGE</span>${langSeg()}</div></div><p class="mute" style="margin:0 0 14px">${L("구단을 골라 매니저 모드를 시작하세요.","Pick a club to start manager mode.","球団を選んでマネージャーモードを始めましょう。","选择俱乐部开始经理模式。")}</p>${patchBox()}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px">
@@ -9068,7 +9069,7 @@ function modeOpen(){ closeM(); let el=$("#modeScreen"); if(!el){ document.body.i
   el.style.display="flex"; }
 function modeContHTML(){ return [1,2,3].map(n=>{ const m=slotMeta(n); return m?`<button class="ghost" style="background:rgba(0,0,0,.55)" onclick="modeLoad(${n})">${L("매니저","Manager","マネージャー","经理")+" "+n} ${L("이어하기","continue","続ける","继续")}: ${esc(m.name||"")}</button>`:""; }).join(""); }
 function modeRefresh(){ }
-function modeManager(){ try{ teamsMode(true); }catch(e){ console.error(e); } try{ t2Reset(); devBaseReset(); }catch(e){} renderSlots(); const el=$("#modeScreen"); if(el) el.style.display="none"; renderGrid(); }
+function modeManager(){ scrMark("select"); try{ teamsMode(true); }catch(e){ console.error(e); } try{ t2Reset(); devBaseReset(); }catch(e){} renderSlots(); const el=$("#modeScreen"); if(el) el.style.display="none"; renderGrid(); }
 function modeHide(){ const el=$("#modeScreen"); if(el) el.style.display="none"; }
 function modeLoad(n){ if(tryLoad(n)){ SLOT=n; try{ localStorage.setItem("vctmgr_cur",String(n)); }catch(e){} modeHide(); closeM(); enterLobby(); } else toast(L("불러오지 못했습니다.","Couldn't load.","読み込めません。","无法读取。")); }
 function devBaseReset(){ try{ for(const id in BASE){ const p=DB.players[id]; if(!p) continue; p.A={...BASE[id].A}; p.ovr=BASE[id].ovr; if(p.prof&&BASE[id].prof) p.prof=BASE[id].prof.slice(); p.role=BASE[id].role; } }catch(e){ console.error(e); } }
@@ -9891,7 +9892,7 @@ function tutShow(){ if(TI<0) return; let o=$("#tutO"); if(!o){ o=document.create
   o.innerHTML=hole+`<div class="tut-box" style="${bx}"><div class="tut-step">${TI+1} / ${TUTS().length}</div><h4>${L(...s.t)}</h4><p>${L(...s.d)}</p>
     <div class="tut-bar"><i style="width:${(TI+1)/TUTS().length*100}%"></i></div>
     <div class="tut-btns"><button class="ghost" onclick="tutEnd()">${L("건너뛰기","Skip","スキップ","跳过")}</button><span style="flex:1"></span>${TI?`<button class="ghost" onclick="tutNext(-1)">${L("이전","Back","戻る","上一步")}</button>`:""}<button class="go cut" onclick="tutNext(1)">${TI===TUTS().length-1?L("시작하기","Let's go","始める","开始"):L("다음","Next","次へ","下一步")}</button></div></div>`; }
-function enterLobby(){ try{ modeHide(); }catch(e){} try{ fxRepair(); }catch(e){}
+function enterLobby(){ scrMark("lobby"); try{ modeHide(); }catch(e){} try{ fxRepair(); }catch(e){}
   $("#select").style.display="none"; $("#lobby").style.display="block";
   document.title="VCT MANAGE";
   if(!G.econV2){ G.econV2=true; (G.sponsors||[]).forEach(x=>x.pay=Math.round(x.pay*0.7/1000)*1000); }
@@ -16355,11 +16356,14 @@ startI18n();
 renderTabs(); renderGrid();
 idbReady(()=>{ try{
   migrateSlots(); const cs=+(localStorage.getItem("vctmgr_cur")||1); SLOT=cs>=1&&cs<=3?cs:1;
-  if(bigGet(slotKey(SLOT))||bigGet(slotKey(SLOT)+"_bak")){
+  /* v1.12 a refresh returns to the screen you were on (home / club select / game) */
+  let scr="lobby"; try{ scr=localStorage.getItem("vctmgr_scr")||"lobby"; }catch(e){}
+  if(scr==="home"||scr==="select"){ if(scr==="select"){ try{ modeManager(); }catch(e){ console.error(e); } } }
+  else if(bigGet(slotKey(SLOT))||bigGet(slotKey(SLOT)+"_bak")){
     if(tryLoad(SLOT)) enterLobby();
     else { const bad=SLOT; let free=0; for(let i=1;i<=3;i++) if(!bigGet(slotKey(i))){ free=i; break; } if(free) SLOT=free;
       setTimeout(()=>errBox(L(`슬롯 ${bad} 저장을 불러오지 못했습니다. 저장 파일은 지우지 않고 남겨 두었습니다.${free?` 새 게임은 빈 슬롯 ${free}에 저장됩니다.`:" 새 게임을 시작하면 이 슬롯을 덮어쓰니, 다른 슬롯을 먼저 비워 주세요."}`,`Couldn't load slot ${bad}. The save was kept.${free?` A new game will go to empty slot ${free}.`:""}`,`スロット${bad}を読み込めませんでした。セーブは残しています。`,`无法读取存档${bad}，存档已保留。`),LOAD_ERR),700); } }
-  renderSlots(); if(!G) modeOpen();
+  renderSlots(); if(!G&&scr!=="select") modeOpen();
   const bg=localStorage.getItem("vctmgr_bg"); if(bg){ const el=$("#bgimg"); el.style.backgroundImage=`url(${bg})`; el.style.display="block"; }
 }catch(e){ console.error(e); setTimeout(()=>toast("저장 데이터를 불러오다 문제가 생겼습니다: "+(e&&e.message||e)),500); } });
 
@@ -16777,7 +16781,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.11 「베테랑의 부재」 · 12/04 21:59";
+const APP_VER="VCT MANAGE v1.12 「베테랑의 부재」 · 12/04 22:03";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
