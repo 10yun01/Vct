@@ -6535,6 +6535,7 @@ img.lgdk{filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 0 4px r
 .bpHp i.lo{background:#ff4655}
 .bpBot{display:flex;align-items:center;gap:5px;min-width:0;font:600 10.5px var(--mono);color:#8b96a8;white-space:nowrap}
 .bpBot .bpWp{font:800 10.5px var(--body);color:#ece8e1;text-transform:uppercase;letter-spacing:.5px}
+.bpWp .rcy{font-style:normal;font-size:9px;font-weight:800;color:#4ade80;margin-left:3px;vertical-align:top}.bpWp .rcy.pk{color:#facc15}.bpWp .rcy.dr{color:#60a5fa}
 .bpBot .bpAr{color:#6fb7ff}.bpBot .bpCr{color:#d6c48a}
 .bpUlt{display:inline-flex;gap:3px;margin-left:auto}#mtOp .bpUlt{margin-left:0;margin-right:auto}
 .bpUlt i{width:5px;height:5px;transform:rotate(45deg);background:transparent;box-shadow:inset 0 0 0 1px #56657a}.bpUlt i.on{box-shadow:none}.bpUlt i.on{background:#ece8e1}
@@ -12023,22 +12024,23 @@ function gateBetween(M,a,b){ if(!M.gE||!M.gE.size) return null; const x=a[0],y=a
   if(x===nx||y===ny) return G(x,y,nx,ny)||null; return G(x,y,nx,y)||G(nx,y,nx,ny)||G(x,y,x,ny)||G(x,ny,nx,ny)||null; }
 function gateName(g){ return L(g.nm[0],g.nm[1]); }
 function gatesReset(M){ (M.gates||[]).forEach(g=>{ g.open=g.k==="door"||g.k==="neon"; g.prog=0; g.until=0; g.by=null; g.shut=false; g.plan=g.k==="neon"?false:(g.k!=="brk"||Math.random()<0.35); }); }
-/* per-tick gate logic: rotating doors close again; defenders may shut switch doors early in the round */
-function gatesTick(R,M){ if(!M.gates||!M.gates.length) return;
+/* per-tick gate logic: rotating doors close again; a closed wall helps the attack (cuts rotations), an open one helps the defense,
+   so attackers drop switch / neon walls when they commit to a site and defenders open or break them to rotate */
+function gatesTick(R,M){ if(!M.gates||!M.gates.length) return; const atkShut=(R.exec||R.plant)&&!R.gShut; if(atkShut) R.gShut=true;
   M.gates.forEach(g=>{
     if(g.k==="rot"&&g.open&&R.tick>=g.until){ g.open=false; if(!MX.skip) MX.feed.unshift({sys:L(`${gateName(g)}이 닫혔습니다`,`${gateName(g)} closed`)}); }
-    if(g.k==="neon"){ if(g.open&&R.tick>=8&&R.tick<=70&&Math.random()<0.012){ g.open=false; g.until=R.tick+14; if(!MX.skip) MX.feed.unshift({sys:L(`스위치 작동: ${gateName(g)}이 내려왔습니다`,`Switch shot: ${gateName(g)} is down`)}); }
+    if(g.k==="neon"){ if(g.open&&atkShut&&Math.random()<0.6){ g.open=false; g.until=R.tick+18; if(!MX.skip) MX.feed.unshift({sys:L(`공격팀이 스위치를 쏴 ${gateName(g)}을 내렸습니다 (로테이션 차단)`,`Attackers shot the switch: ${gateName(g)} is down to cut the rotation`)}); }
       else if(!g.open&&R.tick>=g.until){ g.open=true; if(!MX.skip) MX.feed.unshift({sys:L(`${gateName(g)}이 다시 올라갔습니다`,`${gateName(g)} is back up`)}); } return; }
-    if(g.k==="door"&&g.open&&!g.shut&&R.tick>=6&&R.tick<=14&&Math.random()<0.04){ g.shut=true; g.open=false; if(!MX.skip) MX.feed.unshift({sys:L(`수비팀이 ${gateName(g)}을 닫았습니다`,`Defenders shut the ${gateName(g)}`)}); } }); }
+    if(g.k==="door"&&g.open&&!g.shut&&atkShut&&Math.random()<0.6){ g.shut=true; g.open=false; if(!MX.skip) MX.feed.unshift({sys:L(`공격팀이 ${gateName(g)}을 닫아 로테이션을 끊었습니다`,`Attackers shut the ${gateName(g)} to cut the rotation`)}); } }); }
 /* someone wants to go through a closed gate: wait at it until it opens */
-function gateUse(R,M,p,g){ if(g.open) return true; if(g.k==="neon") return false; if(g.k==="brk"&&p.side!=="atk") return false;
+function gateUse(R,M,p,g){ if(g.open) return true; if(g.k==="neon") return false;
   g.prog=(g.by===p.team?g.prog:0)+1; g.by=p.team; const need={rot:3,brk:4,door:2}[g.k]||3;
   if(g.prog>=need){ g.open=true; g.prog=0; g.until=R.tick+(g.k==="rot"?9:999);
     if(!MX.skip) MX.feed.unshift({sys:g.k==="brk"?L(`${p.ref.name}이 ${gateName(g)}을 부쉈습니다`,`${p.ref.name} broke the ${gateName(g)}`):g.k==="rot"?L(`${p.ref.name}이 ${gateName(g)}을 돌렸습니다`,`${p.ref.name} turned the ${gateName(g)}`):L(`${gateName(g)}이 다시 열렸습니다`,`${gateName(g)} reopened`)});
     try{ R.sfx=(R.sfx||[]).concat([{x:p.x,y:p.y,t:R.tick}]); }catch(e){} return true; }
   return false; }
 function moveCheck(R,M,p,n){ const adj=Math.max(Math.abs(n[0]-p.x),Math.abs(n[1]-p.y))<=1;
-  if(adj){ const g=gateBetween(M,[p.x,p.y],n); if(g&&!g.open&&!gateUse(R,M,p,g)) return (g.k==="brk"&&p.side!=="atk")||g.k==="neon"?"repath":"wait";
+  if(adj){ const g=gateBetween(M,[p.x,p.y],n); if(g&&!g.open&&!gateUse(R,M,p,g)) return g.k==="neon"?"repath":"wait";
     if(mvOK(M,p.x,p.y,n[0],n[1])) return "ok";
     M._mob=1; const sok=stepOK(M,p.x,p.y,n[0],n[1]); M._mob=0; if(sok){ const k=vertK(p); if(k&&useKit(p,k)){ p.wait=1; p.offA=true; if(!MX.skip&&MX.feed){ const nm=VERT_NM[agEn(p.ref)]; MX.feed.unshift({sys:L(`${p.ref.name}, ${nm[0]}로 높은 곳에 올라갑니다`,`${p.ref.name} uses ${nm[1]} to get up high`)}); } return "ok"; } }
     return "repath"; }
@@ -12050,11 +12052,11 @@ function wallsDraw(c,M){ if(!M.gates||!M.gates.length) return; const t=Date.now(
   const COL={brk:"239,68,68",door:"59,130,246",neon:"212,255,58",rot:"236,72,153"};
   M.gates.forEach(g=>{ const col=COL[g.k]||"200,200,200", shut=!g.open;
     g.e.forEach(([x,y,nx,ny])=>{ const vert=x!==nx; let x1,y1,x2,y2; if(vert){ const X=Math.max(x,nx)*CS; x1=x2=X; y1=y*CS+1; y2=y*CS+CS-1; } else { const Y=Math.max(y,ny)*CS; y1=y2=Y; x1=x*CS+1; x2=x*CS+CS-1; }
-      if(shut){ if(g.k==="neon"){ c.shadowColor=`rgba(${col},.9)`; c.shadowBlur=8+3*Math.sin(t*4); }
+      if(shut){
         c.strokeStyle="rgba(10,10,10,.85)"; c.lineWidth=9; c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke();
-        c.strokeStyle=`rgb(${col})`; c.lineWidth=5.5; c.setLineDash(g.k==="brk"?[5,2]:[]); c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke(); c.setLineDash([]); c.shadowBlur=0;
+        c.strokeStyle=`rgb(${col})`; c.lineWidth=5.5; c.setLineDash([]); c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke(); c.setLineDash([]); c.shadowBlur=0;
         if(g.k==="brk"&&g.prog>0){ c.strokeStyle="rgba(255,255,255,.8)"; c.lineWidth=1; const mx=(x1+x2)/2, my=(y1+y2)/2; c.beginPath(); c.moveTo(mx-3,my-3); c.lineTo(mx+1,my); c.lineTo(mx-1,my+3); c.stroke(); } }
-      else { c.strokeStyle=`rgba(${col},.35)`; c.lineWidth=2; c.setLineDash([2,3]); c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke(); c.setLineDash([]);
+      else { c.strokeStyle=`rgba(${col},.3)`; c.lineWidth=2; c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke();
         if(g.k==="rot"){ c.strokeStyle=`rgba(${col},.6)`; c.lineWidth=3; c.beginPath(); if(vert){ c.moveTo(x1,y1); c.lineTo(x1+CS*0.8,y1); } else { c.moveTo(x1,y1); c.lineTo(x1,y1+CS*0.8); } c.stroke(); } } }); });
   c.restore(); c.lineWidth=1; }
 function gatesDraw(c,M){ if(M.under&&M.under.size){ c.fillStyle="rgba(168,85,247,.18)"; M.under.forEach(k=>{ const [x,y]=k.split(",").map(Number); c.fillRect(x*CS,y*CS,CS,CS); }); }
@@ -12286,6 +12288,8 @@ function buyTeam(t,type,R){ const ps=sideP(t), cr=p=>p.cr||0, pay=(p,c)=>{ p.cr=
   const side=sideOfT(t), def=side==="def", byAim=ps.slice().sort((a,b)=>aim(b)-aim(a)), op=opWho(t), give=(p,w)=>{ p.wp=w; pay(p,WPN[w].c); };
   const shield=(p,res)=>{ res=res||0; if((p.ar||0)===2) return; if(cr(p)-1000>=res){ p.ar=2; pay(p,1000); } else if(!p.ar&&cr(p)-650>=res&&Math.random()<0.4){ p.ar=3; pay(p,650); } else if(!p.ar&&cr(p)-400>=res){ p.ar=1; pay(p,400); } };
   R.bplan=R.bplan||{};
+  /* v1.99 buying for a teammate: the buyer pays, the gun goes to the teammate (shields can't be bought for others) */
+  const drop=(d,p,w)=>{ pay(d,WPN[w].c); p.wp=w; p.dropBy=d.name; p.dropW=w; R.drops++; (R.dropLog=R.dropLog||[]).push({t,by:d.name,to:p.name,w}); };
   if(type==="pistol"){ const plan=["shields","shields","mixed","ghosts","frenzy"][hash(String(MX.o)+t+(MX.mi||0)+MX.rn)%5]; R.bplan[t]=plan;
     ps.forEach(p=>{ p.wp=null; p.ar=0; });
     byAim.forEach((p,i)=>{ const r=Math.random();
@@ -12298,13 +12302,14 @@ function buyTeam(t,type,R){ const ps=sideP(t), cr=p=>p.cr||0, pay=(p,c)=>{ p.cr=
     /* the Operator: more on defense, needs the money for shields too */
     const opP=op&&!isFull(op.wp)&&Math.random()<(def?0.4:0.35)?op:null;
     if(opP&&cr(opP)>=4700+400){ give(opP,"operator"); R.bplan[t]="op"; }
+    else if(opP&&!isFull(opP.wp)){ const d=ps.filter(x=>x!==opP&&cr(x)>=4700+2900+1000).sort((a,b)=>cr(b)-cr(a))[0]; if(d){ drop(d,opP,"operator"); R.bplan[t]="op"; } }
     ps.forEach(p=>{ if(isFull(p.wp)) return; const r=Math.random();
       if(def&&p.role==="sentinel"&&r<0.04&&cr(p)>=3200+1000) give(p,"odin");
       else if(aim(p)>=72&&r<0.04&&cr(p)>=2250+1000) give(p,"guardian");
       else if(cr(p)>=2900) give(p,rifleFor(p)); });
     /* drops: the richest teammate who can still afford their own shields pays */
     ps.filter(p=>!isFull(p.wp)).forEach(p=>{ const d=ps.filter(x=>x!==p&&isFull(x.wp)&&cr(x)>=2900+((x.ar||0)===2?0:1000)).sort((a,b)=>cr(b)-cr(a))[0]
-        ||ps.filter(x=>x!==p&&cr(x)>=2900+400).sort((a,b)=>cr(b)-cr(a))[0]; if(d){ pay(d,2900); p.wp=rifleFor(p); R.drops++; } });
+        ||ps.filter(x=>x!==p&&cr(x)>=2900+400).sort((a,b)=>cr(b)-cr(a))[0]; if(d) drop(d,p,rifleFor(p)); });
     ps.forEach(p=>shield(p));
     ps.filter(p=>!isFull(p.wp)).forEach(p=>{ if(m(p)<WPN.spectre.m&&cr(p)>=1600) give(p,"spectre"); else if(m(p)<WPN.sheriff.m&&cr(p)>=800) give(p,"sheriff"); });
     return; }
@@ -12324,6 +12329,9 @@ function buyTeam(t,type,R){ const ps=sideP(t), cr=p=>p.cr||0, pay=(p,c)=>{ p.cr=
       else if(p===op&&m(p)<WPN.marshal.m&&cr(p)>=1350) give(p,"marshal");
       else if(m(p)<WPN.sheriff.m&&cr(p)>=1200) give(p,"sheriff");
       if(!p.ar&&cr(p)>=400){ p.ar=1; pay(p,400); } });
+    /* a teammate with money to spare after his own rifle and shields buys one for whoever is stuck on a weak gun */
+    ps.filter(p=>m(p)<WPN.bulldog.m).sort((a,b)=>m(a)-m(b)).forEach(p=>{ const d=ps.filter(x=>x!==p&&isFull(x.wp)&&cr(x)>=2900+200).sort((a,b)=>cr(b)-cr(a))[0]
+        ||ps.filter(x=>x!==p&&cr(x)>=2050+300).sort((a,b)=>cr(b)-cr(a))[0]; if(!d) return; const w=cr(d)>=2900+200?rifleFor(p):"bulldog"; drop(d,p,w); });
     return; }
   /* eco: a real save; the best aimer may take a Sheriff, a defender a Shorty for a close angle, if next round stays a full buy */
   R.bplan[t]="eco"; const keep=p=>Math.max(0,needFull(p)-lossBonus(t));
@@ -12336,14 +12344,16 @@ function econStart(R){ MX.lossN=MX.lossN||{me:0,op:0};
   const all=MX.me.concat(MX.op); if(MX.rn===0||MX.rn===12){ all.forEach(p=>{ p.cr=800; p.wp=null; p.ar=0; }); MX.lossN={me:0,op:0}; }
   if(MX.rn>=24) all.forEach(p=>{ p.cr=5000; });   /* overtime: everyone gets 5000 every round */
   all.forEach(p=>{ if(p.cr==null){ p.cr=800; p.wp=null; p.ar=0; } });
-  R.cr0={me:teamAvgCr("me"),op:teamAvgCr("op")};
+  all.forEach(p=>{ p.kept=MX.rn!==0&&MX.rn!==12&&!!p.wp?p.wp:null; p.pickW=null; p.dropBy=null; p.dropW=null; }); R.dropLog=[];
+  R.cr0={me:teamAvgCr("me"),op:teamAvgCr("op")}; R.gnd=[];
   R.buy={me:buyFor("me"),op:buyFor("op")}; R.drops=0;
   ["me","op"].forEach(t=>{ buyTeam(t,R.buy[t],R); buyAbil(t,R.buy[t]); MX.cash[t]=teamAvgCr(t); });
+  if(!MX.skip) R.dropLog.forEach(d=>MX.feed.unshift({sys:L(`${d.by} → ${d.to} ${WPN[d.w].n} 사줌`,`${d.by} bought ${d.to} a ${WPN[d.w].n}`)}));
   R.kills={}; R.clutch={}; }
 function buyMod(R,team){ const ps=sideP(team); return ps.length?ps.reduce((s,p)=>s+(WPN[wpnOf(p)]||WPN.classic).m+(ARM[p.ar||0]||ARM[0]).m,0)/ps.length:0; }
 function onKill(R,w,l){ R.kills[w.ref.id]=(R.kills[w.ref.id]||0)+1;
   /* pick up a better gun from the body */
-  const lw=wpnOf(l.ref), ww=wpnOf(w.ref); if((WPN[lw]||WPN.classic).m>(WPN[ww]||WPN.classic).m+2&&WPN[lw].cl!=="op"){ w.ref.wp=lw; w.ref.pick=(w.ref.pick||0)+1; }
+  const lw=wpnOf(l.ref); if(lw!=="classic"&&l.x!=null) (R.gnd=R.gnd||[]).push({x:l.x,y:l.y,wp:lw,from:l.ref.name,ft:l.team});
   l.ref.wp=null; l.ref.ar=0;
   try{ MX.ult=MX.ult||{}; MX.ult[w.ref.id]=Math.min(ULT_NEED,(MX.ult[w.ref.id]||0)+1); MX.ult[l.ref.id]=Math.min(ULT_NEED,(MX.ult[l.ref.id]||0)+1); }catch(e){}
   ["me","op"].forEach(t=>{ const mine=R.pl.filter(p=>p.team===t&&p.alive), opp=R.pl.filter(p=>p.team!==t&&p.alive);
@@ -12500,9 +12510,18 @@ function healAlly(R,pl){ const self=!["Sage","Skye"].includes(agEn(pl.ref)); con
   if(!cand.length) return false; const o=cand.sort((a,b)=>(a.hp||100)-(b.hp||100))[0]; if(nearestEnemy(R,o,4)) return false; if(!useKit(pl,"heal")) return false;
   o.hp=Math.min(100,(o.hp||100)+(self?50:60)); addFx(R,{k:"heal",x:o.x,y:o.y,r:1,t0:R.tick,t1:R.tick+3,team:pl.team}); return true; }
 function nearestEnemy(R,pl,maxd){ let b=null,bd=maxd; R.pl.forEach(e=>{ if(!e.alive||e.team===pl.team) return; const d=cheb([pl.x,pl.y],[e.x,e.y]); if(d<bd){ bd=d; b=e; } }); return b; }
+/* v1.99 utility only goes at enemies the team actually knows about (seen this tick or last few, or revealed), never through walls,
+   and teammates don't stack the same utility on the same moment */
+function spotTick(R){ const M=MX.M, rg=fxR(M,9); R.pl.forEach(e=>{ if(!e.alive) return; if(e.rev>R.tick||R.pl.some(o=>o.alive&&o.team!==e.team&&cheb([o.x,o.y],[e.x,e.y])<=rg&&los(M,[o.x,o.y],[e.x,e.y])&&!smokeBlocks([o.x,o.y],[e.x,e.y]))) e.spot=R.tick; }); }
+function knownEnemy(R,pl,maxd){ let b=null,bd=maxd; R.pl.forEach(e=>{ if(!e.alive||e.team===pl.team||e.spot==null||R.tick-e.spot>3) return; const d=cheb([pl.x,pl.y],[e.x,e.y]); if(d<bd){ bd=d; b=e; } }); return b; }
+/* the throw has to be able to get there: a short walk away, not across the map through a wall */
+function reach(p,e,d){ if(los(MX.M,[p.x,p.y],[e.x,e.y])) return true; const pth=bfs(MX.M,[p.x,p.y],[e.x,e.y]); return !!pth&&pth.length<=Math.ceil(d*1.4)+1; }
+function teamFree(R,team,k){ R.tu=R.tu||{}; return !(R.tu[team+k]>=R.tick-1); }
+function teamMark(R,team,k){ R.tu=R.tu||{}; R.tu[team+k]=R.tick; }
 function abilTick(R){ const M=MX.M, sp=M.sp, t=R.tick; if(!R.fx) return;
   const before=R.fx.length; R.fx=R.fx.filter(f=>f.t1>=t); if(R.fx.length!==before) R.smkDirty=true; if(R.smkDirty) smkRebuild(R);
   const A=R.pl.filter(p=>p.alive&&p.side==="atk"&&!p.save), D=R.pl.filter(p=>p.alive&&p.side==="def"&&!p.save);
+  spotTick(R); const KE=(p,d)=>knownEnemy(R,p,d), able=p=>!(p.stun>t)&&!(p.blind>t);
   const tgt=R.target, tc=tgt?M.cells(tgt):null, tctr=tc?ctrOf(tc):null;
   /* attack execute: smokes on the defender side of the site, info and flashes in, entry dash */
   if(tgt&&!R.plant&&!R.exec&&A.length){ const close=A.some(a=>cheb([a.x,a.y],tctr)<=fxR(M,8)); if(close||R.hitSite===tgt||R.lateCall){ R.exec=t;
@@ -12512,29 +12531,30 @@ function abilTick(R){ const M=MX.M, sp=M.sp, t=R.tick; if(!R.fx) return;
       A.forEach(a=>{ if(hasKit(a,"recon")&&Math.random()<0.8&&useKit(a,"recon")) throwRecon(R,a,tctr); });
       A.forEach(a=>{ if(hasKit(a,"wall")&&Math.random()<0.6&&useKit(a,"wall")) throwWall(R,a,tctr,R.dsC||dsN); });
       A.forEach(a=>{ if(hasKit(a,"dash")&&useKit(a,"dash")){ a.dashT=t+4; a.mv=1; a.acc=(a.acc||0)+1.5; } else if(hasKit(a,"tp")&&Math.random()<0.5&&useKit(a,"tp")){ a.dashT=t+3; a.acc=(a.acc||0)+1.2; } });
-      if(R.sty[R.atkTeam].pp<0.5) A.forEach(a=>{ if(hasKit(a,"molly")&&Math.random()<0.45&&useKit(a,"molly")){ const d=D.find(d=>d.zone===tgt||M.zone[d.y][d.x]===tgt); throwMolly(R,a,d?[d.x,d.y]:rpick(tc)); } }); } }
+      if(R.sty[R.atkTeam].pp<0.5) A.forEach(a=>{ if(hasKit(a,"molly")&&Math.random()<0.45&&D.some(d=>t-(d.spot??-99)<=4)&&useKit(a,"molly")){ const d=D.find(d=>(d.zone===tgt||M.zone[d.y][d.x]===tgt)&&t-(d.spot??-99)<=4); if(d) throwMolly(R,a,[d.x,d.y]); else a.kit.push("molly"); } }); } }
   /* defense: recon a lane early, smoke the choke once the attack shows up */
   if(!R.plant&&t>=rint(16,24)&&!R.dRecon){ const d=D.find(p=>hasKit(p,"recon")); if(d){ R.dRecon=true; useKit(d,"recon"); const lane=sp.lanes[rpick(Object.keys(sp.lanes))]; throwRecon(R,d,ctrOf(M.cells(lane))); } }
   if(!R.plant&&(R.hitSite||R.exec)&&!R.dSmoke){ R.dSmoke=true; const site=R.hitSite||tgt; if(site){ const lane=sp.lanes[laneForSite(sp,site)], lc=ctrOf(M.cells(lane));
       const mouth=zoneBoundary(M,lane,z=>z===site); doorSmokes(R,D,[mouth.length?pushOut(M,nearCell(mouth,ctrOf(mouth)),ctrOf(M.cells(site)),doorR(M)+0.8):lc]);
       D.forEach(d=>{ if(hasKit(d,"wall")&&Math.random()<0.5&&useKit(d,"wall")) { const sc=ctrOf(M.cells(site)), mo=zoneBoundary(M,lane,z=>z===site); throwWall(R,d,mo.length?pushOut(M,nearCell(mo,ctrOf(mo)),sc,doorR(M)+0.8):lc,sc); } });
-      D.forEach(d=>{ if(hasKit(d,"molly")&&Math.random()<0.5){ const e=nearestEnemy(R,d,fxR(M,10)); if(e&&useKit(d,"molly")) throwMolly(R,d,[e.x,e.y],6); } }); } }
+      D.forEach(d=>{ if(hasKit(d,"molly")&&Math.random()<0.5){ const e=KE(d,fxR(M,10)); if(e&&able(d)&&reach(d,e,fxR(M,10))&&useKit(d,"molly")) throwMolly(R,d,[e.x,e.y],6); } }); } }
   /* v1.88: concussions, decoys, slows and heals */
-  R.pl.forEach(p=>{ if(!p.alive||p.save) return; const st=R.sty[p.team];
-    if(hasKit(p,"stun")){ const e=nearestEnemy(R,p,fxR(M,6)); if(e&&Math.random()<0.16+st.info*0.08&&useKit(p,"stun")) throwStun(R,p,[e.x,e.y]); }
-    if(hasKit(p,"decoy")){ const e=nearestEnemy(R,p,fxR(M,8)); if(e&&Math.random()<0.12&&useKit(p,"decoy")) useDecoy(R,p,e); }
-    if(hasKit(p,"slow")){ const e=nearestEnemy(R,p,fxR(M,8)); const good=p.side==="def"?(!R.plant&&(R.exec||R.hitSite)):!!R.plant; if(e&&good&&Math.random()<0.2&&useKit(p,"slow")) throwSlow(R,p,[e.x,e.y],5); }
+  R.pl.forEach(p=>{ if(!p.alive||p.save||!able(p)) return; const st=R.sty[p.team];
+    if(hasKit(p,"stun")){ const e=KE(p,fxR(M,6)); if(e&&!(e.stun>t)&&!(e.blind>t)&&teamFree(R,p.team,"stun")&&Math.random()<0.16+st.info*0.08&&reach(p,e,fxR(M,6))&&useKit(p,"stun")){ throwStun(R,p,[e.x,e.y]); teamMark(R,p.team,"stun"); } }
+    if(hasKit(p,"decoy")){ const e=KE(p,fxR(M,8)); if(e&&!R.plant&&teamFree(R,p.team,"decoy")&&Math.random()<0.12&&useKit(p,"decoy")){ useDecoy(R,p,e); teamMark(R,p.team,"decoy"); } }
+    if(hasKit(p,"slow")){ const e=KE(p,fxR(M,8)); const good=p.side==="def"?(!R.plant&&(R.exec||R.hitSite)):!!R.plant; if(e&&good&&!R.fx.some(f=>f.k==="slow"&&f.team===p.team&&Math.hypot(f.x-e.x,f.y-e.y)<=f.r+1)&&Math.random()<0.2&&reach(p,e,fxR(M,8))&&useKit(p,"slow")) throwSlow(R,p,[e.x,e.y],5); }
     if(hasKit(p,"heal")&&t%3===0) healAlly(R,p);
-    if(hasKit(p,"vuln")){ const e=nearestEnemy(R,p,fxR(M,7)); if(e&&(p.side==="atk"||R.plant)&&Math.random()<0.15&&useKit(p,"vuln")){ const r=fxR(M,1.3); addFx(R,{k:"vuln",x:e.x,y:e.y,r,t0:t,t1:t+5,team:p.team}); R.pl.forEach(o=>{ if(o.alive&&o.team!==p.team&&Math.hypot(o.x-e.x,o.y-e.y)<=r) o.vuln=t+6; }); } }
-    if(hasKit(p,"supp")){ const e=nearestEnemy(R,p,fxR(M,9)); if(e&&(p.side==="atk"||R.plant)&&Math.random()<0.12&&useKit(p,"supp")){ const r=fxR(M,2); addFx(R,{k:"supp",x:e.x,y:e.y,r,t0:t,t1:t+4,team:p.team}); R.pl.forEach(o=>{ if(o.alive&&o.team!==p.team&&Math.hypot(o.x-e.x,o.y-e.y)<=r){ o.supp=t+7; o.rev=t+3; } }); } }
-    if(hasKit(p,"stim")&&((p.side==="atk"&&R.exec&&t-R.exec<=2)||(p.side==="def"&&R.rtk))&&useKit(p,"stim")){ addFx(R,{k:"stim",x:p.x,y:p.y,r:fxR(M,1.6),t0:t,t1:t+6,team:p.team}); R.pl.forEach(o=>{ if(o.alive&&o.team===p.team&&cheb([o.x,o.y],[p.x,p.y])<=Math.max(2,Math.round(fxR(M,2)))) o.boost=t+6; }); }
+    if(hasKit(p,"vuln")){ const e=KE(p,fxR(M,7)); if(e&&!(e.vuln>t)&&(p.side==="atk"||R.plant)&&Math.random()<0.15&&useKit(p,"vuln")){ const r=fxR(M,1.3); addFx(R,{k:"vuln",x:e.x,y:e.y,r,t0:t,t1:t+5,team:p.team}); R.pl.forEach(o=>{ if(o.alive&&o.team!==p.team&&Math.hypot(o.x-e.x,o.y-e.y)<=r) o.vuln=t+6; }); } }
+    if(hasKit(p,"supp")){ const e=KE(p,fxR(M,9)); if(e&&!(e.supp>t)&&(p.side==="atk"||R.plant)&&Math.random()<0.12&&useKit(p,"supp")){ const r=fxR(M,2); addFx(R,{k:"supp",x:e.x,y:e.y,r,t0:t,t1:t+4,team:p.team}); R.pl.forEach(o=>{ if(o.alive&&o.team!==p.team&&Math.hypot(o.x-e.x,o.y-e.y)<=r){ o.supp=t+7; o.rev=t+3; } }); } }
+    if(hasKit(p,"stim")&&((p.side==="atk"&&R.exec&&t-R.exec<=2)||(p.side==="def"&&R.rtk))&&R.pl.filter(o=>o.alive&&o.team===p.team&&cheb([o.x,o.y],[p.x,p.y])<=Math.max(2,Math.round(fxR(M,2)))).length>=2&&useKit(p,"stim")){ addFx(R,{k:"stim",x:p.x,y:p.y,r:fxR(M,1.6),t0:t,t1:t+6,team:p.team}); R.pl.forEach(o=>{ if(o.alive&&o.team===p.team&&cheb([o.x,o.y],[p.x,p.y])<=Math.max(2,Math.round(fxR(M,2)))) o.boost=t+6; }); }
     if(hasKit(p,"mv")&&p.side==="atk"&&R.exec&&t-R.exec<=1&&useKit(p,"mv")) p.acc=(p.acc||0)+0.7; });
   R.fx.forEach(f=>{ if(f.k!=="slow") return; R.pl.forEach(p=>{ if(p.alive&&p.team!==f.team&&Math.hypot(p.x-f.x,p.y-f.y)<=f.r&&t%4===0&&!p.wait) p.wait=1; }); });
   /* flash peeks: anyone with a flash pops it before taking a close fight */
-  R.pl.forEach(p=>{ if(!p.alive||p.save||!hasKit(p,"flash")) return; const e=nearestEnemy(R,p,fxR(M,6)); if(!e) return;
-    const st=R.sty[p.team]; if(Math.random()<0.18+st.dive*0.15+st.info*0.08&&useKit(p,"flash")) throwFlash(R,p,[e.x,e.y]); });
+  R.pl.forEach(p=>{ if(!p.alive||p.save||!able(p)||!hasKit(p,"flash")) return; const e=KE(p,fxR(M,6)); if(!e||e.blind>t||!teamFree(R,p.team,"flash")) return;
+    /* flash to take a fight: only when the enemy is close enough that someone will swing right after */
+    const st=R.sty[p.team]; if(Math.random()<0.18+st.dive*0.15+st.info*0.08&&reach(p,e,fxR(M,6))&&useKit(p,"flash")){ throwFlash(R,p,[e.x,e.y]); teamMark(R,p.team,"flash"); } });
   /* post-plant: lineups on the spike when someone goes for it */
-  if(R.plant){ const sp0=R.plant, onSpike=D.filter(d=>cheb([d.x,d.y],sp0)<=fxR(M,2.2));
+  if(R.plant){ const sp0=R.plant, onSpike=D.filter(d=>cheb([d.x,d.y],sp0)<=fxR(M,2.2)&&(t-(d.spot??-99)<=3||R.dfz));
     if(onSpike.length&&!R.fx.some(f=>f.k==="molly"&&f.team===R.atkTeam&&Math.hypot(f.x-sp0[0],f.y-sp0[1])<=f.r)){ const a=A.filter(a=>hasKit(a,"molly")&&cheb([a.x,a.y],sp0)<=fxR(M,16))[0]; if(a&&useKit(a,"molly")){ throwMolly(R,a,sp0,8); if(!MX.skip&&MX.feed) MX.feed.unshift({sys:`${a.ref.name} 스파이크 견제`}); } }
     /* retake: smoke off the closest attacker, info and flash into the site */
     if(!R.rtk&&D.some(d=>cheb([d.x,d.y],sp0)<=fxR(M,11))){ R.rtk=true; const near=A.slice().sort((a,b)=>cheb([a.x,a.y],sp0)-cheb([b.x,b.y],sp0));
@@ -12654,7 +12674,7 @@ function startRound(){
   R.pl.forEach(p=>{ p.hp=100; p.still=0; }); R.trades=0;
   R.tac=tacBonus(ap,dp,{target:R.target||sp.sites[0]});
   try{ abilInit(R); }catch(e){ console.error(e); R.fx=null; }
-  R.buy=R0.buy; R.drops=R0.drops; R.cr0=R0.cr0; R.kills={}; R.clutch={}; msRoundStart(R);
+  R.buy=R0.buy; R.drops=R0.drops; R.gnd=[]; R.cr0=R0.cr0; R.kills={}; R.clutch={}; msRoundStart(R);
   MX.R=R; nextGoal(R); drawHUD(); drawPlan();
 }
 function goalCell(R,item){ const M=MX.M; if(item.site){ if(!R.target) return rpick(M.cells(MX.M.sp.mid)); return rpick(M.cells(R.target)); } return rpick(M.cells(item.room)); }
@@ -12826,7 +12846,8 @@ function step(){
   R.tick++; R.shots=R.shots.filter(s=>R.tick-s.t<3);
   const sp=M.sp, F=M.feat;
   /* map features */
-  if(R.tick===12) F.doors.forEach(cs=>{ if(Math.random()<0.5){ cs.forEach(([x,y])=>{ M.g[y][x]=0; }); R.closed.push(...cs); MX.feed.unshift({sys:`${MX.map} 폭탄 문 닫힘`}); } });
+  /* v1.99 closed doors only help the attack (they cut rotations), so attackers shut them once they commit to a site; defenders leave them open */
+  if((R.exec||R.plant)&&!R.dShut){ R.dShut=true; F.doors.forEach(cs=>{ if(Math.random()<0.6){ cs.forEach(([x,y])=>{ M.g[y][x]=0; }); R.closed.push(...cs); if(!MX.skip) MX.feed.unshift({sys:L(`공격팀이 ${MX.map} 폭탄 문을 닫아 로테이션을 끊었습니다`,`Attackers shut the ${MX.map} bomb door to cut the rotation`)}); } }); }
   if(F.rot.length && R.tick%25===0){ F.rot.forEach((cs,i)=>{ const open=((R.tick/25)+i)%2===0; cs.forEach(([x,y])=>{ M.g[y][x]=open?1:0; }); }); R.closed=F.rot.filter((cs,i)=>((R.tick/25)+i)%2!==0).flat(); }
   try{ gatesTick(R,M); }catch(e){}
   if(F.drop.length && R.tick===45){ F.drop.forEach(([x,y])=>{ M.g[y][x]=0; }); R.closed.push(...F.drop); MX.feed.unshift({sys:"거대한 벽이 내려왔습니다"}); }
@@ -13483,6 +13504,8 @@ function draw(a){
   if(R.plant){ const [x,y]=R.plant; c.save(); { const P0=cpx(M,x,y); c.translate(P0[0],P0[1]); } c.rotate(Math.PI/4); c.fillStyle=(R.tick%4<2)?"#F59E0B":"#B45309"; c.fillRect(-6,-6,12,12); c.restore(); }
   R.shots.forEach(s=>{ c.strokeStyle=s.team==="me"?"rgba(248,113,113,.9)":"rgba(147,180,255,.9)"; c.lineWidth=2; c.beginPath(); { const A=cpx(M,s.a[0],s.a[1]), B=cpx(M,s.b[0],s.b[1]); c.moveTo(A[0],A[1]); c.lineTo(B[0],B[1]); } c.stroke(); });
   try{ sightDraw(c,M,R,a); }catch(e){}
+  if(R.gnd&&R.gnd.length){ c.font="700 7px Inter, sans-serif"; c.textAlign="center"; c.textBaseline="middle"; R.gnd.forEach(d=>{ const [x,y]=cpx(M,d.x,d.y), w=(WPN[d.wp]||WPN.classic).n.toUpperCase().slice(0,3);
+      c.fillStyle="rgba(10,10,10,.8)"; c.fillRect(x-9,y+6,18,9); c.strokeStyle="rgba(250,204,21,.9)"; c.strokeRect(x-9+.5,y+6.5,17,8); c.fillStyle="#facc15"; c.fillText(w,x,y+10.5); }); }
   c.lineWidth=1; c.font="600 9px Inter, sans-serif";
   R.pl.forEach(p=>{ const [x,y]=ppos(M,p,a);
     if(!p.alive){ c.strokeStyle="rgba(163,163,163,.6)"; c.beginPath(); c.moveTo(x-5,y-5); c.lineTo(x+5,y+5); c.moveTo(x+5,y-5); c.lineTo(x-5,y+5); c.stroke(); return; }
@@ -13558,7 +13581,7 @@ function bcCard(p,pl){ const ro=p.ag!=null&&DB.agents[p.ag]?DB.agents[p.ag][2]:p
   return `<div class="bp ${alive?"":"dead"}"><div class="bpPh">${ph?`<img src="${ph}" alt="">`:""}${ricon(ro,ph?12:22)}</div><div class="bpMain">
     <div class="bpTop"><b>${esc(p.name)}</b><small>${p.ag!=null?esc(agNm(DB.agents[p.ag])):""}</small><span class="bpKda">${p.mk}/${p.md}/${p.ma}</span></div>
     <div class="bpHpR"><div class="bpHp"><i class="${hp<35?"lo":""}" style="width:${alive?hp:0}%"></i></div>${ult}</div>
-    <div class="bpBot"><span class="bpWp" title="${esc(wp)}">${gunIcon(wpnOf(p),16)}</span>${ar}<span class="bpCr">¤${p.cr||0}</span><span class="bpSk">${skRow(pl,p)}</span></div></div></div>`; }
+    <div class="bpBot"><span class="bpWp" title="${esc(wp)}${p.dropBy&&p.dropW===p.wp?" ("+L(`${p.dropBy}이(가) 사줌`,`bought by ${p.dropBy}`)+")":p.pickW?" ("+L("주운 총","picked up")+")":p.kept&&p.kept===p.wp?" ("+L("지난 라운드에서 재활용","kept from last round")+")":""}">${gunIcon(wpnOf(p),16)}${p.dropBy&&p.dropW===p.wp?`<em class="rcy dr" title="${esc(p.dropBy)}">${L("드랍","DROP")}</em>`:p.pickW?`<em class="rcy pk">${L("획득","PICK")}</em>`:p.kept&&p.kept===p.wp?`<em class="rcy">↺</em>`:""}</span>${ar}<span class="bpCr">¤${p.cr||0}</span><span class="bpSk">${skRow(pl,p)}</span></div></div></div>`; }
 function drawHUD(light){
   if(!MX||!MX.R||!$("#bcTop")) return;
   const R=MX.R, meSide=sideOf("me"), opSide=meSide==="atk"?"def":"atk";
@@ -13603,7 +13626,14 @@ function renderMatchUI(){
   drawHUD(); bcColors();
 }
 function simRoundFast(){ while(!MX.R.over) step(); }
-{ const _st=step; step=function(){ _st(); try{ rpRec(); }catch(e){} }; }
+{ const _st=step; step=function(){ _st(); try{ gunPick(); }catch(e){} try{ rpRec(); }catch(e){} }; }
+/* v1.99 weapon recycling: a dead player's gun stays where he fell; anyone (either team) holding something worse who walks over it swaps.
+   The gun you finish the round with is the gun you start the next one with. */
+function gunPick(){ const R=MX.R; if(!R||!R.gnd||!R.gnd.length) return; const m=w=>(WPN[w]||WPN.classic).m;
+  R.pl.forEach(p=>{ if(!p.alive) return; const i=R.gnd.findIndex(d=>Math.max(Math.abs(d.x-p.x),Math.abs(d.y-p.y))<=1&&m(d.wp)>m(wpnOf(p.ref))+2); if(i<0) return;
+    const d=R.gnd[i], old=wpnOf(p.ref); p.ref.wp=d.wp; p.ref.pick=(p.ref.pick||0)+1; p.ref.pickW=d.wp;
+    if(old!=="classic"){ d.wp=old; d.from=p.ref.name; d.ft=p.team; } else R.gnd.splice(i,1);
+    if(!MX.skip&&(d.ft!==p.team||WPN[p.ref.wp].c>=2900)) MX.feed.unshift({sys:L(`${p.ref.name}이(가) ${WPN[p.ref.wp].n} 획득`,`${p.ref.name} picked up a ${WPN[p.ref.wp].n}`)}); }); }
 function skipMap(){
   if(!MX.R) return; MX.skip=true; MX.skipped=true; $("#mtTO").classList.remove("on"); MX.paused=false;
   let guard=0; while(guard++<80){ if(!MX.R.over) simRoundFast(); if(MX.pendingEnd) break; startRound(); }
@@ -16316,7 +16346,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.98 · 12/04 11:57";
+const APP_VER="VCT MANAGE v1.99 · 12/04 12:15";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
