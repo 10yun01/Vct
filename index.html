@@ -16625,11 +16625,11 @@ function acChanceP(pid,why){ const p=P(pid); if(!p) return 0; const age=ageOf(pi
   return Math.max(0.01,Math.min(0.95,c)); }
 /* loyalty: years played for my club (career history + seasons in this save) -> acceptance bonus, +6%/year up to +30% */
 function clubNorm(x){ return String(x||"").toLowerCase().replace(/\(.*$/,"").replace(/[^a-z0-9가-힣]/g,""); }
-/* "DRX" career lines count for "KIWOOM DRX" (sponsor-name changes), but "DRX Academy"/"DRX Prospects" don't */
-function sameClub(a,b){ const x=clubNorm(a), y=clubNorm(b); if(!x||!y) return false; if(x===y) return true;
-  const s=x.length<y.length?x:y, l=x.length<y.length?y:x; return s.length>=3&&l.endsWith(s)&&!/(academy|prospects|youth|gc|blue|white|red)$/.test(l); }
+/* "DRX" career lines count for "KIWOOM DRX" (sponsor-name changes); academy years ("DRX Academy"/"DRX Prospects") count too */
+function sameClub(a,b){ const ac=v=>clubNorm(v).replace(/(academy|prospects|youth|academia)$/,""); const x=ac(a), y=ac(b); if(!x||!y) return false; if(x===y) return true;
+  const s=x.length<y.length?x:y, l=x.length<y.length?y:x; return s.length>=3&&l.endsWith(s)&&!/(gc|blue|white|red)$/.test(l); }
 function acTenureY(pid){ const p=P(pid); if(!p||!G.team) return 0; let m=0;
-  try{ const tb=tenureByTeam(p), nm=(T(G.team).name||"").toLowerCase(); for(const k in tb) if(sameClub(k,nm)) m=Math.max(m,tb[k]); }catch(e){}
+  try{ const tb=tenureByTeam(p), nm=(T(G.team).name||"").toLowerCase(); for(const k in tb) if(sameClub(k,nm)) m+=tb[k]; }catch(e){}
   const sc=(G.seaC&&G.seaC[pid]||[]).filter(x=>x[1]===G.team).length;
   return Math.round(Math.max(m/12,sc)*10)/10; }
 function acLoyal(pid){ return Math.min(0.3,acTenureY(pid)*0.06); }
@@ -16728,7 +16728,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v2.23 · 12/04 20:05";
+const APP_VER="VCT MANAGE v2.24 · 12/04 20:06";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
