@@ -8674,7 +8674,7 @@ function aiPick(k,onlyT2,genOnly){
 /* AI clubs: contracts run out each offseason; the club keeps the ones it values, the rest go to free agency */
 function L_(a,b,c,d){ return L(a,b,c,d); }
 function jo2(w){ const c=String(w).charCodeAt(String(w).length-1); return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?"과":"와"; }
-function aiYrs(id){ G.aiY=G.aiY||{}; if(G.aiY[id]==null) G.aiY[id]=1+hash(id+"cy")%3; return G.aiY[id]; }
+function aiYrs(id){ G.aiY=G.aiY||{}; if(G.aiY[id]==null) G.aiY[id]=2+hash(id+"cy")%2; return G.aiY[id]; }   /* v2.01: starting contracts run 2-3 seasons */
 
 /* ================= CLUB PERFORMANCE -> ROSTER TURNOVER + RECRUITMENT POLICY ================= */
 function perfNote(p0,ph){ if(!ph||p0.type!=="league") return; const yr=G.sea.yr; if(!G.perf||G.perf.yr!==yr) G.perf={yr,d:{}};
@@ -8714,9 +8714,18 @@ function aiPolicyShift(L0){ G.phT=G.phT||{}; const ch=[];
     if(T(k).t2){ if(nx==="star") nx="win"; if(t2Acad(k)&&!["pot","vetcore"].includes(nx)) nx="pot"; }
     if(nx&&nx!==cur&&Math.random()<pr){ G.phT[k]=nx; ch.push(`${T(k).name}: ${PH[cur].s} -> ${PH[nx].s}`); txNews(`${T(k).name}, 영입 기조 변경: ${PH[cur].n} -> ${PH[nx].n}`); } }
   if(ch.length) L0.push(L(`시즌 성적에 따라 영입 기조를 바꾼 구단 ${ch.length}곳: ${ch.slice(0,5).join(", ")}${ch.length>5?` 외 ${ch.length-5}곳`:""}.`,`${ch.length} clubs changed recruitment policy after the season: ${ch.slice(0,5).join(", ")}.`,`シーズン成績で獲得方針を変えたクラブ${ch.length}つ。`,`${ch.length}家俱乐部根据赛季成绩调整了引援方针。`)); }
+/* title-winning clubs can't keep everyone: a rival lures one of their stars away (only players past their first year) */
+function dynDrain(L0){ const out=[]; for(const k in G.rosters){ if(k===G.team||!T(k)||T(k).t2) continue; const d=dynOf(k); if(d<1) continue;
+    if(Math.random()>Math.min(0.85,0.35+d*0.2)) continue; const ros=G.rosters[k]; const stars=ros.slice(0,5).filter(id=>!aiFresh(id)).sort((a,b)=>P(b).ovr-P(a).ovr).slice(0,3); if(!stars.length) continue;
+    const id=stars[Math.floor(Math.random()*stars.length)], p=P(id);
+    const dest=Object.keys(G.rosters).filter(k2=>k2!==k&&k2!==G.team&&T(k2)&&!T(k2).t2&&dynOf(k2)<0.5&&G.rosters[k2].length>=4&&G.rosters[k2].length<8).sort((a,b)=>teamOvr(G.rosters[a])-teamOvr(G.rosters[b]))[Math.floor(Math.random()*6)];
+    if(!dest) continue; G.rosters[k]=ros.filter(x=>x!==id); G.rosters[dest].push(id); G.aiSD=G.aiSD||{}; G.aiSD[id]=absNow(); G.aiY=G.aiY||{}; G.aiY[id]=2;
+    try{ sortRoster(k); sortRoster(dest); }catch(e){} txNews(`${p.name}, ${T(k).name}을(를) 떠나 ${T(dest).name}과 대형 계약`); out.push(`${p.name}(${T(k).name} -> ${T(dest).name})`);
+    (G.aiPlan=G.aiPlan||{})[k]=(G.aiPlan[k]||[]).concat(spreadDays(1,20)); }
+  if(out.length) L0.push(L(`우승팀 스타 이적: ${out.join(", ")}. 다른 구단들이 거액을 제시했습니다.`,`Champions lose stars: ${out.join(", ")}. Rivals paid big.`)); }
 function aiExpire(L){ const out=[]; for(const k in G.rosters){ const ros=G.rosters[k]; if(!ros) continue;
     ros.slice().forEach((id,i)=>{ const y=aiYrs(id)-1; if(y>0){ G.aiY[id]=y; return; } const p=P(id); if(!p) return; if(aiFresh(id)){ G.aiY[id]=1; return; }
-      const a=ageOf(id), st=i<5, pf=perfOf(k); let keep=(st?0.62:0.22)+(p.ovr>=76?0.15:p.ovr<65?-0.15:0)-(a>=29?0.15:0)+(potOf(id)-p.ovr>=6?0.1:0)+(0.5-pf)*0.8; if(pf<=0.2&&st) keep=Math.max(keep,0.95); keep=Math.max(0.03,Math.min(0.97,keep));
+      const a=ageOf(id), st=i<5, pf=perfOf(k); let keep=(st?0.7:0.22)+(p.ovr>=76?0.15:p.ovr<65?-0.15:0)-(a>=29?0.15:0)+(potOf(id)-p.ovr>=6?0.1:0)+(0.5-pf)*0.8; if(pf<=0.2&&st) keep=Math.max(keep,0.95); keep=Math.max(0.03,Math.min(0.97,keep));
       if(Math.random()<keep){ G.aiY[id]=1+Math.floor(Math.random()*2); return; }
       G.rosters[k]=G.rosters[k].filter(x=>x!==id); delete G.aiY[id]; G.freed=(G.freed||[]).concat([id]); if(G.lock) delete G.lock[id];
       txNews(`${p.name}, ${T(k).name}${jo2(T(k).name)} 계약 만료. FA 시장으로`); out.push(`${p.name}(${T(k).name})`); });
@@ -8759,6 +8768,8 @@ function initWorld(){ if(G&&G.attrV!==2){ try{ Object.values(G.dev||{}).forEach(
   try{ if(G.rosters&&!G.mv151){ G.mv151=1; [["crazyguy","gam"],["sociablEE","ef"]].forEach(([id,to])=>{ if(!G.rosters[to]||G.roster.some(r=>r.id===id)||to===G.team) return;
       for(const k in G.rosters) G.rosters[k]=G.rosters[k].filter(x=>x!==id); if(G.freed) G.freed=G.freed.filter(x=>x!==id); G.rosters[to].push(id); }); } }catch(e){ console.error(e); }
   try{ scaleMigrate(); }catch(e){ console.error(e); }
+  /* v2.01 existing first-season saves: protect the opening rosters for their first year too */
+  try{ if(G.rosters&&!G.sdV){ G.sdV=1; if(G.sea&&G.yr0!=null&&G.sea.yr===G.yr0){ G.aiSD=G.aiSD||{}; const d0=absNow()-((G.week||0)*7+(G.day||0)); for(const k in G.rosters) (G.rosters[k]||[]).forEach(id=>{ if(G.aiSD[id]==null) G.aiSD[id]=d0; }); } } }catch(e){ console.error(e); }
   sanitizeRosters();
   if(G.roster&&!G.capV2){ G.capV2=true; if(G.week>1||G.sea&&G.sea.yr>2027) G.budget+=Math.round(startBudget(G.team)*0.4/1000*1000/1000)*1000; }
   if(G.twin==null) G.twin=(G.sea&&G.sea.pi===0&&(G.matchNo||1)<=1)?Math.max(0,G.dday||0):0;
@@ -8771,6 +8782,8 @@ function initWorld(){ if(G&&G.attrV!==2){ try{ Object.values(G.dev||{}).forEach(
   if(!G.rosters){
     G.rosters={}; G.freed=[]; G.tx=[];
     DB.teams.forEach(t=>{ if(t.key!==G.team) G.rosters[t.key]=t.t2?t.roster.slice():t.roster.filter(n=>P(n).status!=="FA"); });
+    /* v2.01 the opening rosters were just signed: nobody is cut, replaced or let go in the first year */
+    G.aiSD=G.aiSD||{}; { const d0=absNow(); for(const k in G.rosters) G.rosters[k].forEach(id=>{ G.aiSD[id]=d0; }); } G.sdV=1;
     G.aiPlan={}; let need=0;
     DB.teams.filter(t=>t.key!==G.team).forEach(t=>{ const n=Math.max(0,5-G.rosters[t.key].length)+(Math.random()<0.45?1:0); need+=n; if(n) G.aiPlan[t.key]=spreadDays(n,26); sortRoster(t.key); });
     G.brief&&G.brief.splice(2,0,L(`스토브리그: 다른 구단들이 앞으로 약 4주 동안 FA와 신예 ${need}명 정도를 차례로 영입합니다. 먼저 움직이면 원하는 선수를 선점할 수 있습니다.`,`Offseason: over the next ~4 weeks, other clubs will sign about ${need} free agents and prospects one by one. Move first to grab the players you want.`,`ストーブリーグ: 他クラブは今後約20日間でFAと新星を約${need}人、順番に獲得します。先に動けば狙った選手を確保できます。`,`休赛期: 其他俱乐部将在约20天内陆续签下约${need}名自由球员和新秀。先出手就能抢到想要的选手。`));
@@ -11149,7 +11162,7 @@ const PHASES=[
   {k:"CH",n:"Champions",type:"intl",prize:1000000},
   {k:"OFF",n:"오프시즌",type:"off"}
 ];
-function tStr(k){ return k===G.team ? myPower() : DF().ai+teamOvr(rosterOf(k))-(1-commScore(rosterOf(k),k))*6+iglBonus(rosterOf(k),k)*0.8+(G.co?coPow(k):0); }
+function tStr(k){ return k===G.team ? myPower() : DF().ai-dynPen(k)+teamOvr(rosterOf(k))-(1-commScore(rosterOf(k),k))*6+iglBonus(rosterOf(k),k)*0.8+(G.co?coPow(k):0); }
 function regionTeams(r){ return DB.teams.filter(t=>t.region===r&&!t.t2&&oqIn(t)).map(t=>t.key); }
 function oqIn(t){ if(!v27()) return !t.oqOnly||!t.n27; if(t.partner) return true; const q=G&&G.oq&&G.oq[t.region]; return q?q.includes(t.key):!t.oqOnly; }
 /* ================= MATCH LOG, FIXTURES, BOX SCORES ================= */
@@ -11652,6 +11665,7 @@ function offseason(){
   const gone=G.roster.filter(r=>r.leave); if(gone.length){ G.roster=G.roster.filter(r=>!r.leave); gone.forEach(r=>{ const why=r.leave; delete r.leave; G.freed=(G.freed||[]).concat([r.id]); if(why==="mor") G.lock[r.id]=30; else delete G.lock[r.id]; G.log.push(`${P(r.id).name} 계약 만료, FA`); if(G.iglId===r.id) G.iglId=null; txNews(why==="mor"?`${P(r.id).name}, ${T(G.team).name}와 재계약 거부. FA 시장으로`:`${P(r.id).name}, ${T(G.team).name}${jo2(T(G.team).name)} 계약 만료. FA 시장으로`); }); }
   G._pre5={}; for(const k in G.rosters) G._pre5[k]=(G.rosters[k]||[]).slice(0,5);
   try{ aiExpire(L); }catch(e){ console.error(e); }
+  try{ dynDrain(L); }catch(e){ console.error(e); } if(G.dyn) for(const k in G.dyn){ G.dyn[k]*=0.5; if(G.dyn[k]<0.05) delete G.dyn[k]; }
   try{ aiShakeup(L); aiPolicyShift(L); }catch(e){ console.error(e); }
   { const sl=sponsorSlots(); if(G.sponsors.length>sl){ const lost=G.sponsors.splice(sl); L.push(`인지도가 떨어져 스폰서 ${lost.map(x=>x.n).join(", ")}와 계약이 끝났습니다. (스폰서 자리 ${sl}개)`); } }
   G.sea.q={};
@@ -12284,7 +12298,7 @@ function teamMod(team){
   let v=(G.co?coachMod(team):0)+buffSum(team)+Math.min(2,Math.max(-2,(MX.streak[team==="me"?0:1])*0.5));
   if(team==="me"){ const st=starters(); const ac=st.length?st.reduce((s,r)=>s+r.cond,0)/st.length:70, af=st.length?st.reduce((s,r)=>s+r.fat,0)/st.length:30;
     v+=(G.synergy-50)/12+(G.maps[MX.map]-50)/12+(ac-75)/15-af/30-(1-commScore(starters().map(r=>r.id),G.team))*5+iglBonus(starters().map(r=>r.id),G.team); }
-  else v+=(MX.oform||0)+(aiMap(MX.o,MX.map)-55)/12+AI_FLAT+(MX.skip?autoPen():0)+aiEdge()-(1-commScore(rosterOf(MX.o),MX.o))*5+iglBonus(rosterOf(MX.o),MX.o);
+  else v+=(MX.oform||0)-dynPen(MX.o)*0.8+(aiMap(MX.o,MX.map)-55)/12+AI_FLAT+(MX.skip?autoPen():0)+aiEdge()-(1-commScore(rosterOf(MX.o),MX.o))*5+iglBonus(rosterOf(MX.o),MX.o);
   return v;
 }
 /* ---- light economy + round highlights (clutch / ace / thrifty) ---- */
@@ -15194,7 +15208,12 @@ function coSync(){ if(!G||!G.co||!G.coTeam) return; const cur={}; for(const k in
   if(!G.cct){ G.cct=cur; return; } const d=dateOfAbs(absNow()), ds=d.getUTCFullYear()+"."+String(d.getUTCMonth()+1).padStart(2,"0");
   new Set(Object.keys(cur).concat(Object.keys(G.cct))).forEach(id=>{ const a=G.cct[id]||null, b=cur[id]||null; if(a===b) return; const c=G.co[id]; if(!c) return;
     const x=c.carX=c.carX||[]; if(!x.length&&a) x.push({t:a,d:null,base:1}); x.push({t:b,d:ds}); }); G.cct=cur; }
-function coTitle(k,label){ try{ const id=G.coTeam&&G.coTeam[k], c=id&&G.co[id]; if(!c) return; (c.tl=c.tl||[]).push({y:G.sea?G.sea.yr:2027,e:label,t:k}); }catch(e){} }
+/* v2.01 anti-dynasty: every title puts a target on a club's back - rivals study their tapes, their stars get poached and ask for more.
+   Score: Masters / Champions 1, regional cups / kickoff 0.35; halves every off-season. */
+function dynAdd(k,label){ G.dyn=G.dyn||{}; const intl=/Masters|Champions/.test(label||""); G.dyn[k]=(G.dyn[k]||0)+(intl?1:0.35); }
+function dynOf(k){ return (G&&G.dyn&&G.dyn[k])||0; }
+function dynPen(k){ return Math.min(5,dynOf(k)*1.5); }
+function coTitle(k,label){ try{ dynAdd(k,label); }catch(e){} try{ const id=G.coTeam&&G.coTeam[k], c=id&&G.co[id]; if(!c) return; (c.tl=c.tl||[]).push({y:G.sea?G.sea.yr:2027,e:label,t:k}); }catch(e){} }
 const CO_CAR_TR=[["챔피언스 5회 연속 진출",["5 straight Champions appearances","チャンピオンズ5回連続出場","连续5次进入冠军赛"]],["킥오프 우승",["Kickoff champion","キックオフ優勝","开幕赛冠军"]],["킥오프",["Kickoff","キックオフ","开幕赛"]],["시즌 종료",["end of season","シーズン終了","赛季结束"]],["직전 부임",["joined right before","直前に就任","前夕上任"]],["이후 사임",["resigned after","後に辞任","后辞职"]],["선수/코치 출신",["former player/coach","選手/コーチ出身","选手/教练出身"]],["선수 출신",["former player","選手出身","选手出身"]],["코치 출신",["former coach","コーチ出身","教练出身"]],["준우승",["runner-up","準優勝","亚军"]],["우승",["champion","優勝","冠军"]],["진출",["qualified","出場","晋级"]],["부임",["joined","就任","上任"]],["분석가",["analyst","アナリスト","分析师"]],["스태프",["staff","スタッフ","工作人员"]],["감독",["head coach","監督","主教练"]],["코치",["coach","コーチ","教练"]],["선수",["player","選手","选手"]],["현재",["present","現在","至今"]],["단기",["short-term","短期","短期"]]];
 function coCarTr(l){ if(LANG==="ko"||typeof l!=="string") return l; const i=LANG==="en"?0:LANG==="ja"?1:2; let o=l.replace(/(\d+(?:-\d+)?)위/g,(m,n)=>i===0?(/-/.test(n)?n+" place":n+(n==="1"?"st":n==="2"?"nd":n==="3"?"rd":"th")):i===1?n+"位":"第"+n+"名"); for(const [k,v] of CO_CAR_TR) o=o.split(k).join(v[i]); return o; }
 function coCarFull(c){ const base=(c.car||[]).slice(), x=c.carX||[], tl=c.tl||[]; const tn=k=>T(k)?T(k).name:k; const out=[];
@@ -16394,7 +16413,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v2.00 · 12/04 12:30";
+const APP_VER="VCT MANAGE v2.01 · 12/04 12:43";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
