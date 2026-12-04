@@ -130,11 +130,11 @@
 .wpl{font-size:11px;color:var(--mute);display:flex;align-items:center;gap:6px;justify-content:center;margin-top:2px}.wpsvg{display:block}.tlw .tlr,.anl .tlr{display:flex;gap:2px;justify-content:center;flex-wrap:wrap;margin:5px 0}.tlr i{width:17px;height:17px;font-size:9px;font-style:normal;display:flex;align-items:center;justify-content:center;border-radius:2px;color:#fff}.tlr i.me{background:rgba(220,38,38,.8)}.tlr i.op{background:rgba(37,99,235,.8)}.tlr i.half{margin-left:8px}.feed .sys.cmt{font-style:italic;color:#e5d29a}.anl{margin-top:12px;text-align:left}.anlg{display:flex;gap:22px;flex-wrap:wrap;justify-content:center}
 </style>
 <meta name="description" content="VCT 2026 실제 선수, 감독 데이터로 발로란트 프로게임단을 운영하는 웹 매니지먼트 게임">
-<meta property="og:title" content="VCT MANAGE 2.0 | 발로란트 프로게임단 키우기">
+<meta property="og:title" content="VCT MANAGE | 발로란트 프로게임단 키우기">
 <meta property="og:description" content="48개 VCT 팀 중 하나를 맡아 선수 영입, 밴픽, 경기, 시즌 운영까지">
 <meta name="theme-color" content="#0A0A0A">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23FF4655'/%3E%3Cpath d='M14 16h10l8 20 8-20h10L36 48h-8z' fill='%23fff'/%3E%3C/svg%3E">
-<title>VCT MANAGE 2.0</title>
+<title>VCT MANAGE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <style id="fontsEmbedded">@font-face {
   font-family: 'Anton';
@@ -6712,7 +6712,7 @@ setTimeout(function(){end(1);},10000);})();</script>
 <div class="wrap">
   <div class="shead">
     <div class="brand">
-      <small>VCT MANAGE 2.0</small>
+      <small>VCT MANAGE</small>
       <h1>발로란트 프로게임단 키우기</h1>
       <p>운영할 구단을 고르세요. 별이 많을수록 어렵습니다.</p>
     </div>
@@ -9051,10 +9051,17 @@ function custMake(clean){ if(CUST_APPLIED&&!(CUST_PENDING)) custReset(); const D
 function custDefLogo(tag){ const cv=document.createElement("canvas"); cv.width=cv.height=160; const c=cv.getContext("2d"); c.fillStyle="#111"; c.fillRect(0,0,160,160); c.strokeStyle="#3ddba4"; c.lineWidth=6; c.strokeRect(10,10,140,140);
   c.fillStyle="#3ddba4"; c.font="700 48px Anton, sans-serif"; c.textAlign="center"; c.textBaseline="middle"; c.fillText(String(tag).slice(0,4),80,84); return cv.toDataURL("image/png"); }
 
+/* title screen: version badge + what's new in this update */
+const PATCH_NOTES=[["베테랑 1명만 있어도 큰 무대에서 강해집니다. 베테랑이 없으면 디버프","One veteran makes a team much stronger on big stages; no veteran costs you"],
+  ["경험: 클러치, 멘탈, 신예 멘토링, 국제대회마다 성장","Experience: clutches, composure, mentoring rookies, grows with every international event"],
+  ["오버롤 인플레 정리, 명성이 높을수록 연봉 상승","OVR inflation fixed; more fame, higher salary"]];
+function verParts(){ let v=""; try{ v=APP_VER; }catch(e){} const m=/v(\d+(?:\.\d+)*)\s*(「[^」]*」)?/.exec(v||""); return m?{n:m[1],sub:(m[2]||"").replace(/[「」]/g,"")}:null; }
+function verBadge(){ const v=verParts(); if(!v) return ""; return `<div style="display:flex;align-items:center;gap:8px"><span class="no-tr" style="font:700 13px ui-monospace,monospace;padding:4px 9px;border-radius:6px;background:#ff4655;color:#fff">v${v.n}</span>${v.sub?`<span class="no-tr" style="font-weight:700;font-size:15px;color:#f5c542;letter-spacing:.02em">${esc(v.sub)}</span>`:""}</div>`; }
+function patchBox(){ const v=verParts(); if(!v||!PATCH_NOTES.length) return ""; return `<div style="margin:0 0 18px;padding:10px 14px;border-left:3px solid #f5c542;background:rgba(10,10,14,.55);border-radius:6px;font-size:12.5px;line-height:1.75"><b style="color:#f5c542;letter-spacing:.06em">${L("이번 업데이트","WHAT'S NEW","アップデート","本次更新")}</b>${PATCH_NOTES.map(x=>`<div>· ${LANG==="ko"?x[0]:x[1]}</div>`).join("")}</div>`; }
 /* ================= MODE SCREEN (manager mode only) ================= */
 function modeOpen(){ closeM(); let el=$("#modeScreen"); if(!el){ document.body.insertAdjacentHTML("beforeend",'<div id="modeScreen" style="position:fixed;inset:0;z-index:45;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow:auto"></div>'); el=$("#modeScreen"); }
   const card=(on,ttl,sub,desc,col)=>`<button onclick="${on}" style="text-align:left;padding:26px;min-height:220px;background:rgba(255,255,255,.03);border:1px solid ${col};border-radius:10px;color:#eee;cursor:pointer"><div style="font:700 34px Anton,sans-serif;letter-spacing:1px;color:${col}">${ttl}</div><div class="mute" style="font-size:13px;margin:4px 0 14px">${sub}</div><div style="font-size:14px;line-height:1.65">${desc}</div></button>`;
-  el.innerHTML=`<div style="max-width:860px;width:100%;margin:auto 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="font:700 44px Anton,sans-serif;letter-spacing:2px">VCT MANAGE 2.0</div></div><div class="modeLang" style="display:flex;align-items:center;gap:8px"><span class="mute no-tr" style="font-size:12px;letter-spacing:.08em">LANGUAGE</span>${langSeg()}</div></div><p class="mute" style="margin:0 0 22px">${L("구단을 골라 매니저 모드를 시작하세요.","Pick a club to start manager mode.","球団を選んでマネージャーモードを始めましょう。","选择俱乐部开始经理模式。")}</p>
+  el.innerHTML=`<div style="max-width:860px;width:100%;margin:auto 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="font:700 44px Anton,sans-serif;letter-spacing:2px">VCT MANAGE</div>${verBadge()}</div><div class="modeLang" style="display:flex;align-items:center;gap:8px"><span class="mute no-tr" style="font-size:12px;letter-spacing:.08em">LANGUAGE</span>${langSeg()}</div></div><p class="mute" style="margin:0 0 14px">${L("구단을 골라 매니저 모드를 시작하세요.","Pick a club to start manager mode.","球団を選んでマネージャーモードを始めましょう。","选择俱乐部开始经理模式。")}</p>${patchBox()}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px">
       ${card("modeManager()",L("매니저 모드","MANAGER MODE","マネージャー","经理模式"),L("구단을 고르고 운영","Pick a club and run it","球団を選んで運営","选择俱乐部并经营"),L("단장이 되어 선수 영입, 연봉, 전술, 시설, 스폰서를 모두 직접 관리합니다.","As GM you handle signings, pay, tactics, facilities and sponsors.","GMとして全てを管理します。","作为经理管理一切。"),"#ff4655")}
     </div><div style="margin-top:14px;text-align:center"><button class="ghost" onclick="xfOpen()" style="background:rgba(0,0,0,.55)">${L("다른 기기의 진행 불러오기 (코드 붙여넣기)","Load a save from another device (paste code)","別の端末の進行を読み込む (コード貼り付け)","读取其他设备的进度 (粘贴代码)")}</button></div><div id="modeCont" style="display:none"></div></div>`;
@@ -9610,7 +9617,7 @@ function renderSlots(){ let el=$("#slotBar"); if(!el){ el=document.createElement
   el.innerHTML=`<div class="slh">저장 슬롯 <small class="mute">팀을 고르면 선택한 슬롯에 새 게임이 시작됩니다</small></div><div class="slots">${[1,2,3].map(n=>{ const m=slotMeta(n);
     return `<div class="slot ${SLOT===n?"on":""}" onclick="pickSlot(${n})"><div class="sn">SLOT ${n}</div><div class="si">${slotLine(n)}</div><div class="sb">${m?`<button class="sbtn" onclick="event.stopPropagation();loadSlot(${n})">이어하기</button><button class="sbtn red" onclick="event.stopPropagation();delSlot(${n})">삭제</button>`:""}</div></div>`; }).join("")}</div>`; }
 function pickSlot(n){ SLOT=n; renderSlots(); }
-function toSelect(noSave){ try{ document.body.classList.remove("ev-ms","ev-ch"); window._bgK=null; }catch(e){} try{ if(typeof AUTO!=="undefined"&&AUTO){ AUTO=null; try{ autoFxClose(); }catch(x){} } }catch(e){} try{ if(typeof MX!=="undefined"&&MX){ if(MX.raf){ cancelAnimationFrame(MX.raf); MX.raf=null; } MX.R=null; MX.paused=true; } const mt=document.getElementById("mt"); if(mt) mt.classList.remove("on"); }catch(e){} if(!noSave) save(); else { try{ if(_saveT){ clearTimeout(_saveT); _saveT=null; } }catch(e){} } G=null; try{ closeM(); }catch(e){} closeSettings(); closeSheet&&closeSheet(); $("#lobby").style.display="none"; $("#select").style.display="block"; document.title="VCT MANAGE 2.0"; renderSlots(); document.body.classList.remove("pm"); try{ modeOpen(); }catch(e){ console.error(e); } }
+function toSelect(noSave){ try{ document.body.classList.remove("ev-ms","ev-ch"); window._bgK=null; }catch(e){} try{ if(typeof AUTO!=="undefined"&&AUTO){ AUTO=null; try{ autoFxClose(); }catch(x){} } }catch(e){} try{ if(typeof MX!=="undefined"&&MX){ if(MX.raf){ cancelAnimationFrame(MX.raf); MX.raf=null; } MX.R=null; MX.paused=true; } const mt=document.getElementById("mt"); if(mt) mt.classList.remove("on"); }catch(e){} if(!noSave) save(); else { try{ if(_saveT){ clearTimeout(_saveT); _saveT=null; } }catch(e){} } G=null; try{ closeM(); }catch(e){} closeSettings(); closeSheet&&closeSheet(); $("#lobby").style.display="none"; $("#select").style.display="block"; document.title="VCT MANAGE"; renderSlots(); document.body.classList.remove("pm"); try{ modeOpen(); }catch(e){ console.error(e); } }
 function startGame(k,clean){ const m=slotMeta(SLOT); const go=()=>{ modeHide(); if(CUST_APPLIED&&!(CUST_PENDING&&CUST_PENDING.key===k)) custReset(); newGame(k); if(clean) cleanStart(); closeM(); enterLobby(); save(); setTimeout(()=>tutStart(),600); };
   if(clean&&!m) return confirmBox("상호 합의 해지 후 시작",`${esc(T(k).name)} 선수단 전원과 상호 합의로 계약을 해지합니다. 위약금은 없고, 선수들은 FA 시장으로 나갑니다. 빈 로스터로 처음부터 영입해야 합니다.`,"해지하고 시작",go);
   if(m) confirmBox(`슬롯 ${SLOT} 덮어쓰기`,`슬롯 ${SLOT}에 ${esc(m.name)} (${m.yr} WEEK ${m.week}) 진행이 있습니다. 새 게임으로 덮어쓸까요? 다른 슬롯을 고르려면 취소하세요.`,"새 게임 시작",go); else go(); }
@@ -9886,7 +9893,7 @@ function tutShow(){ if(TI<0) return; let o=$("#tutO"); if(!o){ o=document.create
     <div class="tut-btns"><button class="ghost" onclick="tutEnd()">${L("건너뛰기","Skip","スキップ","跳过")}</button><span style="flex:1"></span>${TI?`<button class="ghost" onclick="tutNext(-1)">${L("이전","Back","戻る","上一步")}</button>`:""}<button class="go cut" onclick="tutNext(1)">${TI===TUTS().length-1?L("시작하기","Let's go","始める","开始"):L("다음","Next","次へ","下一步")}</button></div></div>`; }
 function enterLobby(){ try{ modeHide(); }catch(e){} try{ fxRepair(); }catch(e){}
   $("#select").style.display="none"; $("#lobby").style.display="block";
-  document.title="VCT MANAGE 2.0";
+  document.title="VCT MANAGE";
   if(!G.econV2){ G.econV2=true; (G.sponsors||[]).forEach(x=>x.pay=Math.round(x.pay*0.7/1000)*1000); }
   initCoaches();
   applyDev(); initForm(); seedLang(); drawBg(); renderAll();
@@ -11180,7 +11187,7 @@ function closeSettings(){ $("#st").classList.remove("on"); }
 $("#st").addEventListener("click",e=>{ if(e.target.id==="st") closeSettings(); });
 $("#bgFile").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ const el=$("#bgimg"); el.style.backgroundImage=`url(${rd.result})`; el.style.display="block"; try{localStorage.setItem("vctmgr_bg",rd.result);}catch(err){} toast("배경을 바꿨습니다."); }; rd.readAsDataURL(f); };
 function resetBg(){ $("#bgimg").style.display="none"; try{localStorage.removeItem("vctmgr_bg");}catch(e){} toast("기본 배경으로 돌아갔습니다."); }
-function quit(){ try{ document.body.classList.remove("ev-ms","ev-ch"); window._bgK=null; }catch(e){} try{ setTimeout(()=>{ try{ modeRefresh(); }catch(e){} },50); }catch(e){} try{ if(typeof MX!=="undefined"&&MX){ if(MX.raf){ cancelAnimationFrame(MX.raf); MX.raf=null; } MX.R=null; MX.paused=true; } const mt=document.getElementById("mt"); if(mt) mt.classList.remove("on"); }catch(e){} try{ bigDel(slotKey(SLOT)); bigDel(slotKey(SLOT)+"_bak"); localStorage.removeItem(slotKey(SLOT)+"_m"); }catch(e){} G=null; closeSettings(); closeSheet(); $("#lobby").style.display="none"; $("#select").style.display="block"; document.title="VCT MANAGE 2.0"; renderSlots(); document.body.classList.remove("pm"); try{ if(CUST_APPLIED) custReset(); }catch(e){} try{ modeOpen(); }catch(e){ console.error(e); } toast(L("처음부터 시작합니다. 모드를 고르세요.","Starting over. Choose a mode.","最初から始めます。","重新开始，请选择模式。")); }
+function quit(){ try{ document.body.classList.remove("ev-ms","ev-ch"); window._bgK=null; }catch(e){} try{ setTimeout(()=>{ try{ modeRefresh(); }catch(e){} },50); }catch(e){} try{ if(typeof MX!=="undefined"&&MX){ if(MX.raf){ cancelAnimationFrame(MX.raf); MX.raf=null; } MX.R=null; MX.paused=true; } const mt=document.getElementById("mt"); if(mt) mt.classList.remove("on"); }catch(e){} try{ bigDel(slotKey(SLOT)); bigDel(slotKey(SLOT)+"_bak"); localStorage.removeItem(slotKey(SLOT)+"_m"); }catch(e){} G=null; closeSettings(); closeSheet(); $("#lobby").style.display="none"; $("#select").style.display="block"; document.title="VCT MANAGE"; renderSlots(); document.body.classList.remove("pm"); try{ if(CUST_APPLIED) custReset(); }catch(e){} try{ modeOpen(); }catch(e){ console.error(e); } toast(L("처음부터 시작합니다. 모드를 고르세요.","Starting over. Choose a mode.","最初から始めます。","重新开始，请选择模式。")); }
 
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ closeM(); closePM(); if(NG) closeNego(); closeSettings(); if(G) closeSheet(); } });
 
@@ -16770,7 +16777,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.1 「베테랑의 부재」 · 12/04 21:56";
+const APP_VER="VCT MANAGE v1.11 「베테랑의 부재」 · 12/04 21:59";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
