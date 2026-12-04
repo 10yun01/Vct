@@ -12006,22 +12006,40 @@ function buyFor(team){ const rn=MX.rn; if(rn===0||rn===12) return "pistol"; cons
   if(!nextOK&&avg>=2200) return "half";
   if(ph==="aggr"&&avg>=2000&&Math.random()<0.35) return "half";
   return "eco"; }
-function buyPlayer(p,type){ const cr=()=>p.cr||0, pay=c=>{ p.cr=cr()-c; };
-  if(type==="pistol"){ p.wp=null; p.ar=0; const r=Math.random(); if((p.role==="duelist"||(p.fight||50)>=68)&&r<0.45){ p.wp="sheriff"; pay(800); } else if(r<0.55){ p.wp="ghost"; pay(500); } else { p.ar=1; pay(400); } return; }
-  if(type==="full"){ if(!isRifle(p.wp)&&cr()>=2900){ p.wp=rifleFor(p); pay(2900); } if((p.ar||0)<2&&cr()>=1000){ p.ar=2; pay(1000); } else if(!(p.ar)&&cr()>=400){ p.ar=1; pay(400); }
-    if(!isRifle(p.wp)&&WPN[wpnOf(p)].m<-9&&cr()>=1600){ p.wp="spectre"; pay(1600); } return; }
-  if(type==="half"){ if(!isRifle(p.wp)){ if(cr()>=3300){ p.wp=rifleFor(p); pay(2900); } else if(cr()>=2000&&WPN[wpnOf(p)].m<-9){ p.wp=(p.role==="duelist"?"spectre":(Math.random()<0.5?"spectre":"bulldog")); pay(WPN[p.wp].c); } else if(cr()>=800&&WPN[wpnOf(p)].m<-16){ p.wp="sheriff"; pay(800); } }
-    if(!(p.ar)&&cr()>=400){ p.ar=1; pay(400); } return; }
-  /* eco: keep what you have, buy at most a sidearm so next round is a full buy */
-  const keep=Math.max(0,needFull(p)-lossBonus(p.team)); if(!p.wp&&cr()-500>=keep&&Math.random()<0.5){ p.wp=Math.random()<0.6?"ghost":"sheriff"; pay(WPN[p.wp].c); } }
+/* v1.88: the team buys together. pistol: one shared plan; full: rifles, then drops to whoever is short, then armour, smg only as a last resort;
+   force: everyone takes the same gun class + light shields; eco: a real save, at most one sheriff for the best aimer if next round stays a full buy */
+function buyTeam(t,type,R){ const ps=sideP(t), cr=p=>p.cr||0, pay=(p,c)=>{ p.cr=cr(p)-c; }, m=p=>(WPN[wpnOf(p)]||WPN.classic).m, aim=p=>(p.fight||50);
+  const byAim=ps.slice().sort((a,b)=>aim(b)-aim(a));
+  if(type==="pistol"){ const plan=["shields","shields","mixed","ghosts"][hash(String(MX.o)+t+(MX.mi||0)+MX.rn)%4]; R.bplan=R.bplan||{}; R.bplan[t]=plan;
+    ps.forEach(p=>{ p.wp=null; p.ar=0; });
+    byAim.forEach((p,i)=>{ if(plan==="shields"){ if(i===0&&aim(p)>=66&&p.role==="duelist"){ p.wp="ghost"; pay(p,500); } else { p.ar=1; pay(p,400); } }
+      else if(plan==="ghosts"){ p.wp="ghost"; pay(p,500); }
+      else { if(i===0&&aim(p)>=62){ p.wp="sheriff"; pay(p,800); } else if(i<3){ p.ar=1; pay(p,400); } else { p.wp="ghost"; pay(p,500); } } });
+    return; }
+  if(type==="full"){
+    ps.forEach(p=>{ if(!isRifle(p.wp)&&cr(p)>=2900){ p.wp=rifleFor(p); pay(p,2900); } });
+    /* drops: the richest teammate who can still afford their own armour pays */
+    ps.filter(p=>!isRifle(p.wp)).forEach(p=>{ const d=ps.filter(x=>x!==p&&isRifle(x.wp)&&cr(x)>=2900+((x.ar||0)===2?0:1000)).sort((a,b)=>cr(b)-cr(a))[0]
+        ||ps.filter(x=>x!==p&&cr(x)>=2900+400).sort((a,b)=>cr(b)-cr(a))[0]; if(d){ pay(d,2900); p.wp=rifleFor(p); R.drops++; } });
+    ps.forEach(p=>{ if((p.ar||0)<2&&cr(p)>=1000){ p.ar=2; pay(p,1000); } else if(!p.ar&&cr(p)>=400){ p.ar=1; pay(p,400); } });
+    ps.filter(p=>!isRifle(p.wp)).forEach(p=>{ if(m(p)<WPN.spectre.m&&cr(p)>=1600){ p.wp="spectre"; pay(p,1600); } else if(m(p)<WPN.sheriff.m&&cr(p)>=800){ p.wp="sheriff"; pay(p,800); } });
+    return; }
+  if(type==="half"){ const avg=teamAvgCr(t), gun=avg>=2450?"bulldog":"spectre"; R.bplan=R.bplan||{}; R.bplan[t]=gun;
+    ps.forEach(p=>{ if(isRifle(p.wp)){ if(!p.ar&&cr(p)>=400){ p.ar=1; pay(p,400); } return; }
+      if(cr(p)>=3300){ p.wp=rifleFor(p); pay(p,2900); }
+      else if(m(p)<WPN[gun].m&&cr(p)>=WPN[gun].c+400){ p.wp=gun; pay(p,WPN[gun].c); }
+      else if(m(p)<WPN.spectre.m&&cr(p)>=2000){ p.wp="spectre"; pay(p,1600); }
+      else if(m(p)<WPN.sheriff.m&&cr(p)>=1200){ p.wp="sheriff"; pay(p,800); }
+      if(!p.ar&&cr(p)>=400){ p.ar=1; pay(p,400); } });
+    return; }
+  const keep=p=>Math.max(0,needFull(p)-lossBonus(t)), best=byAim.find(p=>!p.wp);
+  if(best&&aim(best)>=60&&cr(best)-800>=keep(best)){ best.wp="sheriff"; pay(best,800); } }
 function econStart(R){ MX.lossN=MX.lossN||{me:0,op:0};
   const all=MX.me.concat(MX.op); if(MX.rn===0||MX.rn===12){ all.forEach(p=>{ p.cr=800; p.wp=null; p.ar=0; }); MX.lossN={me:0,op:0}; }
   all.forEach(p=>{ if(p.cr==null){ p.cr=800; p.wp=null; p.ar=0; } });
   R.cr0={me:teamAvgCr("me"),op:teamAvgCr("op")};
   R.buy={me:buyFor("me"),op:buyFor("op")}; R.drops=0;
-  ["me","op"].forEach(t=>{ const ps=sideP(t); ps.forEach(p=>buyPlayer(p,R.buy[t]));
-    if(R.buy[t]==="full"){ ps.filter(p=>!isRifle(p.wp)).forEach(p=>{ const d=ps.filter(x=>x!==p&&(x.cr||0)>=2900).sort((a,b)=>b.cr-a.cr)[0]; if(d){ d.cr-=2900; p.wp=rifleFor(p); R.drops++; if((p.ar||0)<2&&(p.cr||0)>=1000){ p.ar=2; p.cr-=1000; } } }); }
-    MX.cash[t]=teamAvgCr(t); });
+  ["me","op"].forEach(t=>{ buyTeam(t,R.buy[t],R); MX.cash[t]=teamAvgCr(t); });
   R.kills={}; R.clutch={}; }
 function buyMod(R,team){ const ps=sideP(team); return ps.length?ps.reduce((s,p)=>s+(WPN[wpnOf(p)]||WPN.classic).m+ARM[p.ar||0].m,0)/ps.length:0; }
 function onKill(R,w,l){ R.kills[w.ref.id]=(R.kills[w.ref.id]||0)+1;
@@ -12058,18 +12076,20 @@ function hlFX(e){ const box=document.querySelector("#mt .mcan")||$("#mt"); if(!b
    recon, dash), and where people stand (molly pushes players out, traps slow and reveal). A hidden comp style per
    team (dive / control / info / lockdown / post-plant) shapes how often and how well the kit is used and nudges the
    IGL's plan choice. Nothing about the style is shown to the player. */
-const KIT={Jett:["smoke1","dash"],Reyna:["flash","duel"],Raze:["molly","dash"],Phoenix:["flash","molly"],Yoru:["flash","dash"],Neon:["wall","dash"],Iso:["duel","wall"],Waylay:["dash","flash"],Hush:["flash","recon"],
-  Sova:["recon","molly"],Breach:["flash","molly"],Skye:["flash","recon"],Kayo:["flash","molly"],Fade:["recon","flash"],Gekko:["flash","molly","recon"],Tejo:["recon","molly"],
-  Brimstone:["smoke","smoke","molly"],Viper:["wall","smoke","molly"],Omen:["smoke","smoke","flash"],Astra:["smoke","smoke","smoke"],Harbor:["wall","smoke"],Clove:["smoke","smoke"],Miks:["smoke","smoke","flash"],
-  Sage:["wall","trap"],Cypher:["trap","recon","smoke1"],Killjoy:["trap","molly"],Chamber:["trap","duel"],Deadlock:["trap","wall"],Vyse:["trap","flash"],Veto:["trap","molly"]};
+/* v1.88 kits follow each agent's real C/Q/E: heal, stun (concuss), slow, tp (reposition) and decoy were added to the old tool set */
+const KIT={Jett:["smoke1","dash"],Reyna:["flash","heal","duel"],Raze:["recon","dash","molly"],Phoenix:["wall","flash","molly"],Yoru:["decoy","flash","tp"],Neon:["wall","stun","dash"],Iso:["duel","wall","stun"],Waylay:["slow","dash","tp"],Hush:["flash","recon"],
+  Sova:["molly","recon","recon"],Breach:["molly","flash","stun"],Skye:["heal","recon","flash"],Kayo:["molly","flash","recon"],Fade:["stun","recon","recon"],Gekko:["molly","flash","recon"],Tejo:["recon","stun","molly"],
+  Brimstone:["smoke","smoke","molly"],Viper:["wall","smoke","molly"],Omen:["smoke","smoke","flash","tp"],Astra:["smoke","smoke","smoke","stun"],Harbor:["wall","smoke"],Clove:["smoke","smoke","heal"],Miks:["smoke","smoke","flash"],
+  Sage:["wall","slow","heal"],Cypher:["trap","recon","smoke1"],Killjoy:["trap","molly","recon"],Chamber:["trap","duel","tp"],Deadlock:["trap","wall","slow"],Vyse:["trap","flash","slow"],Veto:["trap","molly"]};
 const KIT_ROLE={duelist:["flash","dash"],initiator:["recon","flash"],controller:["smoke","smoke"],sentinel:["trap","wall"],flex:["flash","smoke1"]};
 const SMK_COL={Omen:"118,82,196",Brimstone:"150,120,110",Astra:"150,95,230",Harbor:"30,138,138",Viper:"47,138,58",Clove:"194,91,155",Jett:"220,232,240",Cypher:"150,160,170",Miks:"184,107,214"};
 const AG_ORDER=["Jett","Reyna","Raze","Phoenix","Yoru","Neon","Iso","Waylay","Hush","Sova","Breach","Skye","Kayo","Fade","Gekko","Tejo","Brimstone","Viper","Omen","Astra","Harbor","Clove","Miks","Sage","Cypher","Killjoy","Chamber","Deadlock","Vyse","Veto"];
 function agEn(ref){ if(!ref||ref.ag==null) return null; const a=DB.agents[ref.ag]; if(a&&KIT[a[0]]) return a[0]; if(a&&KIT[a[1]]) return a[1]; return AG_ORDER[ref.ag]||null; }
 function kitOf(ref){ const n=agEn(ref); return (KIT[n]||KIT_ROLE[ref.role]||KIT_ROLE.flex).slice(); }
 /* hidden comp style: counts of tools decide what the team is good at */
-function styleOf(list){ const c={smoke:0,smoke1:0,flash:0,molly:0,recon:0,wall:0,trap:0,dash:0,duel:0}, r={duelist:0,initiator:0,controller:0,sentinel:0};
-  (list||[]).forEach(p=>{ kitOf(p).forEach(k=>c[k]++); const ro=p.ag!=null&&DB.agents[p.ag]?DB.agents[p.ag][2]:p.role; if(r[ro]!=null) r[ro]++; });
+function styleOf(list){ const c={smoke:0,smoke1:0,flash:0,molly:0,recon:0,wall:0,trap:0,dash:0,duel:0,heal:0,stun:0,slow:0,tp:0,decoy:0}, r={duelist:0,initiator:0,controller:0,sentinel:0};
+  (list||[]).forEach(p=>{ kitOf(p).forEach(k=>c[k]=(c[k]||0)+1); const ro=p.ag!=null&&DB.agents[p.ag]?DB.agents[p.ag][2]:p.role; if(r[ro]!=null) r[ro]++; });
+  c.flash+=c.stun*0.6+c.decoy*0.4; c.dash+=c.tp*0.8; c.molly+=c.slow*0.5;
   const all=r.duelist&&r.initiator&&r.controller&&r.sentinel, maxR=Math.max(r.duelist,r.initiator,r.controller,r.sentinel);
   const s={ dive:(c.dash*0.9+c.flash*0.3+r.duelist*0.6)/4,
     exec:Math.min(c.smoke+c.smoke1*0.5,3)/3*0.6+Math.min(c.flash,3)/3*0.5-(c.recon>2?0.15:0),
@@ -12166,6 +12186,13 @@ function throwFlash(R,pl,pt){ const M=MX.M; if(!pt) return; const r=fxR(M,1.3); 
   R.pl.forEach(e=>{ if(!e.alive||e.team===pl.team) return; if(Math.hypot(e.x-pt[0],e.y-pt[1])<=r) e.blind=R.tick+3; }); pl.boost=R.tick+3; }
 function throwRecon(R,pl,pt){ const M=MX.M; if(!pt) return; const st=R.sty[pl.team], r=fxR(M,1.45+(st.main==="info"?0.3:0)); addFx(R,{k:"recon",x:pt[0],y:pt[1],r,t0:R.tick,t1:R.tick+4,team:pl.team});
   R.pl.forEach(e=>{ if(!e.alive||e.team===pl.team) return; if(Math.hypot(e.x-pt[0],e.y-pt[1])<=r){ e.rev=R.tick+6; } }); }
+function throwStun(R,pl,pt){ const M=MX.M; if(!pt) return; const r=fxR(M,1.4); addFx(R,{k:"stun",x:pt[0],y:pt[1],r,t0:R.tick,t1:R.tick+3,team:pl.team});
+  R.pl.forEach(e=>{ if(!e.alive||e.team===pl.team) return; if(Math.hypot(e.x-pt[0],e.y-pt[1])<=r){ e.stun=R.tick+3; e.wait=Math.max(e.wait||0,1); } }); pl.boost=R.tick+2; }
+function throwSlow(R,pl,pt,dur){ const M=MX.M; if(!pt) return; addFx(R,{k:"slow",x:pt[0],y:pt[1],r:fxR(M,1.1),t0:R.tick,t1:R.tick+(dur||7),team:pl.team}); }
+function useDecoy(R,pl,e){ addFx(R,{k:"recon",x:e.x,y:e.y,r:fxR(MX.M,0.9),t0:R.tick,t1:R.tick+2,team:pl.team}); if(Math.random()<0.55) e.rev=R.tick+4; }
+function healAlly(R,pl){ const self=!["Sage","Skye"].includes(agEn(pl.ref)); const cand=R.pl.filter(o=>o.alive&&o.team===pl.team&&(self?o===pl:cheb([o.x,o.y],[pl.x,pl.y])<=3)&&(o.hp||100)<=60);
+  if(!cand.length) return false; const o=cand.sort((a,b)=>(a.hp||100)-(b.hp||100))[0]; if(nearestEnemy(R,o,4)) return false; if(!useKit(pl,"heal")) return false;
+  o.hp=Math.min(100,(o.hp||100)+(self?50:60)); addFx(R,{k:"heal",x:o.x,y:o.y,r:1,t0:R.tick,t1:R.tick+3,team:pl.team}); return true; }
 function nearestEnemy(R,pl,maxd){ let b=null,bd=maxd; R.pl.forEach(e=>{ if(!e.alive||e.team===pl.team) return; const d=cheb([pl.x,pl.y],[e.x,e.y]); if(d<bd){ bd=d; b=e; } }); return b; }
 function abilTick(R){ const M=MX.M, sp=M.sp, t=R.tick; if(!R.fx) return;
   const before=R.fx.length; R.fx=R.fx.filter(f=>f.t1>=t); if(R.fx.length!==before) R.smkDirty=true; if(R.smkDirty) smkRebuild(R);
@@ -12178,7 +12205,7 @@ function abilTick(R){ const M=MX.M, sp=M.sp, t=R.tick; if(!R.fx) return;
       const myLane=sp.lanes[laneForSite(sp,tgt)]; doorSmokes(R,A,siteDoors(M,tgt,z=>z===myLane||z==="AS"));
       A.forEach(a=>{ if(hasKit(a,"recon")&&Math.random()<0.8&&useKit(a,"recon")) throwRecon(R,a,tctr); });
       A.forEach(a=>{ if(hasKit(a,"wall")&&Math.random()<0.6&&useKit(a,"wall")) throwWall(R,a,tctr,R.dsC||dsN); });
-      A.forEach(a=>{ if(hasKit(a,"dash")&&useKit(a,"dash")){ a.dashT=t+4; a.mv=1; a.acc=(a.acc||0)+1.5; } });
+      A.forEach(a=>{ if(hasKit(a,"dash")&&useKit(a,"dash")){ a.dashT=t+4; a.mv=1; a.acc=(a.acc||0)+1.5; } else if(hasKit(a,"tp")&&Math.random()<0.5&&useKit(a,"tp")){ a.dashT=t+3; a.acc=(a.acc||0)+1.2; } });
       if(R.sty[R.atkTeam].pp<0.5) A.forEach(a=>{ if(hasKit(a,"molly")&&Math.random()<0.45&&useKit(a,"molly")){ const d=D.find(d=>d.zone===tgt||M.zone[d.y][d.x]===tgt); throwMolly(R,a,d?[d.x,d.y]:rpick(tc)); } }); } }
   /* defense: recon a lane early, smoke the choke once the attack shows up */
   if(!R.plant&&t>=rint(16,24)&&!R.dRecon){ const d=D.find(p=>hasKit(p,"recon")); if(d){ R.dRecon=true; useKit(d,"recon"); const lane=sp.lanes[rpick(Object.keys(sp.lanes))]; throwRecon(R,d,ctrOf(M.cells(lane))); } }
@@ -12186,6 +12213,13 @@ function abilTick(R){ const M=MX.M, sp=M.sp, t=R.tick; if(!R.fx) return;
       const mouth=zoneBoundary(M,lane,z=>z===site); doorSmokes(R,D,[mouth.length?pushOut(M,nearCell(mouth,ctrOf(mouth)),ctrOf(M.cells(site)),doorR(M)+0.8):lc]);
       D.forEach(d=>{ if(hasKit(d,"wall")&&Math.random()<0.5&&useKit(d,"wall")) { const sc=ctrOf(M.cells(site)), mo=zoneBoundary(M,lane,z=>z===site); throwWall(R,d,mo.length?pushOut(M,nearCell(mo,ctrOf(mo)),sc,doorR(M)+0.8):lc,sc); } });
       D.forEach(d=>{ if(hasKit(d,"molly")&&Math.random()<0.5){ const e=nearestEnemy(R,d,fxR(M,10)); if(e&&useKit(d,"molly")) throwMolly(R,d,[e.x,e.y],6); } }); } }
+  /* v1.88: concussions, decoys, slows and heals */
+  R.pl.forEach(p=>{ if(!p.alive||p.save) return; const st=R.sty[p.team];
+    if(hasKit(p,"stun")){ const e=nearestEnemy(R,p,fxR(M,6)); if(e&&Math.random()<0.16+st.info*0.08&&useKit(p,"stun")) throwStun(R,p,[e.x,e.y]); }
+    if(hasKit(p,"decoy")){ const e=nearestEnemy(R,p,fxR(M,8)); if(e&&Math.random()<0.12&&useKit(p,"decoy")) useDecoy(R,p,e); }
+    if(hasKit(p,"slow")){ const e=nearestEnemy(R,p,fxR(M,8)); const good=p.side==="def"?(!R.plant&&(R.exec||R.hitSite)):!!R.plant; if(e&&good&&Math.random()<0.2&&useKit(p,"slow")) throwSlow(R,p,[e.x,e.y],5); }
+    if(hasKit(p,"heal")&&t%3===0) healAlly(R,p); });
+  R.fx.forEach(f=>{ if(f.k!=="slow") return; R.pl.forEach(p=>{ if(p.alive&&p.team!==f.team&&Math.hypot(p.x-f.x,p.y-f.y)<=f.r&&t%4===0&&!p.wait) p.wait=1; }); });
   /* flash peeks: anyone with a flash pops it before taking a close fight */
   R.pl.forEach(p=>{ if(!p.alive||p.save||!hasKit(p,"flash")) return; const e=nearestEnemy(R,p,fxR(M,6)); if(!e) return;
     const st=R.sty[p.team]; if(Math.random()<0.18+st.dive*0.15+st.info*0.08&&useKit(p,"flash")) throwFlash(R,p,[e.x,e.y]); });
@@ -12211,7 +12245,7 @@ function smokeBlocks(a,b){ const R=MX&&MX.R; if(!R||!R.smk||!R.smk.size) return 
   let x0=a[0],y0=a[1]; const x1=b[0],y1=b[1], dx=Math.abs(x1-x0), dy=Math.abs(y1-y0), sx=x0<x1?1:-1, sy=y0<y1?1:-1; let e=dx-dy;
   while(!(x0===x1&&y0===y1)){ const e2=2*e; if(e2>-dy){ e-=dy; x0+=sx; } if(e2<dx){ e+=dx; y0+=sy; } if(R.smk.has(x0+","+y0)) return true; }
   return false; }
-function abilMod(pl,R){ const t=R.tick; let r=0; if(pl.blind>t) r-=30; if(pl.mol>=t) r-=12; if(pl.rev>t) r-=8; if(pl.boost>t) r+=7; if(pl.dashT>=t) r+=8;
+function abilMod(pl,R){ const t=R.tick; let r=0; if(pl.blind>t) r-=30; if(pl.stun>t) r-=16; if(pl.mol>=t) r-=12; if(pl.rev>t) r-=8; if(pl.boost>t) r+=7; if(pl.dashT>=t) r+=8;
   if(pl.kit0==null) pl.kit0=kitOf(pl.ref); if(pl.kit0.includes("duel")) r+=2.5;
   const st=R.sty&&R.sty[pl.team]; if(!st) return r; const w=k=>(st.main===k?1:0)+(st.sub===k?0.5:0);
   const buddy=()=>R.pl.some(o=>o!==pl&&o.alive&&o.team===pl.team&&Math.max(Math.abs(o.x-pl.x),Math.abs(o.y-pl.y))<=3);
@@ -12258,6 +12292,9 @@ function abilDraw(c,M,R){ if(!R||!R.fx) return; const t=R.tick, px=cpx(M,1,0)[0]
     else if(f.k==="recon"){ const rr=Math.max(7,f.r*px), mine=f.team==="me", col=mine?`rgba(59,130,246,${0.95*fade})`:`rgba(250,224,70,${0.95*fade})`;
       c.strokeStyle=col; c.lineWidth=2; c.beginPath(); c.arc(x,y,rr,0,Math.PI*2); c.stroke(); c.lineWidth=1;
       c.fillStyle=mine?"#000":`rgba(250,224,70,${0.95*fade})`; c.strokeStyle=col; c.lineWidth=1.8; c.beginPath(); c.arc(x,y,4.5,0,Math.PI*2); c.fill(); c.stroke(); c.lineWidth=1; }
+    else if(f.k==="stun"){ const rr=Math.max(6,f.r*px)*(0.6+0.4*age/life); c.strokeStyle=`rgba(250,204,21,${0.9*fade})`; c.lineWidth=2; for(let i=0;i<2;i++){ c.beginPath(); c.arc(x,y,rr*(0.6+i*0.4),0,Math.PI*2); c.stroke(); } c.lineWidth=1; }
+    else if(f.k==="slow"){ const rr=Math.max(5,f.r*px); c.fillStyle=`rgba(125,211,252,${0.28*fade})`; c.beginPath(); c.arc(x,y,rr,0,Math.PI*2); c.fill(); c.strokeStyle=`rgba(186,230,253,${0.9*fade})`; c.setLineDash([2,3]); c.stroke(); c.setLineDash([]); }
+    else if(f.k==="heal"){ c.fillStyle=`rgba(74,222,128,${0.9*fade})`; c.fillRect(x-1.5,y-12,3,8); c.fillRect(x-4,y-9.5,8,3); }
     else if(f.k==="trap"){ const rr=Math.max(6,f.r*px)*Math.min(1,(age+1)/life); c.strokeStyle=`rgba(245,158,11,${0.9*fade})`; c.lineWidth=1.5; c.beginPath(); c.arc(x,y,rr,0,Math.PI*2); c.stroke(); c.lineWidth=1; } });
   R.pl.forEach(p=>{ if(!p.alive) return; const [x,y]=cpx(M,p.x,p.y); if(p.blind>t){ c.strokeStyle="rgba(255,255,255,.9)"; c.setLineDash([2,2]); c.beginPath(); c.arc(x,y,9,0,Math.PI*2); c.stroke(); c.setLineDash([]); }
  }); }
@@ -13158,7 +13195,13 @@ const SK_SVG={
   trap:'<rect x="1.5" y="4" width="2.6" height="9"/><rect x="11.9" y="4" width="2.6" height="9"/><rect x="4" y="7.9" width="8" height="1.3"/><circle cx="8" cy="8.5" r="1.6"/>',
   dash:'<path d="M2 4h7l3 4-3 4H2l3-4z"/><path d="M9.5 4H12l3 4-3 4H9.5l3-4z" opacity=".6"/>',
   duel:'<path d="M8 1.5a6.5 6.5 0 1 0 .01 0zm0 1.8a4.7 4.7 0 1 1-.01 0z" fill-rule="evenodd"/><path d="M7.2 0h1.6v5H7.2zM7.2 11h1.6v5H7.2zM0 7.2h5v1.6H0zM11 7.2h5v1.6h-5z"/>'};
-const SK_NM={smoke:["연막","Smoke"],smoke1:["단발 연막","Quick smoke"],flash:["섬광","Flash"],molly:["화염/장판","Molly"],recon:["정찰","Recon"],wall:["벽","Wall"],trap:["덫","Trap"],dash:["대시","Dash"],duel:["결투 스킬","Duel skill"]};
+Object.assign(SK_SVG,{
+  heal:'<path d="M6 2h4v4h4v4h-4v4H6v-4H2V6h4z"/>',
+  stun:'<path d="M8 6.2a1.8 1.8 0 1 0 .01 0z"/><path d="M8 3a5 5 0 1 0 .01 0zm0 1.4a3.6 3.6 0 1 1-.01 0z" fill-rule="evenodd" opacity=".75"/><path d="M8 0a8 8 0 1 0 .01 0zm0 1.2a6.8 6.8 0 1 1-.01 0z" fill-rule="evenodd" opacity=".45"/>',
+  slow:'<path d="M7.2 0h1.6v16H7.2z"/><path d="M1 3.6l.8-1.4 13.2 7.6-.8 1.4z"/><path d="M1.8 13.8L1 12.4l13.2-7.6.8 1.4z"/>',
+  tp:'<path d="M8 1c3.3 0 6 3.1 6 7s-2.7 7-6 7-6-3.1-6-7 2.7-7 6-7zm0 2C5.9 3 4.2 5.2 4.2 8s1.7 5 3.8 5 3.8-2.2 3.8-5S10.1 3 8 3z" fill-rule="evenodd"/><circle cx="8" cy="8" r="1.8"/>',
+  decoy:'<circle cx="6" cy="4" r="2.4"/><path d="M2 15c0-4 1.8-6.5 4-6.5S10 11 10 15z"/><circle cx="11" cy="5" r="2" opacity=".5"/><path d="M8.5 15c.2-3 1.2-5 2.5-5s2.6 2 3 5z" opacity=".5"/>'});
+const SK_NM={heal:["회복","Heal"],stun:["충격(뇌진탕)","Concuss"],slow:["둔화","Slow"],tp:["순간이동","Teleport"],decoy:["교란","Decoy"],smoke:["연막","Smoke"],smoke1:["단발 연막","Quick smoke"],flash:["섬광","Flash"],molly:["화염/장판","Molly"],recon:["정찰","Recon"],wall:["벽","Wall"],trap:["덫","Trap"],dash:["대시","Dash"],duel:["결투 스킬","Duel skill"]};
 function skIcon(k,used,sz){ return `<svg class="skI ${used?"used":""}" viewBox="0 0 16 16" width="${sz||14}" height="${sz||14}" fill="currentColor"><title>${esc(L(SK_NM[k]?SK_NM[k][0]:k,SK_NM[k]?SK_NM[k][1]:k))}${used?L(" (사용함)"," (used)"):""}</title>${SK_SVG[k]||SK_SVG.flash}</svg>`; }
 function skRow(pl,ref){ const k0=(pl&&pl.kit0)||kitOf(ref), left={}; ((pl&&pl.kit)||k0).forEach(k=>left[k]=(left[k]||0)+1);
   const seen={}; return k0.map(k=>{ seen[k]=(seen[k]||0)+1; return skIcon(k,seen[k]>(left[k]||0)); }).join(""); }
@@ -15938,7 +15981,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.87 · 12/04 08:43";
+const APP_VER="VCT MANAGE v1.88 · 12/04 09:19";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
