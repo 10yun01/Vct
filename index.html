@@ -7422,7 +7422,7 @@ function scoutBox(id){
 /* usage based growth */
 function useXP(ids, xp, tag, focus){
   const ups=[]; const lab=1+G.fac.lab*0.05;
-  ids.forEach(id=>{ G.apps=G.apps||{}; if(tag) G.apps[id]=(G.apps[id]||0)+1; const r=G.roster.find(x=>x.id===id); const fm=r&&r.fat>=85?0.5:r&&r.fat>=70?0.75:1, ix=G.roster.findIndex(x=>x.id===id), sb=ix>-1&&ix<5?1.0:0.45; ups.push(...gainXP(id, Math.round(xp*fm*sb*lab*(0.85+Math.random()*0.3)), focus)); });
+  ids.forEach(id=>{ G.apps=G.apps||{}; if(tag) G.apps[id]=(G.apps[id]||0)+1; const r=G.roster.find(x=>x.id===id); const fm=r&&r.fat>=85?0.5:r&&r.fat>=70?0.75:1, ix=G.roster.findIndex(x=>x.id===id), sb=ix>-1&&ix<5?1.0:0.45, fx=window.__TB&&typeof itp==="function"&&itp(id).fx?2+Math.random():1; window.__FXNOW=fx>1; try{ ups.push(...gainXP(id, Math.round(xp*fm*sb*lab*fx*(0.85+Math.random()*0.3)), focus)); } finally{ window.__FXNOW=false; } });
   return ups;
 }
 
@@ -8145,7 +8145,7 @@ function gainXP(id, xp, focus){
   { const rr=G.roster&&G.roster.find(r=>r.id===id); if(rr&&isOut(rr)) return []; if(rr&&isLowMood(rr)) xp=Math.round(xp*0.7); }
   
   G.dev=G.dev||{}; const d=G.dev[id]=G.dev[id]||{xp:0,pts:0,A:{},ovr:0};
-  const p=P(id); const gap=potOf(id)-p.ovr; xp=gap<=0?Math.round(xp*0.1):Math.round(xp*Math.min(1.12,0.25+gap/12)); xp=Math.round(xp*(isProspect(id)?DF().grow:1)*1*GROW*(G.co?coXPMul():1)*pcXPMul()*acXPMul()*(p.gen?0.62:(p.s&&p.s.r>=1.05?1.4:p.s&&p.s.r>=0.98?1.2:1.05))); d.xp+=xp; const ups=[];
+  const p=P(id); const gap=potOf(id)-p.ovr; xp=gap<=0?Math.round(xp*(window.__FXNOW?0.45:0.1)):Math.round(xp*Math.max(window.__FXNOW?0.45:0,Math.min(1.12,0.25+gap/12))); xp=Math.round(xp*(isProspect(id)?DF().grow:1)*1*GROW*(G.co?coXPMul():1)*pcXPMul()*acXPMul()*(p.gen?0.62:(p.s&&p.s.r>=1.05?1.4:p.s&&p.s.r>=0.98?1.2:1.05))); d.xp+=xp; const ups=[];
   while(d.xp>=100){
     d.xp-=100;
     const pool=ROLE_ATTR[p.role].concat(Object.keys(ATTR));
@@ -9223,7 +9223,7 @@ function openPlayer(id){
   const sec=(t,h)=>`<div class="pvsec"><h4>${t}</h4>${h}</div>`;
   const body=
     panel("ov",`<div class="pvcols"><div>${sec(L("능력치","Attributes","能力値","能力"),bars+fameBar+traits)}</div><div>${sec(L("주력 요원","Top agents","主力エージェント","主力特工"),`<div class="pvtops">${top3}</div>`)}${st?sec(stTitle,quick):""}${titles?`<div class="pvsec">${titles}</div>`:""}${p.memo?`<p class="mute pvnote">${L("이적 기록","Transfer note","移籍記録","转会记录")}: ${esc(p.memo)}</p>`:""}</div></div>`)+
-    panel("at",`<div class="pvcols"><div>${sec(L("능력치","Attributes","能力値","能力"),bars+fameBar)}${traits}</div><div>${sec(L("능력치 그래프","Attribute chart","能力チャート","能力图"),hexBox(id))}</div></div>`)+
+    panel("at",`<div class="pvcols"><div>${mine?sec(L("개인 훈련","Individual training"),pvTrainBox(id)):""}${sec(L("능력치","Attributes","能力値","能力"),bars+fameBar)}${traits}</div><div>${sec(L("능력치 그래프","Attribute chart","能力チャート","能力图"),hexBox(id))}</div></div>`)+
     panel("ag",`<div class="pvtops wide">${top3}</div><div class="pvaggs">${byRole}</div><p class="mute pvnote">${apNote} ${L("숙련도는 vlr.gg 2026 요원 사용 비율과 레이팅으로 산출했습니다.","Proficiency is derived from vlr.gg 2026 agent usage and rating.","熟練度はvlr.gg 2026の使用率とレーティングから算出。","熟练度根据vlr.gg 2026特工使用率与评分计算。")}</p>`)+
     panel("st",sec(stTitle,stGrid)+(pss?`<div class="pvsec">${pss}</div>`:"")+(stg?`<div class="pvsec">${stg}</div>`:""))+
     panel("cr",(titles?`<div class="pvsec">${titles}</div>`:"")+sec(L("경력","Career","経歴","经历"),car))+
@@ -9238,6 +9238,12 @@ function openPlayer(id){
   $("#pm").classList.add("on");
 }
 function closePM(){ $("#pm").classList.remove("on"); }
+/* v2.10 set a player's individual training / focus training from his stat window */
+function pvTrainBox(id){ const o=itp(id), p=P(id), T1=ITRAIN[o.k]||ITRAIN.none; const ags=(p.prof||[]).map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);
+  return `<div class="pvtrain"><select onchange="setITrainQuiet('${esc(id)}',this.value);save();openPlayer('${esc(id)}')" style="border-left:3px solid ${T1.c}">${Object.keys(ITRAIN).map(k=>`<option value="${k}" ${o.k===k?"selected":""}>${ITRAIN[k].n}</option>`).join("")}</select>
+    ${o.k==="agent"?`<select onchange="setIAg('${esc(id)}',this.value)">${ags.map(([v,i])=>`<option value="${i}" ${o.ag===i?"selected":""}>${agNm(DB.agents[i])} ${v}</option>`).join("")}</select>`:""}
+    <button class="sbtn fxb ${o.fx?"on":""}" onclick="setIFx('${esc(id)}',${!o.fx});openPlayer('${esc(id)}')">${o.fx?"집중 훈련 ON":"집중 훈련"}</button></div>
+    <div class="mute" style="font-size:11.5px;margin-top:5px">${esc(T1.d)}${o.fx?` <b style="color:#f59e0b">집중 훈련 중: 훈련 경험치 x2~3, 훈련 날 피로 +${FX_FAT}</b>`:""}</div>`; }
 $("#pm").addEventListener("click",e=>{ if(e.target.id==="pm") closePM(); });
 
 /* ================= GAME STATE ================= */
@@ -10120,7 +10126,7 @@ function runTraining(b,tr){
   const tp=trainPlan(), key=curTrain(), T0=TRAIN[key], I=TRAIN_INT[tp.int];
   const fatAdd=T0.fat<0?T0.fat:Math.round(T0.fat*I.fat);
   G.roster.forEach(r=>{ r.fat=Math.max(0,Math.min(100,r.fat+fatAdd)); if(T0.cond) r.cond=Math.min(100,r.cond+T0.cond); if(T0.mor) setMor(r,T0.mor); if(tp.int==="hard"&&r.fat>=80) setMor(r,-1); });
-  const ids=G.roster.map(r=>r.id); const up=useXP(ids, Math.round(T0.xp*I.xp), false, T0.focus);
+  const ids=G.roster.map(r=>r.id); window.__TB=1; let up=[]; try{ up=useXP(ids, Math.round(T0.xp*I.xp), false, T0.focus); } finally{ window.__TB=0; }
   const extra=[];
   if(T0.map){ const m=scrimMap(), g=Math.max(1,Math.round(T0.map*tr*I.xp*(G.co?coMapMul():1))); G.maps[m]=Math.min(100,G.maps[m]+g); extra.push(`${m} 숙련 +${g}`); }
   if(T0.syn&&Math.random()<T0.syn*I.xp){ G.synergy=Math.min(100,G.synergy+1); extra.push("팀 합 +1"); }
@@ -10144,26 +10150,30 @@ function setITrainQuiet(id,k){ G.itp=G.itp||{}; const o=G.itp[id]||{}; o.k=k; if
 function setITrain(id,k){ setITrainQuiet(id,k); save(); if(curTab==="squad") openSheet("squad",true); }
 function setIAg(id,ag){ G.itp=G.itp||{}; const o=G.itp[id]||{k:"agent"}; o.ag=+ag; G.itp[id]=o; save(); }
 function setITrainAll(k){ G.roster.forEach(r=>setITrainQuiet(r.id,k)); save(); if(curTab==="squad") openSheet("squad",true); }
-function runITrain(b,I){ const ups=[], ags=[], rest=[]; G.roster.forEach(r=>{ const o=itp(r.id), T1=ITRAIN[o.k]; if(!T1||o.k==="none"||isOut(r)) return;
+const FX_FAT=3;   /* 집중 훈련: that player's training XP x2-3, but +3 fatigue every training day */
+function setIFx(id,on){ G.itp=G.itp||{}; const o=G.itp[id]||{k:"none"}; o.fx=!!on; G.itp[id]=o; save(); }
+function runITrain(b,I){ const ups=[], ags=[], rest=[], fxN=[]; G.roster.forEach(r=>{ const o=itp(r.id), T1=ITRAIN[o.k]; if(isOut(r)) return; if(o.fx){ r.fat=Math.min(100,r.fat+FX_FAT); fxN.push(P(r.id).name); } if(!T1||o.k==="none") return; const fxm=o.fx?2+Math.random():1;
     const f=T1.fat<0?T1.fat:Math.round(T1.fat*I.fat); r.fat=Math.max(0,Math.min(100,r.fat+f)); if(T1.cond) r.cond=Math.min(100,r.cond+T1.cond); if(o.k==="rest"){ rest.push(P(r.id).name); return; }
     const fm=r.fat>=85?0.5:r.fat>=70?0.75:1;
-    if(T1.agent){ const p=P(r.id); if(o.ag!=null&&p.prof&&p.prof[o.ag]!=null){ if(p.prof[o.ag]>=99) return; const g=agentGain(r.id,o.ag,I.xp*fm)+(Math.random()<0.5*fm?agentGain(r.id,o.ag,1):0); if(g) ags.push(`${p.name} ${agNm(DB.agents[o.ag])} +${g}`); } return; }
-    const p=P(r.id), k0=T1.a[0], v0=(p.A||{})[k0]||0; ups.push(...gainXP(r.id,Math.round(T1.xp*I.xp*fm*(0.85+Math.random()*0.3)*(1+((G.fac&&G.fac.lab)||0)*0.05)),T1.a));
+    if(T1.agent){ const p=P(r.id); if(o.ag!=null&&p.prof&&p.prof[o.ag]!=null){ if(p.prof[o.ag]>=99) return; let g=agentGain(r.id,o.ag,I.xp*fm)+(Math.random()<0.5*fm?agentGain(r.id,o.ag,1):0); if(o.fx) g+=agentGain(r.id,o.ag,I.xp*fm)+(Math.random()<0.5?agentGain(r.id,o.ag,1):0); if(g) ags.push(`${p.name} ${agNm(DB.agents[o.ag])} +${g}`); } return; }
+    const p=P(r.id), k0=T1.a[0], v0=(p.A||{})[k0]||0; window.__FXNOW=!!o.fx; try{ ups.push(...gainXP(r.id,Math.round(T1.xp*I.xp*fm*fxm*(0.85+Math.random()*0.3)*(1+((G.fac&&G.fac.lab)||0)*0.05)),T1.a)); } finally{ window.__FXNOW=false; }
     const v1=(p.A||{})[k0]||0; if(v1>v0) ags.push(`${p.name} ${ATTR[k0]} +${v1-v0}`); });
   const parts=[]; if(ags.length) parts.push(ags.join(", ")); if(rest.length) parts.push(L(`휴식 ${rest.join(", ")}`,`Rest ${rest.join(", ")}`));
-  if(ups.length) parts.push(L(`성장 ${ups.join(", ")}`,`Growth ${ups.join(", ")}`)); if(parts.length) b.push(L("개인 훈련: ","Individual training: ")+parts.join(" | ")+"."); }
+  if(ups.length) parts.push(L(`성장 ${ups.join(", ")}`,`Growth ${ups.join(", ")}`)); if(fxN.length) parts.push(L(`집중 훈련 ${fxN.join(", ")} (경험치 x2~3, 피로 +${FX_FAT})`,`Focus training ${fxN.join(", ")} (XP x2-3, fatigue +${FX_FAT})`)); if(parts.length) b.push(L("개인 훈련: ","Individual training: ")+parts.join(" | ")+"."); }
 let itOpen=false;
 function itrainHTML(){ const I=TRAIN_INT[trainPlan().int]; const set=G.roster.filter(r=>itp(r.id).k!=="none").length;
   const rows=G.roster.map(r=>{ const p=P(r.id), o=itp(r.id), A=p.A||{}, T1=ITRAIN[o.k]||ITRAIN.none; const ags=(p.prof||[]).map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);
     return `<tr><td style="white-space:nowrap">${ricon(p.role,13)} <b>${plink(r.id)}</b></td>${["fight","util","stab","iq"].map(k=>`<td class="num" style="${T1.a&&T1.a.includes(k)?"color:"+T1.c+";font-weight:700":""}">${A[k]??"-"}</td>`).join("")}<td>${fatBadge(r.fat)}</td>
       <td><select onchange="setITrain('${esc(r.id)}',this.value)" style="border-left:3px solid ${T1.c}">${Object.keys(ITRAIN).map(k=>`<option value="${k}" ${o.k===k?"selected":""}>${ITRAIN[k].n}</option>`).join("")}</select>
-      ${o.k==="agent"?`<select onchange="setIAg('${esc(r.id)}',this.value)">${ags.map(([v,i])=>`<option value="${i}" ${o.ag===i?"selected":""}>${agNm(DB.agents[i])} ${v}</option>`).join("")}</select>`:""}</td></tr>`; }).join("");
+      ${o.k==="agent"?`<select onchange="setIAg('${esc(r.id)}',this.value)">${ags.map(([v,i])=>`<option value="${i}" ${o.ag===i?"selected":""}>${agNm(DB.agents[i])} ${v}</option>`).join("")}</select>`:""}</td>
+      <td><button class="sbtn fxb ${o.fx?"on":""}" onclick="setIFx('${esc(r.id)}',${!o.fx});openSheet('squad',true)">${o.fx?"집중 ON":"집중"}</button></td></tr>`; }).join("");
   return `<details class="fold" ${itOpen?"open":""} ontoggle="itOpen=this.open"><summary><b>개인 훈련</b><span class="fsum">${set?`${set}명 진행 중`:"설정 없음"} | 팀 훈련 날 함께 진행, 팀 훈련 강도(${I.n}) 적용</span></summary>
     <div class="itlegend">${Object.keys(ITRAIN).filter(k=>k!=="none").map(k=>`<span style="--c:${ITRAIN[k].c}"><b>${ITRAIN[k].n}</b> ${ITRAIN[k].d} <em>피로 ${ITRAIN[k].fat>0?"+":""}${ITRAIN[k].fat<0?ITRAIN[k].fat:Math.round(ITRAIN[k].fat*I.fat)}</em></span>`).join("")}</div>
-    <div style="overflow-x:auto"><table class="tbl itbl"><tr><th>선수</th><th>교전</th><th>유틸</th><th>안정</th><th>판단</th><th>피로</th><th>개인 훈련</th></tr>${rows}</table></div>
+    <div style="overflow-x:auto"><table class="tbl itbl"><tr><th>선수</th><th>교전</th><th>유틸</th><th>안정</th><th>판단</th><th>피로</th><th>개인 훈련</th><th>집중</th></tr>${rows}</table></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><span class="mute" style="font-size:12px;align-self:center">전체 적용</span>${Object.keys(ITRAIN).filter(k=>k!=="agent").map(k=>`<button class="sbtn" onclick="setITrainAll('${k}')">${ITRAIN[k].n}</button>`).join("")}</div>
-    <p class="mute" style="font-size:12px;margin-top:6px">개인 훈련은 팀 훈련에 더해져서 피로가 쌓입니다. 피로 70 이상이면 효율 25%, 85 이상이면 50% 감소. 부상 선수는 건너뜁니다.</p></details>`; }
+    <p class="mute" style="font-size:12px;margin-top:6px"><b style="color:#f59e0b">집중</b>: 팀 훈련과 개인 훈련 경험치가 2~3배로 들어가는 대신 훈련 날마다 피로 +${FX_FAT}. 개인 훈련은 팀 훈련에 더해져서 피로가 쌓입니다. 피로 70 이상이면 효율 25%, 85 이상이면 50% 감소. 부상 선수는 건너뜁니다.</p></details>`; }
 (function(){ const st=document.createElement("style"); st.textContent=`.itlegend{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;margin:6px 0 10px}.itlegend span{font-size:11.5px;color:var(--mute);border-left:3px solid var(--c);padding:3px 8px;background:rgba(255,255,255,.03)}.itlegend b{color:#eee;margin-right:4px}.itlegend em{font-style:normal;color:#aaa;margin-left:4px}
+.fxb.on{background:#f59e0b!important;color:#111!important;border-color:#f59e0b!important;font-weight:800}.pvtrain{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pvtrain select{background:#111;color:#eee;border:1px solid #333;padding:5px 6px;font-size:13px}
 .itbl select{background:#111;color:#eee;border:1px solid #333;padding:3px 5px;font-size:12px;margin:1px 2px}`; document.head.appendChild(st); })();
 function fatState(f){ return f>=85?{t:"탈진",c:"var(--red)"}:f>=70?{t:"과로",c:"#f97316"}:f>=45?{t:"피곤",c:"#f5c542"}:{t:"양호",c:"var(--mint)"}; }
 function fatBadge(f){ f=Math.round(f||0); const s=fatState(f); return `<span class="fatb" style="--fc:${s.c}"><i style="width:${f}%"></i><b>${f}</b><em>${s.t}</em></span>`; }
@@ -16471,7 +16481,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v2.09 · 12/04 14:22";
+const APP_VER="VCT MANAGE v2.10 · 12/04 15:14";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
