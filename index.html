@@ -7422,7 +7422,7 @@ function scoutBox(id){
 /* usage based growth */
 function useXP(ids, xp, tag, focus){
   const ups=[]; const lab=1+G.fac.lab*0.05;
-  ids.forEach(id=>{ G.apps=G.apps||{}; if(tag) G.apps[id]=(G.apps[id]||0)+1; const r=G.roster.find(x=>x.id===id); const fm=r&&r.fat>=85?0.5:r&&r.fat>=70?0.75:1, ix=G.roster.findIndex(x=>x.id===id), sb=ix>-1&&ix<5?1.0:0.45, fx=window.__TB&&typeof itp==="function"&&itp(id).fx?2+Math.random():1; window.__FXNOW=fx>1; try{ ups.push(...gainXP(id, Math.round(xp*fm*sb*lab*fx*(0.85+Math.random()*0.3)), focus)); } finally{ window.__FXNOW=false; } });
+  ids.forEach(id=>{ G.apps=G.apps||{}; if(tag) G.apps[id]=(G.apps[id]||0)+1; const r=G.roster.find(x=>x.id===id); const fm=r&&r.fat>=85?0.5:r&&r.fat>=70?0.75:1, ix=G.roster.findIndex(x=>x.id===id), sb=ix>-1&&ix<5?1.0:0.45, fx=window.__TB&&typeof itp==="function"&&itp(id).fx?4+Math.random():1; window.__FXNOW=fx>1; try{ ups.push(...gainXP(id, Math.round(xp*fm*sb*lab*fx*(0.85+Math.random()*0.3)), focus)); } finally{ window.__FXNOW=false; } });
   return ups;
 }
 
@@ -7695,6 +7695,7 @@ const TRO3D=(()=>{
     mintGlow:{c:[.25,1,.82],m:0,r:.4,e:[.35,1.9,1.4]}, crimsonGlow:{c:[1,.1,.18],m:0,r:.4,e:[2.3,.12,.22]}, matteBlack:{c:[.04,.04,.045],m:.1,r:.55}, glossBlack:{c:[.03,.03,.035],m:.6,r:.08},
     ivory:{c:[.95,.94,.9],m:0,r:.3}, champagne:{c:[.86,.74,.52],m:1,r:.2}, purpleM:{c:[.32,.12,.55],m:.9,r:.16}, violetGlow:{c:[.7,.4,1],m:0,r:.4,e:[1.3,.5,2.2]},
     bronze:{c:[.5,.32,.18],m:1,r:.3}, deepBlue:{c:[.05,.15,.6],m:.7,r:.1}, matteWhite:{c:[.9,.92,.97],m:0,r:.6}, violetM:{c:[.42,.3,.85],m:.9,r:.12},
+    greenM:{c:[.12,.72,.36],m:.9,r:.14}, crimsonM:{c:[.72,.07,.13],m:.9,r:.15}, skyM:{c:[.3,.7,.95],m:.9,r:.14},
     goldCrk:{c:[1.0,0.76,0.32],m:1,r:.12,tex:1}, onyxCrk:{c:[.035,.032,.03],m:.35,r:.45,tex:1}, rock:{c:[.06,.055,.06],m:.2,r:.7}, crust:{c:[.82,.84,.88],m:.3,r:.5}};
   /* ---------- tiny 3x3 transforms ---------- */
   const R3={x:a=>[1,0,0,0,Math.cos(a),-Math.sin(a),0,Math.sin(a),Math.cos(a)], y:a=>[Math.cos(a),0,Math.sin(a),0,1,0,-Math.sin(a),0,Math.cos(a)], z:a=>[Math.cos(a),-Math.sin(a),0,Math.sin(a),Math.cos(a),0,0,0,1]};
@@ -7707,11 +7708,11 @@ const TRO3D=(()=>{
     function tri(mat,a,b,c,na,nb,nc,ua,ub,uc,T){ const q=P(mat); [[a,na,ua],[b,nb,ub],[c,nc,uc]].forEach(([p,n,u])=>{ const pp=tf(T,p), nn=tf(T,n,1); q.p.push(...pp); q.n.push(...nn); q.u.push(...(u||[0,0])); }); }
     function flatTri(mat,a,b,c,T){ const n=nz(cross(sub(b,a),sub(c,a))); tri(mat,a,b,c,n,n,n,0,0,0,T); }
     /* lathe: profile [[r,y]...], seg around; flat=true gives cut-gem facets */
-    function lathe(prof,seg,mat,o){ o=o||{}; const a0=o.a0||0, T=o.T;
+    function lathe(prof,seg,mat,o){ o=o||{}; const a0=o.a0||0, T=o.T, SP=o.arc?Math.PI*2*o.arc:Math.PI*2;
       const pt=(r,y,a)=>[r*Math.sin(a),y,r*Math.cos(a)];
       for(let j=0;j<prof.length-1;j++){ const [r0,y0]=prof[j],[r1,y1]=prof[j+1];
         const sn=[y1-y0,-(r1-r0)]; const l=Math.hypot(sn[0],sn[1])||1; sn[0]/=l; sn[1]/=l;
-        for(let i=0;i<seg;i++){ const a=a0+i/seg*Math.PI*2, b=a0+(i+1)/seg*Math.PI*2;
+        for(let i=0;i<seg;i++){ const a=a0+i/seg*SP, b=a0+(i+1)/seg*SP;
           const A=pt(r0,y0,a),B=pt(r0,y0,b),C=pt(r1,y1,b),D=pt(r1,y1,a);
           if(o.uv){ const [u0,v0,u1,v1]=o.uv, U=k=>u0+(u1-u0)*k/seg, V=jj=>v0+(v1-v0)*jj/(prof.length-1), ua=[U(i),V(j)], ub=[U(i+1),V(j)], uc=[U(i+1),V(j+1)], ud=[U(i),V(j+1)];
             if(o.flat){ const n1=nz(cross(sub(B,A),sub(C,A))), n2=nz(cross(sub(C,A),sub(D,A))); tri(mat,A,B,C,n1,n1,n1,ua,ub,uc,T); tri(mat,A,C,D,n2,n2,n2,ua,uc,ud,T); }
@@ -7745,21 +7746,29 @@ const TRO3D=(()=>{
     b.lathe([[0,1.86],[0.07,1.86],[0.12,1.95],[0.93,3.46],[0.97,3.5]],40,"goldCrk",{uv:[0,.27,1.5,.6]});
     b.lathe([[0.97,3.5],[0.95,3.53],[0.9,3.5],[0.08,2.0],[0,1.98]],40,"goldD"); }
   /* v2.00 Masters: the silver chalice. Body is the same every year; the cracked-open front shows a different emblem for each event */
-  const MEMB=[["mintGlow","rings"],["violetGlow","gem"],["amber","rings"],["blueGlow","flower"],["crimsonGlow","gem"],["teal","star"],["violetGlow","flower"],["mintGlow","star"],["blueGlow","gem"],["amber","star"]];
-  function masters(b,n,seed){ const a0=-Math.PI/9;
+  /* v2.11 every Masters event gets its own trophy: same silver chalice, but its own front emblem, glow colour, side panel colour and crystals */
+  const M_SHAPE=["rings","gem","flower","star","orb","shards","tri","swirl"], M_GLOW=["mintGlow","violetGlow","amber","blueGlow","crimsonGlow","teal","violetGlow"], M_ACC=[null,"greenM","violetM","cobalt","purpleM","crimsonM","skyM","gold"];
+  function masters(b,n,seed){ seed=seed||0; const a0=-Math.PI/9, shape=M_SHAPE[seed%8], g=M_GLOW[(seed*5+2)%7], acc=M_ACC[(seed*3+1)%8], cry=seed%3===0;
     b.lathe([[0,0],[0.8,0],[0.82,0.04],[0.76,0.13],[0.52,0.3],[0.44,0.4]],9,"silver",{flat:1,a0});
+    if(acc) b.lathe([[0.83,0.005],[0.85,0.045],[0.79,0.135],[0.55,0.305]],6,acc,{flat:1,a0:Math.PI*0.14,arc:0.36});
     b.lathe([[0.45,0.36],[0.47,0.6],[0.41,0.9],[0.33,1.18],[0.24,1.45],[0.2,1.5]],11,"rock",{flat:1});
     b.lathe([[0.22,1.42],[0.17,1.72],[0.19,2.0],[0.3,2.16]],28,"silver");
     b.lathe([[0.3,2.14],[0.5,2.18],[0.56,2.26],[0.55,2.34],[0.44,2.35]],9,"crust",{flat:1,a0});
     b.lathe([[0.44,2.32],[0.66,2.58],[0.84,3.02],[0.94,3.46],[0.89,3.49],[0.8,3.06],[0.62,2.66],[0,2.62]],9,"silver",{flat:1,a0});
+    if(acc) b.lathe([[0.465,2.335],[0.69,2.585],[0.87,3.02],[0.97,3.45]],6,acc,{flat:1,a0:Math.PI*0.14,arc:0.36});
     const fz=y=>(0.66+(0.84-0.66)*(y-2.58)/0.44)*Math.cos(Math.PI/9), cy=2.92, jag=(r,k,s)=>{ const o=[]; for(let i=0;i<k;i++){ const a=i/k*Math.PI*2, rr=r*(1+((i*s)%5-2)*0.06); o.push([Math.sin(a)*rr*1.1,cy+Math.cos(a)*rr]); } return o; };
-    b.extrude(jag(0.46,18,3),fz(cy)-0.2,fz(cy)+0.035,"crust"); b.extrude(jag(0.38,16,7),fz(cy)-0.2,fz(cy)+0.06,"rock");
-    const vc=jag(0.06,4,1).map(p=>[p[0],p[1]-cy+0.86]); b.extrude([[0,0.95],[0.05,0.9],[0.09,0.95],[0.05,0.82],[0.09,0.7],[0.05,0.75],[0,0.7],[-0.05,0.75],[-0.09,0.7],[-0.05,0.82],[-0.09,0.95],[-0.05,0.9]],0.43,0.47,"gold");
-    const e=MEMB[(seed||0)%MEMB.length], g=e[0], z=fz(cy)+0.06;
-    if(e[1]==="rings"){ b.torus(0.25,0.035,0,Math.PI*2,28,8,g,{t:[0,cy,z]}); b.torus(0.15,0.03,0.3,Math.PI*1.7,22,8,g,{t:[0,cy,z+0.01]}); b.sphere(0,cy,0.065,12,8,g,false,{t:[0,0,z+0.02]}); }
-    else if(e[1]==="gem"){ b.extrude([[0,cy+0.3],[0.2,cy],[0,cy-0.3],[-0.2,cy]],z,z+0.09,g); b.extrude([[0,cy+0.18],[0.11,cy],[0,cy-0.18],[-0.11,cy]],z+0.09,z+0.12,"pearl"); }
-    else if(e[1]==="flower"){ for(let i=0;i<6;i++){ const a=i*Math.PI/3; b.extrude(b.star(Math.sin(a)*0.17,cy+Math.cos(a)*0.17,0.09,0.078,3),z,z+0.07,g); } b.extrude(b.star(0,cy,0.1,0.085,3),z,z+0.1,"pearl"); }
-    else { b.extrude(b.star(0,cy,0.3,0.11,6),z,z+0.08,g); b.extrude(b.star(0,cy,0.14,0.06,6),z+0.08,z+0.11,"pearl"); } }
+    b.extrude(jag(0.46,18,3+seed%4),fz(cy)-0.2,fz(cy)+0.035,cry?g:"crust"); b.extrude(jag(0.38,16,7),fz(cy)-0.2,fz(cy)+0.06,"rock");
+    b.extrude([[0,0.95],[0.05,0.9],[0.09,0.95],[0.05,0.82],[0.09,0.7],[0.05,0.75],[0,0.7],[-0.05,0.75],[-0.09,0.7],[-0.05,0.82],[-0.09,0.95],[-0.05,0.9]],0.43,0.47,cry?g:"gold");
+    if(cry) for(let i=0;i<5;i++){ const a=-0.9+i*0.45, x=Math.sin(a)*0.44, y=0.55+(i%2)*0.25; b.extrude([[x-0.04,y],[x+0.04,y],[x,y+0.16+(i%3)*0.05]],0.38,0.47,g); }
+    const z=fz(cy)+0.06;
+    if(shape==="rings"){ b.torus(0.25,0.035,0,Math.PI*2,28,8,g,{t:[0,cy,z]}); b.torus(0.15,0.03,0.3,Math.PI*1.7,22,8,g,{t:[0,cy,z+0.01]}); b.sphere(0,cy,0.065,12,8,g,false,{t:[0,0,z+0.02]}); }
+    else if(shape==="gem"){ b.extrude([[0,cy+0.3],[0.2,cy],[0,cy-0.3],[-0.2,cy]],z,z+0.09,g); b.extrude([[0,cy+0.18],[0.11,cy],[0,cy-0.18],[-0.11,cy]],z+0.09,z+0.12,"pearl"); }
+    else if(shape==="flower"){ for(let i=0;i<6;i++){ const a=i*Math.PI/3; b.extrude(b.star(Math.sin(a)*0.17,cy+Math.cos(a)*0.17,0.09,0.078,3),z,z+0.07,g); } b.extrude(b.star(0,cy,0.1,0.085,3),z,z+0.1,"pearl"); }
+    else if(shape==="star"){ b.extrude(b.star(0,cy,0.3,0.11,6),z,z+0.08,g); b.extrude(b.star(0,cy,0.14,0.06,6),z+0.08,z+0.11,"pearl"); }
+    else if(shape==="orb"){ b.sphere(0,cy,0.22,20,14,g,false,{t:[0,0,z]}); b.torus(0.27,0.025,0,Math.PI*2,30,6,"silver",{t:[0,cy,z]}); }
+    else if(shape==="shards"){ for(let i=0;i<7;i++){ const a=i/7*Math.PI*2, r0=0.05, r1=0.2+(i%3)*0.07; b.extrude([[Math.sin(a-0.25)*r0,cy+Math.cos(a-0.25)*r0],[Math.sin(a)*r1,cy+Math.cos(a)*r1],[Math.sin(a+0.25)*r0,cy+Math.cos(a+0.25)*r0]],z,z+0.06+(i%2)*0.03,g); } b.sphere(0,cy,0.06,10,8,"pearl",false,{t:[0,0,z+0.04]}); }
+    else if(shape==="tri"){ b.extrude([[0,cy+0.3],[0.27,cy-0.17],[-0.27,cy-0.17]],z,z+0.08,g); b.extrude([[0,cy+0.13],[0.11,cy-0.07],[-0.11,cy-0.07]],z+0.08,z+0.11,"pearl"); }
+    else { for(let i=0;i<3;i++) b.torus(0.12+i*0.07,0.028,i*2.1,i*2.1+Math.PI*1.3,20,6,g,{t:[0,cy,z+i*0.01]}); b.sphere(0,cy,0.05,10,8,"pearl",false,{t:[0,0,z+0.03]}); } }
   let TRIM=null, CURK=null; function base(b,o){ o=o||{}; if(TRIM) o.trim=TRIM; const top=o.top||0.56, sg=o.seg||6, a0=Math.PI/sg;
     b.lathe([[0,0],[1.0,0],[1.0,0.16],[0.93,0.22],[0.93,top-0.06],[0.84,top],[0,top]],sg,"black",{flat:1,a0});
     b.lathe([[0.94,0.30],[0.95,0.31],[0.95,0.36],[0.94,0.37]],sg,o.trim||"gold",{flat:1,a0});
@@ -8145,7 +8154,7 @@ function gainXP(id, xp, focus){
   { const rr=G.roster&&G.roster.find(r=>r.id===id); if(rr&&isOut(rr)) return []; if(rr&&isLowMood(rr)) xp=Math.round(xp*0.7); }
   
   G.dev=G.dev||{}; const d=G.dev[id]=G.dev[id]||{xp:0,pts:0,A:{},ovr:0};
-  const p=P(id); const gap=potOf(id)-p.ovr; xp=gap<=0?Math.round(xp*(window.__FXNOW?0.45:0.1)):Math.round(xp*Math.max(window.__FXNOW?0.45:0,Math.min(1.12,0.25+gap/12))); xp=Math.round(xp*(isProspect(id)?DF().grow:1)*1*GROW*(G.co?coXPMul():1)*pcXPMul()*acXPMul()*(p.gen?0.62:(p.s&&p.s.r>=1.05?1.4:p.s&&p.s.r>=0.98?1.2:1.05))); d.xp+=xp; const ups=[];
+  const p=P(id); const gap=potOf(id)-p.ovr; xp=gap<=0?Math.round(xp*(window.__FXNOW?0.7:0.1)):Math.round(xp*Math.max(window.__FXNOW?0.8:0,Math.min(1.12,0.25+gap/12))); xp=Math.round(xp*(isProspect(id)?DF().grow:1)*1*GROW*(G.co?coXPMul():1)*pcXPMul()*acXPMul()*(p.gen?0.62:(p.s&&p.s.r>=1.05?1.4:p.s&&p.s.r>=0.98?1.2:1.05))); d.xp+=xp; const ups=[];
   while(d.xp>=100){
     d.xp-=100;
     const pool=ROLE_ATTR[p.role].concat(Object.keys(ATTR));
@@ -8154,7 +8163,8 @@ function gainXP(id, xp, focus){
     p.A[k]=Math.min(99,(p.A[k]||0)+add);
     if(!p.gen){ d.A[k]=(d.A[k]||0)+add; }
     d.pts+=add+1;
-    while(d.pts>=3 && p.ovr<Math.min(99,potOf(id))){ d.pts-=3; p.ovr++; if(!p.gen) d.ovr++; ups.push(`${p.name} OVR ${p.ovr}`); }
+    /* v2.11 focus training can push a player up to 3 OVR past his potential */
+    while(d.pts>=3 && p.ovr<Math.min(99,potOf(id)+(window.__FXNOW?3:0))){ d.pts-=3; p.ovr++; if(!p.gen) d.ovr++; ups.push(`${p.name} OVR ${p.ovr}`); }
   }
   return ups;
 }
@@ -9243,7 +9253,7 @@ function pvTrainBox(id){ const o=itp(id), p=P(id), T1=ITRAIN[o.k]||ITRAIN.none; 
   return `<div class="pvtrain"><select onchange="setITrainQuiet('${esc(id)}',this.value);save();openPlayer('${esc(id)}')" style="border-left:3px solid ${T1.c}">${Object.keys(ITRAIN).map(k=>`<option value="${k}" ${o.k===k?"selected":""}>${ITRAIN[k].n}</option>`).join("")}</select>
     ${o.k==="agent"?`<select onchange="setIAg('${esc(id)}',this.value)">${ags.map(([v,i])=>`<option value="${i}" ${o.ag===i?"selected":""}>${agNm(DB.agents[i])} ${v}</option>`).join("")}</select>`:""}
     <button class="sbtn fxb ${o.fx?"on":""}" onclick="setIFx('${esc(id)}',${!o.fx});openPlayer('${esc(id)}')">${o.fx?"집중 훈련 ON":"집중 훈련"}</button></div>
-    <div class="mute" style="font-size:11.5px;margin-top:5px">${esc(T1.d)}${o.fx?` <b style="color:#f59e0b">집중 훈련 중: 훈련 경험치 x2~3, 훈련 날 피로 +${FX_FAT}</b>`:""}</div>`; }
+    <div class="mute" style="font-size:11.5px;margin-top:5px">${esc(T1.d)}${o.fx?` <b style="color:#f59e0b">집중 훈련 중: 훈련 경험치 x4~5, 훈련 날 피로 +${FX_FAT}</b>`:""}</div>`; }
 $("#pm").addEventListener("click",e=>{ if(e.target.id==="pm") closePM(); });
 
 /* ================= GAME STATE ================= */
@@ -10150,16 +10160,17 @@ function setITrainQuiet(id,k){ G.itp=G.itp||{}; const o=G.itp[id]||{}; o.k=k; if
 function setITrain(id,k){ setITrainQuiet(id,k); save(); if(curTab==="squad") openSheet("squad",true); }
 function setIAg(id,ag){ G.itp=G.itp||{}; const o=G.itp[id]||{k:"agent"}; o.ag=+ag; G.itp[id]=o; save(); }
 function setITrainAll(k){ G.roster.forEach(r=>setITrainQuiet(r.id,k)); save(); if(curTab==="squad") openSheet("squad",true); }
-const FX_FAT=3;   /* 집중 훈련: that player's training XP x2-3, but +3 fatigue every training day */
-function setIFx(id,on){ G.itp=G.itp||{}; const o=G.itp[id]||{k:"none"}; o.fx=!!on; G.itp[id]=o; save(); }
-function runITrain(b,I){ const ups=[], ags=[], rest=[], fxN=[]; G.roster.forEach(r=>{ const o=itp(r.id), T1=ITRAIN[o.k]; if(isOut(r)) return; if(o.fx){ r.fat=Math.min(100,r.fat+FX_FAT); fxN.push(P(r.id).name); } if(!T1||o.k==="none") return; const fxm=o.fx?2+Math.random():1;
+const FX_FAT=4;   /* 집중 훈련: one player only; that player's training XP x4-5 (and the potential-cap slowdown mostly lifted), +4 fatigue every training day */
+/* v2.11 only one player can be on focus training at a time */
+function setIFx(id,on){ G.itp=G.itp||{}; if(on) for(const k in G.itp) if(G.itp[k]) G.itp[k].fx=false; const o=G.itp[id]||{k:"none"}; o.fx=!!on; G.itp[id]=o; save(); if(on) toast(L(`${P(id).name} 집중 훈련 시작 (다른 선수의 집중 훈련은 해제됩니다)`,`${P(id).name} is now on focus training (others switched off)`)); }
+function runITrain(b,I){ const ups=[], ags=[], rest=[], fxN=[]; G.roster.forEach(r=>{ const o=itp(r.id), T1=ITRAIN[o.k]; if(isOut(r)) return; if(o.fx){ r.fat=Math.min(100,r.fat+FX_FAT); fxN.push(P(r.id).name); } if(!T1||o.k==="none") return; const fxm=o.fx?4+Math.random():1;
     const f=T1.fat<0?T1.fat:Math.round(T1.fat*I.fat); r.fat=Math.max(0,Math.min(100,r.fat+f)); if(T1.cond) r.cond=Math.min(100,r.cond+T1.cond); if(o.k==="rest"){ rest.push(P(r.id).name); return; }
     const fm=r.fat>=85?0.5:r.fat>=70?0.75:1;
     if(T1.agent){ const p=P(r.id); if(o.ag!=null&&p.prof&&p.prof[o.ag]!=null){ if(p.prof[o.ag]>=99) return; let g=agentGain(r.id,o.ag,I.xp*fm)+(Math.random()<0.5*fm?agentGain(r.id,o.ag,1):0); if(o.fx) g+=agentGain(r.id,o.ag,I.xp*fm)+(Math.random()<0.5?agentGain(r.id,o.ag,1):0); if(g) ags.push(`${p.name} ${agNm(DB.agents[o.ag])} +${g}`); } return; }
     const p=P(r.id), k0=T1.a[0], v0=(p.A||{})[k0]||0; window.__FXNOW=!!o.fx; try{ ups.push(...gainXP(r.id,Math.round(T1.xp*I.xp*fm*fxm*(0.85+Math.random()*0.3)*(1+((G.fac&&G.fac.lab)||0)*0.05)),T1.a)); } finally{ window.__FXNOW=false; }
     const v1=(p.A||{})[k0]||0; if(v1>v0) ags.push(`${p.name} ${ATTR[k0]} +${v1-v0}`); });
   const parts=[]; if(ags.length) parts.push(ags.join(", ")); if(rest.length) parts.push(L(`휴식 ${rest.join(", ")}`,`Rest ${rest.join(", ")}`));
-  if(ups.length) parts.push(L(`성장 ${ups.join(", ")}`,`Growth ${ups.join(", ")}`)); if(fxN.length) parts.push(L(`집중 훈련 ${fxN.join(", ")} (경험치 x2~3, 피로 +${FX_FAT})`,`Focus training ${fxN.join(", ")} (XP x2-3, fatigue +${FX_FAT})`)); if(parts.length) b.push(L("개인 훈련: ","Individual training: ")+parts.join(" | ")+"."); }
+  if(ups.length) parts.push(L(`성장 ${ups.join(", ")}`,`Growth ${ups.join(", ")}`)); if(fxN.length) parts.push(L(`집중 훈련 ${fxN.join(", ")} (경험치 x4~5, 피로 +${FX_FAT})`,`Focus training ${fxN.join(", ")} (XP x4-5, fatigue +${FX_FAT})`)); if(parts.length) b.push(L("개인 훈련: ","Individual training: ")+parts.join(" | ")+"."); }
 let itOpen=false;
 function itrainHTML(){ const I=TRAIN_INT[trainPlan().int]; const set=G.roster.filter(r=>itp(r.id).k!=="none").length;
   const rows=G.roster.map(r=>{ const p=P(r.id), o=itp(r.id), A=p.A||{}, T1=ITRAIN[o.k]||ITRAIN.none; const ags=(p.prof||[]).map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);
@@ -10171,7 +10182,7 @@ function itrainHTML(){ const I=TRAIN_INT[trainPlan().int]; const set=G.roster.fi
     <div class="itlegend">${Object.keys(ITRAIN).filter(k=>k!=="none").map(k=>`<span style="--c:${ITRAIN[k].c}"><b>${ITRAIN[k].n}</b> ${ITRAIN[k].d} <em>피로 ${ITRAIN[k].fat>0?"+":""}${ITRAIN[k].fat<0?ITRAIN[k].fat:Math.round(ITRAIN[k].fat*I.fat)}</em></span>`).join("")}</div>
     <div style="overflow-x:auto"><table class="tbl itbl"><tr><th>선수</th><th>교전</th><th>유틸</th><th>안정</th><th>판단</th><th>피로</th><th>개인 훈련</th><th>집중</th></tr>${rows}</table></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><span class="mute" style="font-size:12px;align-self:center">전체 적용</span>${Object.keys(ITRAIN).filter(k=>k!=="agent").map(k=>`<button class="sbtn" onclick="setITrainAll('${k}')">${ITRAIN[k].n}</button>`).join("")}</div>
-    <p class="mute" style="font-size:12px;margin-top:6px"><b style="color:#f59e0b">집중</b>: 팀 훈련과 개인 훈련 경험치가 2~3배로 들어가는 대신 훈련 날마다 피로 +${FX_FAT}. 개인 훈련은 팀 훈련에 더해져서 피로가 쌓입니다. 피로 70 이상이면 효율 25%, 85 이상이면 50% 감소. 부상 선수는 건너뜁니다.</p></details>`; }
+    <p class="mute" style="font-size:12px;margin-top:6px"><b style="color:#f59e0b">집중</b>: 팀 훈련과 개인 훈련 경험치가 4~5배로 들어가는 대신 (한 명만 가능) 훈련 날마다 피로 +${FX_FAT}. 개인 훈련은 팀 훈련에 더해져서 피로가 쌓입니다. 피로 70 이상이면 효율 25%, 85 이상이면 50% 감소. 부상 선수는 건너뜁니다.</p></details>`; }
 (function(){ const st=document.createElement("style"); st.textContent=`.itlegend{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;margin:6px 0 10px}.itlegend span{font-size:11.5px;color:var(--mute);border-left:3px solid var(--c);padding:3px 8px;background:rgba(255,255,255,.03)}.itlegend b{color:#eee;margin-right:4px}.itlegend em{font-style:normal;color:#aaa;margin-left:4px}
 .fxb.on{background:#f59e0b!important;color:#111!important;border-color:#f59e0b!important;font-weight:800}.pvtrain{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pvtrain select{background:#111;color:#eee;border:1px solid #333;padding:5px 6px;font-size:13px}
 .itbl select{background:#111;color:#eee;border:1px solid #333;padding:3px 5px;font-size:12px;margin:1px 2px}`; document.head.appendChild(st); })();
@@ -16481,7 +16492,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v2.10 · 12/04 15:14";
+const APP_VER="VCT MANAGE v2.11 · 12/04 16:43";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
