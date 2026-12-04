@@ -10127,9 +10127,44 @@ function runTraining(b,tr){
   if(T0.synFix){ G.synergy=Math.min(100,G.synergy+T0.synFix); extra.push(`팀 합 +${T0.synFix}`); }
   if(T0.agent&&starters().length>=5){ const m=scrimMap(), c=myComp(m); let n=0; Object.keys(c).forEach(id=>{ n+=agentGain(id,c[id],I.xp)>0?1:0; }); if(n) extra.push(`${m} 조합 요원 숙련 상승 ${n}명`); }
   if(T0.lang){ try{ learnDay(); }catch(e){} }
+  try{ runITrain(b,I); }catch(e){ console.error(e); }
   b.push(L(`훈련: ${T0.n} (${I.n}${tp.mode==="auto"?", 자동":""}). 피로 ${fatAdd>0?"+":""}${fatAdd}${extra.length?", "+extra.join(", "):""}.`,`Training: ${trText(T0.n)} (${trText(I.n)}${tp.mode==="auto"?", auto":""}). Fatigue ${fatAdd>0?"+":""}${fatAdd}${extra.length?", "+trText(extra.join(", ")):""}.`,`練習: ${trText(T0.n)} (${trText(I.n)}${tp.mode==="auto"?"、自動":""})。疲労 ${fatAdd>0?"+":""}${fatAdd}${extra.length?"、"+trText(extra.join(", ")):""}。`,`训练: ${trText(T0.n)} (${trText(I.n)}${tp.mode==="auto"?"，自动":""})。疲劳 ${fatAdd>0?"+":""}${fatAdd}${extra.length?"，"+trText(extra.join(", ")):""}。`));
   if(up.length) b.push(L(`성장: ${up.join(", ")}.`,`Growth: ${trText(up.join(", "))}.`,`成長: ${trText(up.join(", "))}。`,`成长: ${trText(up.join(", "))}。`));
 }
+/* v2.09 individual training: on team-training days each player can also work on one thing of his own */
+const ITRAIN={none:{n:"없음",d:"팀 훈련만 합니다.",fat:0,c:"#9ca3af"},
+  aim:{n:"개인 에임",d:"데스매치, 에임 루틴. 교전력만 집중 성장.",a:["fight"],xp:12,fat:2,c:"#FF4655"},
+  util:{n:"라인업·유틸",d:"스킬 라인업과 연계 연습. 유틸리티 집중 성장.",a:["util"],xp:12,fat:1,c:"#22d3ee"},
+  iq:{n:"VOD·판단력",d:"자기 경기 리뷰와 상황 판단 연습. 판단력 집중 성장.",a:["iq"],xp:12,fat:1,c:"#c4b5fd"},
+  stab:{n:"멘탈·클러치",d:"클러치 시나리오와 멘탈 코칭. 안정력 집중 성장.",a:["stab"],xp:12,fat:1,c:"#f5c542"},
+  agent:{n:"요원 연습",d:"고른 요원 숙련을 올립니다. 새 요원을 익힐 때 좋습니다.",agent:1,fat:2,c:"#00F5D4"},
+  rest:{n:"개인 휴식",d:"개인 일정을 비우고 쉽니다. 피로 -6, 컨디션 +2.",fat:-6,cond:2,c:"#22c55e"}};
+function itp(id){ G.itp=G.itp||{}; return G.itp[id]||{k:"none"}; }
+function setITrainQuiet(id,k){ G.itp=G.itp||{}; const o=G.itp[id]||{}; o.k=k; if(k==="agent"&&o.ag==null){ const p=P(id); o.ag=(p.prof||[]).map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0])[0][1]; } G.itp[id]=o; }
+function setITrain(id,k){ setITrainQuiet(id,k); save(); if(curTab==="squad") openSheet("squad",true); }
+function setIAg(id,ag){ G.itp=G.itp||{}; const o=G.itp[id]||{k:"agent"}; o.ag=+ag; G.itp[id]=o; save(); }
+function setITrainAll(k){ G.roster.forEach(r=>setITrainQuiet(r.id,k)); save(); if(curTab==="squad") openSheet("squad",true); }
+function runITrain(b,I){ const ups=[], ags=[], rest=[]; G.roster.forEach(r=>{ const o=itp(r.id), T1=ITRAIN[o.k]; if(!T1||o.k==="none"||isOut(r)) return;
+    const f=T1.fat<0?T1.fat:Math.round(T1.fat*I.fat); r.fat=Math.max(0,Math.min(100,r.fat+f)); if(T1.cond) r.cond=Math.min(100,r.cond+T1.cond); if(o.k==="rest"){ rest.push(P(r.id).name); return; }
+    const fm=r.fat>=85?0.5:r.fat>=70?0.75:1;
+    if(T1.agent){ const p=P(r.id); if(o.ag!=null&&p.prof&&p.prof[o.ag]!=null){ if(p.prof[o.ag]>=99) return; const g=agentGain(r.id,o.ag,I.xp*fm)+(Math.random()<0.5*fm?agentGain(r.id,o.ag,1):0); if(g) ags.push(`${p.name} ${agNm(DB.agents[o.ag])} +${g}`); } return; }
+    const p=P(r.id), k0=T1.a[0], v0=(p.A||{})[k0]||0; ups.push(...gainXP(r.id,Math.round(T1.xp*I.xp*fm*(0.85+Math.random()*0.3)*(1+((G.fac&&G.fac.lab)||0)*0.05)),T1.a));
+    const v1=(p.A||{})[k0]||0; if(v1>v0) ags.push(`${p.name} ${ATTR[k0]} +${v1-v0}`); });
+  const parts=[]; if(ags.length) parts.push(ags.join(", ")); if(rest.length) parts.push(L(`휴식 ${rest.join(", ")}`,`Rest ${rest.join(", ")}`));
+  if(ups.length) parts.push(L(`성장 ${ups.join(", ")}`,`Growth ${ups.join(", ")}`)); if(parts.length) b.push(L("개인 훈련: ","Individual training: ")+parts.join(" | ")+"."); }
+let itOpen=false;
+function itrainHTML(){ const I=TRAIN_INT[trainPlan().int]; const set=G.roster.filter(r=>itp(r.id).k!=="none").length;
+  const rows=G.roster.map(r=>{ const p=P(r.id), o=itp(r.id), A=p.A||{}, T1=ITRAIN[o.k]||ITRAIN.none; const ags=(p.prof||[]).map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);
+    return `<tr><td style="white-space:nowrap">${ricon(p.role,13)} <b>${plink(r.id)}</b></td>${["fight","util","stab","iq"].map(k=>`<td class="num" style="${T1.a&&T1.a.includes(k)?"color:"+T1.c+";font-weight:700":""}">${A[k]??"-"}</td>`).join("")}<td>${fatBadge(r.fat)}</td>
+      <td><select onchange="setITrain('${esc(r.id)}',this.value)" style="border-left:3px solid ${T1.c}">${Object.keys(ITRAIN).map(k=>`<option value="${k}" ${o.k===k?"selected":""}>${ITRAIN[k].n}</option>`).join("")}</select>
+      ${o.k==="agent"?`<select onchange="setIAg('${esc(r.id)}',this.value)">${ags.map(([v,i])=>`<option value="${i}" ${o.ag===i?"selected":""}>${agNm(DB.agents[i])} ${v}</option>`).join("")}</select>`:""}</td></tr>`; }).join("");
+  return `<details class="fold" ${itOpen?"open":""} ontoggle="itOpen=this.open"><summary><b>개인 훈련</b><span class="fsum">${set?`${set}명 진행 중`:"설정 없음"} | 팀 훈련 날 함께 진행, 팀 훈련 강도(${I.n}) 적용</span></summary>
+    <div class="itlegend">${Object.keys(ITRAIN).filter(k=>k!=="none").map(k=>`<span style="--c:${ITRAIN[k].c}"><b>${ITRAIN[k].n}</b> ${ITRAIN[k].d} <em>피로 ${ITRAIN[k].fat>0?"+":""}${ITRAIN[k].fat<0?ITRAIN[k].fat:Math.round(ITRAIN[k].fat*I.fat)}</em></span>`).join("")}</div>
+    <div style="overflow-x:auto"><table class="tbl itbl"><tr><th>선수</th><th>교전</th><th>유틸</th><th>안정</th><th>판단</th><th>피로</th><th>개인 훈련</th></tr>${rows}</table></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><span class="mute" style="font-size:12px;align-self:center">전체 적용</span>${Object.keys(ITRAIN).filter(k=>k!=="agent").map(k=>`<button class="sbtn" onclick="setITrainAll('${k}')">${ITRAIN[k].n}</button>`).join("")}</div>
+    <p class="mute" style="font-size:12px;margin-top:6px">개인 훈련은 팀 훈련에 더해져서 피로가 쌓입니다. 피로 70 이상이면 효율 25%, 85 이상이면 50% 감소. 부상 선수는 건너뜁니다.</p></details>`; }
+(function(){ const st=document.createElement("style"); st.textContent=`.itlegend{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;margin:6px 0 10px}.itlegend span{font-size:11.5px;color:var(--mute);border-left:3px solid var(--c);padding:3px 8px;background:rgba(255,255,255,.03)}.itlegend b{color:#eee;margin-right:4px}.itlegend em{font-style:normal;color:#aaa;margin-left:4px}
+.itbl select{background:#111;color:#eee;border:1px solid #333;padding:3px 5px;font-size:12px;margin:1px 2px}`; document.head.appendChild(st); })();
 function fatState(f){ return f>=85?{t:"탈진",c:"var(--red)"}:f>=70?{t:"과로",c:"#f97316"}:f>=45?{t:"피곤",c:"#f5c542"}:{t:"양호",c:"var(--mint)"}; }
 function fatBadge(f){ f=Math.round(f||0); const s=fatState(f); return `<span class="fatb" style="--fc:${s.c}"><i style="width:${f}%"></i><b>${f}</b><em>${s.t}</em></span>`; }
 let trOpen=false;
@@ -10428,7 +10463,7 @@ function openGuide(){ $("#md").style.setProperty("--c","var(--red)");
 #coachTip .ctip:hover{border-color:#555}#coachTip .ctip b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#coachTip .gdl{flex:none}`; document.head.appendChild(s); })();
 
 function squadHTML(){ 
-  const trainBox=guideHTML(true)+trainHTML();
+  const trainBox=guideHTML(true)+trainHTML()+itrainHTML();
   const rows=G.roster.map((r,i)=>{ const p=P(r.id),s=p.s;
     return `<tr data-tip="${esc(statTip(r.id))}"><td>${i<5?'<span class="st-tag" style="color:var(--mint);border-color:var(--mint)">주전</span>':'<span class="st-tag">벤치</span>'}</td>
       <td style="white-space:nowrap">${ricon(p.role,14)} <b>${plink(r.id)}</b>${injTag(r)}${i<5&&iglOf(starters().map(x=>x.id),G.team)===r.id?' <span class="iglb">IGL</span>':""}</td><td style="white-space:nowrap">${ROLE[p.role].k}</td><td class="num">${p.ovr}</td><td class="num lk" onclick="openPlayer('${esc(r.id)}')" style="color:${scoutInfo(r.id)?"#93B4FF":"#666"}">${potText(r.id)}</td><td class="num" title="IGL ${iglFitLabel(iglVal(p))}" style="color:${iglVal(p)>=66?"var(--mint)":""}">${p.A.iq??"-"}</td><td class="num">${(G.apps||{})[r.id]||0}</td>
@@ -16436,7 +16471,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v2.08 · 12/04 14:05";
+const APP_VER="VCT MANAGE v2.09 · 12/04 14:22";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
