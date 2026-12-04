@@ -11583,14 +11583,15 @@ const M_CITIES=[["Osaka","PA"],["Busan","PA"],["Jakarta","PA"],["Manila","PA"],[
 function evCity(k,yr){ if(!G||!G.sea) return null; yr=yr||G.sea.yr; if(CITY_FIX[yr]&&CITY_FIX[yr][k]) return CITY_FIX[yr][k]; G.cities=G.cities||{}; let c=G.cities[yr];
   /* v1.13 Pacific and China are both Asia: a year's three events go to three continents (Asia / Europe / Americas),
      and a Masters never follows another Masters on the same continent (last year's Masters 2 -> this year's Masters 1) */
-  if(c&&(c.v||0)<4&&yr===G.sea.yr&&G.sea.pi>=1){ c.v=4; }
-  if(!c||(c.v||0)<4){ const prev=G.cities[yr-1]||CITY_FIX[yr-1]||{}, last=Object.values(prev), sh=a=>a.filter(x=>!last.includes(x[0])).sort(()=>Math.random()-.5);
-    const cont=r=>r==="PA"||r==="CN"?"AS":r==="EM"?"EU":"AM", cityCont=n=>{ const x=M_CITIES.concat(CH_CITIES).find(y=>y[0]===n); return x?cont(x[1]):null; };
-    const chR=CH_ROT[(yr-2028+400)%4], ch=sh(CH_CITIES).find(x=>x[1]===chR)||sh(CH_CITIES)[0], cc=cont(ch[1]), lastM=cityCont(prev.M2);
+  if(c&&(c.v||0)<5&&yr===G.sea.yr&&G.sea.pi>=1){ c.v=5; }
+  if(!c||(c.v||0)<5){ const prev=G.cities[yr-1]||CITY_FIX[yr-1]||{}, last=Object.values(prev), sh=a=>a.filter(x=>!last.includes(x[0])).sort(()=>Math.random()-.5);
+    /* continent by city: Riot's EMEA has Middle East cities (Dubai, Riyadh) that are in Asia */
+    const ME=["Dubai","Riyadh","Abu Dhabi","Doha","Jeddah"], cont=x=>ME.includes(x[0])?"AS":x[1]==="PA"||x[1]==="CN"?"AS":x[1]==="EM"?"EU":"AM", cityCont=n=>{ const x=M_CITIES.concat(CH_CITIES).find(y=>y[0]===n); return x?cont(x):null; };
+    const chR=CH_ROT[(yr-2028+400)%4], ch=sh(CH_CITIES).find(x=>x[1]===chR)||sh(CH_CITIES)[0], cc=cont(ch), lastM=cityCont(prev.M2);
     const left=["AS","EU","AM"].filter(x=>x!==cc); let ca=left[Math.random()<0.5?0:1], cb=left.find(x=>x!==ca); if(ca===lastM){ const t=ca; ca=cb; cb=t; }
-    const pick=ct=>sh(M_CITIES).find(x=>cont(x[1])===ct)||sh(M_CITIES)[0];
+    const pick=ct=>sh(M_CITIES).find(x=>cont(x)===ct)||sh(M_CITIES)[0];
     const m1=pick(ca), m2=pick(cb);
-    c=G.cities[yr]={M1:m1[0],M2:m2[0],CH:ch[0],v:4}; } return c[k]; }
+    c=G.cities[yr]={M1:m1[0],M2:m2[0],CH:ch[0],v:5}; } return c[k]; }
 function v27(){ return !!(G&&G.v27); }
 (function(){ const P_=k=>PHASES.find(p=>p.k===k); const m1=P_("M1"), m2=P_("M2"), ch=P_("CH"), s1=P_("S1"), s2=P_("S2");
   const def=(o,key,f)=>Object.defineProperty(o,key,{get:f,set(){},configurable:true});
@@ -16788,7 +16789,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.13 「베테랑의 부재」 · 12/04 22:51";
+const APP_VER="VCT MANAGE v1.14 「베테랑의 부재」 · 12/04 22:53";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
