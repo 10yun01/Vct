@@ -6372,6 +6372,35 @@ body.ui-tab .calbtn{width:32px}
 </style>
 <style id="mobFix">
 html.ovlock,html.ovlock body{overflow:hidden!important;overscroll-behavior:none}
+/* v1.25 GM interview */
+.ivBox{padding:22px 24px;max-width:640px}
+.ivTop{display:flex;align-items:center;gap:12px;font-size:12px;letter-spacing:.12em;color:#aab;text-transform:uppercase;margin-bottom:16px}
+.ivLive{color:#ff4655;font-weight:700;animation:ivb 1.2s infinite}@keyframes ivb{50%{opacity:.35}}
+.ivStep{margin-left:auto;font-family:ui-monospace,monospace}
+.ivQ{display:flex;gap:14px;align-items:flex-start;margin-bottom:16px}.ivQ p{margin:0;font-size:17px;line-height:1.6;font-weight:600}
+.ivMic{flex:none;width:34px;height:34px;display:grid;place-items:center;background:#ff4655;color:#fff;font-weight:800;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.ivOpts{display:flex;flex-direction:column;gap:8px}
+.ivOpt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:12px 14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1);border-left:3px solid #555;color:#eee;cursor:pointer;font-size:14px;line-height:1.55;transition:.15s}
+.ivOpt b{color:#ff4655;font-family:ui-monospace,monospace}.ivOpt:hover{border-left-color:#ff4655;background:rgba(255,70,85,.08);transform:translateX(3px)}
+.ivReact{display:flex;flex-direction:column;gap:6px;padding:12px 14px;background:rgba(255,255,255,.04);border-left:3px solid #f5c542;font-size:14px;line-height:1.6}
+/* v1.25 club select restyle */
+#select{background:radial-gradient(1200px 600px at 15% -10%,rgba(255,70,85,.16),transparent 60%),radial-gradient(900px 500px at 100% 0,rgba(245,197,66,.06),transparent 60%),#08090d}
+#select .shead{align-items:flex-end;padding-bottom:18px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:18px}
+#select .brand small{font:700 11px ui-monospace,monospace;letter-spacing:.28em;color:#ff4655}
+#select .brand h1{font:400 clamp(40px,5.4vw,68px)/1 Anton,Impact,sans-serif;letter-spacing:.01em;margin:6px 0 8px;text-transform:uppercase}
+#select .brand p{color:#9aa1ad}
+#select .stamp{font:600 11px ui-monospace,monospace;letter-spacing:.08em;color:#9aa1ad;border:1px solid rgba(255,255,255,.12);padding:6px 10px}
+#select .grid{gap:16px}
+#select .card{display:flex;flex-direction:column;align-items:center;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.08);border-top:3px solid var(--c);border-left:1px solid rgba(255,255,255,.08);border-radius:6px;padding:16px 14px 14px;transition:transform .18s,box-shadow .18s,border-color .18s;overflow:hidden}
+#select .card:before{content:"";position:absolute;inset:0 0 auto 0;height:140px;background:radial-gradient(160px 110px at 50% 0,color-mix(in srgb,var(--c) 28%,transparent),transparent 70%);pointer-events:none}
+#select .card:hover{transform:translateY(-5px);border-color:color-mix(in srgb,var(--c) 70%,transparent);box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 0 1px color-mix(in srgb,var(--c) 40%,transparent)}
+#select .card .logo{position:relative;width:74%;border:0;background:transparent;border-radius:6px}
+#select .card .logo img{filter:drop-shadow(0 6px 16px rgba(0,0,0,.6))}
+#select .card .nm{font-size:16px;margin-top:12px;letter-spacing:.01em}
+#select .card .cfaces{margin-top:10px;min-height:96px}
+#select .card .cocard{margin-top:auto;width:100%;border:0;border-top:1px solid rgba(255,255,255,.08);background:transparent;padding-top:10px;border-radius:0}
+#select .card .flag{border-radius:3px;font-size:9.5px;letter-spacing:.08em}
+#select .tabs .tab{border-radius:4px}
 /* v1.21 home screen */
 #modeScreen{color:#f2f2f2}
 .hsWrap{position:relative;min-height:100%;width:100%;display:flex;flex-direction:column;padding:22px clamp(16px,5vw,64px) 54px;box-sizing:border-box;
@@ -8797,6 +8826,52 @@ function curTeamTag(p){ if(G&&G.acad&&acadRos().includes(p.id)) return L("내 �
 function teamOf(id){ if(G){ if(G.roster.some(r=>r.id===id)) return G.team; for(const k in G.rosters) if(G.rosters[k].includes(id)) return k; } return null; }
 function allPlayers(){ return Object.values(DB.players).concat(G&&G.gen?Object.values(G.gen):[]); }
 function rosterOf(k){ return G&&G.rosters&&G.rosters[k] ? G.rosters[k] : T(k).roster; }
+/* ===== v1.25 end-of-season GM interview: 3 questions, each answer moves the dressing room ===== */
+function gmIvSeason(){ const yr=G.gmIv.yr, h=(G.sea.hist||[]).filter(x=>x.startsWith(yr+" ")), wins=h.filter(x=>/우승|Champions$/.test(x)&&!/준우승/.test(x)).length, ch=h.find(x=>/Champions/.test(x))||"";
+  const good=wins>=1||/우승|준우승|3위|4위/.test(ch); return {h,wins,good,ch}; }
+function gmIvStar(){ const st=G.roster.slice().sort((a,b)=>(P(b.id).ovr+expOf(P(b.id))/10)-(P(a.id).ovr+expOf(P(a.id))/10)); return st[0]?st[0].id:null; }
+function gmIvQs(){ const se=gmIvSeason(), star=gmIvStar(), sn=star?P(star).name:"";
+  const all=(d)=>({mor:d}), Qs=[];
+  Qs.push(se.good?{q:`${G.gmIv.yr} 시즌을 ${se.wins?`우승 ${se.wins}회`:"좋은 성적"}로 마쳤습니다. 성공의 비결은 무엇이라 보십니까?`,
+    o:[{t:"선수들이 다 했습니다. 저는 뒤에서 도왔을 뿐입니다.",e:{mor:6,fans:3},r:"선수단이 단장의 말에 고마워합니다."},
+       {t:"아직 멀었습니다. 이 정도로 만족하면 내년은 없습니다.",e:{mor:-2,board:6},r:"프런트는 만족했지만 선수들은 조금 서운해합니다."},
+       {t:"제가 짠 운영과 영입이 맞아떨어졌습니다.",e:{mor:-5,fame:3},r:"단장 이름값은 올랐지만 라커룸 분위기가 싸늘합니다."}]}
+   :{q:`${G.gmIv.yr} 시즌은 기대에 못 미쳤습니다. 가장 큰 원인은 무엇입니까?`,
+    o:[{t:"전부 제 책임입니다. 선수들은 최선을 다했습니다.",e:{mor:6,board:-6},r:"선수들이 단장을 믿고 따릅니다. 프런트 신뢰는 떨어졌습니다."},
+       {t:"솔직히 선수들 집중력이 부족했습니다.",e:{mor:-7,board:4},r:"공개 비판에 선수단 사기가 크게 떨어졌습니다."},
+       {t:"변명하지 않겠습니다. 젊은 선수 위주로 다시 만들겠습니다.",e:{young:6,vet:-5},r:"신예들은 기회를 기대하고, 베테랑들은 불안해합니다."}]});
+  if(star) Qs.push({q:`팬들은 ${sn} 선수의 거취를 궁금해합니다. 어떻게 생각하십니까?`,
+    o:[{t:`${sn}은(는) 우리 팀의 심장입니다. 무조건 함께 갑니다.`,e:{star:14,mor:-1},r:`${sn}이(가) 크게 감동했습니다. 다른 선수들은 약간 질투합니다.`},
+       {t:"한 명이 아니라 팀 전체가 주인공입니다.",e:{mor:3},r:"선수단 전체가 고르게 힘을 얻었습니다."},
+       {t:"좋은 제안이 오면 이적도 열어두겠습니다.",e:{star:-18,fans:-2},r:`${sn}이(가) 크게 실망했습니다. 팬들도 술렁입니다.`}]});
+  Qs.push({q:"다음 시즌 목표를 한마디로 말씀해 주세요.",
+    o:[{t:"Champions 우승입니다. 그 아래는 실패입니다.",e:{mor:4,fans:4,board:-3},r:"선수들 눈빛이 달라졌습니다. 기대치도 그만큼 올라갔습니다."},
+       {t:"한 단계씩 올라가겠습니다. 국제대회 진출이 먼저입니다.",e:{mor:2,board:3},r:"차분하고 현실적인 목표에 모두가 고개를 끄덕입니다."},
+       {t:"신예를 키워 오래 강한 팀을 만들겠습니다.",e:{young:5,vet:-3,fame:1},r:"신예들은 의욕에 불타고, 베테랑들은 자리를 걱정합니다."}]});
+  return {Qs,star}; }
+function gmIvApply(e,star){ const ch=[]; G.roster.forEach(r=>{ let d=e.mor||0; const ex=expOf(P(r.id));
+    if(e.young&&ex<50) d+=e.young; if(e.vet&&ex>=VET_EXP) d+=e.vet; if(star&&r.id===star&&e.star) d+=e.star; if(d) setMor(r,d); });
+  if(e.fans) addFans(e.fans*5000); if(e.fame) addFame(e.fame); if(e.board&&G.cob) G.cob.tr=Math.max(0,Math.min(100,G.cob.tr+e.board)); }
+function gmIvOpen(){ if(!G||!G.gmIv||G.gmIv.done) return; const iv=G.gmIv, {Qs,star}=gmIvQs(); if(iv.q>=Qs.length){ gmIvFinish(); return; }
+  const Q=Qs[iv.q], t=T(G.team);
+  $("#md").style.setProperty("--c","#ff4655");
+  $("#md").innerHTML=`<div class="ivBox"><div class="ivTop"><span class="ivLive">● LIVE</span><span>${esc(t.name)} ${L("단장 시즌 결산 인터뷰","GM end-of-season interview")}</span><span class="ivStep">${iv.q+1} / ${Qs.length}</span></div>
+    <div class="ivQ"><span class="ivMic">Q</span><p>${esc(Q.q)}</p></div>
+    <div class="ivOpts">${Q.o.map((o,i)=>`<button class="ivOpt" onclick="gmIvAnswer(${i})"><b>${"ABC"[i]}</b><span>${esc(o.t)}</span></button>`).join("")}</div>
+    <p class="mute" style="font-size:12px;margin-top:12px">${L("답변에 따라 선수단 사기, 팬, 프런트 신뢰가 달라집니다.","Your answers move squad morale, fans and board trust.")}</p></div>`;
+  $("#ov").classList.add("on"); }
+function gmIvAnswer(i){ const iv=G.gmIv, {Qs,star}=gmIvQs(), Q=Qs[iv.q], o=Q.o[i]; if(!o) return;
+  const before=G.roster.reduce((t,r)=>t+morOf(r),0)/Math.max(1,G.roster.length);
+  gmIvApply(o.e,star); const after=G.roster.reduce((t,r)=>t+morOf(r),0)/Math.max(1,G.roster.length), dv=Math.round(after-before);
+  iv.a.push({q:Q.q,t:o.t,r:o.r,d:dv}); iv.q++; save();
+  $("#md").innerHTML=`<div class="ivBox"><div class="ivTop"><span class="ivLive">● LIVE</span><span>${L("반응","Reaction")}</span><span class="ivStep">${iv.q} / ${Qs.length}</span></div>
+    <div class="ivQ"><span class="ivMic" style="background:#f5c542;color:#111">A</span><p>"${esc(o.t)}"</p></div>
+    <div class="ivReact"><b style="color:${dv>0?"var(--mint)":dv<0?"var(--red)":"#ccc"}">${L("선수단 평균 사기","Squad morale")} ${dv>0?"+":""}${dv}</b><span>${esc(o.r)}</span></div>
+    <div class="foot" style="margin-top:14px"><span></span><button class="go cut" onclick="${iv.q>=Qs.length?"gmIvFinish()":"gmIvOpen()"}">${iv.q>=Qs.length?L("인터뷰 마치기","Finish"):L("다음 질문","Next question")}</button></div></div>`; }
+function gmIvFinish(){ const iv=G.gmIv; if(!iv) return; iv.done=true; const d=iv.a.reduce((t,x)=>t+x.d,0);
+  try{ txNews(`${T(G.team).name} 단장 시즌 결산 인터뷰: "${(iv.a[iv.a.length-1]||{}).t||""}"`); }catch(e){}
+  G.log=(G.log||[]); G.log.push(`단장 인터뷰 종료 (선수단 사기 ${d>=0?"+":""}${d})`); closeM(); save(); renderAll();
+  toast(L(`인터뷰 종료. 선수단 사기 ${d>=0?"+":""}${d}`,`Interview over. Squad morale ${d>=0?"+":""}${d}`)); }
 function txNews(s){ G.tx=(G.tx||[]).concat([s]).slice(-14);
   const m=s.match(/^(.*?) 우승: (.+?)(!| \(|$)/); if(m){ const t=DB.teams.find(x=>x.name===m[2])||(typeof T2X!=="undefined"?Object.values(T2X).find(x=>x.name===m[2]):null); if(t&&G.sea){ G.seaTN=G.seaTN||{}; const ky=G.sea.yr+"|"+t.key; G.seaTN[ky]=(G.seaTN[ky]||[]).concat([m[1].trim()]); } if(t&&!t.t2){ G.seaTitles=G.seaTitles||{}; const w=/Champions/.test(m[1])?5:/Masters/i.test(m[1])?3:2; G.seaTitles[t.key]=(G.seaTitles[t.key]||0)+w; } } }
 function aiPick(k,onlyT2,genOnly){
@@ -10267,7 +10342,8 @@ function renderDock(){
 function renderAll(){ trackTeams(); if(FAST) return; bgSync(); renderTop(); renderRoster(); renderRight(); renderBrief(); renderGo(); renderDock(); renderTicker(); if(curTab!=="lobby") openSheet(curTab,true);
   if(G.mEv&&!G.pendingTrophy&&!G.awardShow&&!$("#ov").classList.contains("on")) setTimeout(()=>{ if(G&&G.mEv&&!$("#ov").classList.contains("on")) openMEv(); },350);
   if(G.jobShow&&(G.jobs||[]).length&&!G.awardShow&&!G.pendingTrophy&&!G.mEv&&!$("#ov").classList.contains("on")) setTimeout(()=>{ if(G&&G.jobShow&&!$("#ov").classList.contains("on")) openJobs(); },700);
-  if(G.awardShow&&!G.pendingTrophy){ const y=G.awardShow; G.awardShow=null; save(); setTimeout(()=>openAwards(y),500); } }
+  if(G.awardShow&&!G.pendingTrophy){ const y=G.awardShow; G.awardShow=null; save(); setTimeout(()=>openAwards(y),500); }
+  else if(G.gmIv&&!G.gmIv.done&&!G.pendingTrophy&&!G.mEv&&!$("#ov").classList.contains("on")) setTimeout(()=>{ if(G&&G.gmIv&&!G.gmIv.done&&!$("#ov").classList.contains("on")) gmIvOpen(); },900); }
 function togglePanel(id){
   const p=$("#"+id); p.classList.toggle("closed");
   const c=p.classList.contains("closed");
@@ -11969,6 +12045,7 @@ function advancePhase(){
   try{ aiGrowPass(); }catch(e){ console.error(e); }
   if(G.sea.pi===0){ try{ roleShift(L); }catch(e){ console.error(e); } G.sea.yr++; L.push(`${G.sea.yr} 시즌이 시작됐습니다.`); try{ rotateMaps(L); }catch(e){ console.error(e); } if((G.jobs||[]).length){ G.jobs=[]; L.push("단장 제의 기간이 끝났습니다."); } }
   try{ const nk=PHASES[G.sea.pi].k; if(v27()&&["KO","S1","S2"].includes(nk)) L.push(...oqRun(nk)); }catch(e){ console.error(e); }
+  try{ if(PHASES[G.sea.pi].type==="off") G.gmIv={yr:G.sea.yr,q:0,a:[]}; }catch(e){}
   const out=L.concat(startPhase(false));
   /* the Kickoff opener is always mid-January (the KO phase itself opens in November with the transfer window) */
   try{ if(PHASES[G.sea.pi].k==="KO"&&G.sea.next==="match"){ const t=absOf(G.sea.yr,1,18)-absNow(); if(t>G.dday) G.dday=t; G.twin=Math.max(0,G.dday-1); } }catch(e){ console.error(e); }   /* transfer window stays open until the day before the opener */
@@ -16956,7 +17033,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.24 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/05 16:03";
+const APP_VER="VCT MANAGE v1.25 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/05 16:13";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
