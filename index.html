@@ -9221,7 +9221,7 @@ function custDefLogo(tag){ const cv=document.createElement("canvas"); cv.width=c
 
 /* title screen: version badge + what's new in this update */
 const PATCH_NOTES=[["소통이 더 중요해졌습니다. IGL 언어 문제는 감점, 영어 회화/팀 언어 수업 개인 훈련 추가","Communication matters more: IGL language penalty, new English / team-language training"],
-  ["스테이지 1·2: 6팀 2개 조 → 플레이인 → 8팀 플레이오프. 매 리그 전 Road to VCT(3승 진출, 상위 4팀)","Stages 1-2: two groups of 6, play-in, 8-team playoffs. Road to VCT (3 wins, top 4) before every league"],
+  ["스테이지 1·2: 6팀 2개 조 → 플레이인 → 8팀 플레이오프. 매 리그 전 Road to VCT(8팀 2승 스위스, 상위 4팀)","Stages 1-2: two groups of 6, play-in, 8-team playoffs. Road to VCT (8 teams, 2 wins, top 4) before every league"],
   ["상금 즉시 입금, 코치 역할 이동·감독 강등, Cloud9 해체","Prize money paid instantly, move coaches between roles / demote the head coach, Cloud9 disbanded"]]
 function verParts(){ let v=""; try{ v=APP_VER; }catch(e){} const m=/v(\d+(?:\.\d+)*)\s*(「[^」]*」)?/.exec(v||""); return m?{n:m[1],sub:(m[2]||"").replace(/[「」]/g,"")}:null; }
 function verBadge(){ const v=verParts(); if(!v) return ""; return `<div style="display:flex;align-items:center;gap:8px"><span class="no-tr" style="font:700 13px ui-monospace,monospace;padding:4px 9px;border-radius:6px;background:#ff4655;color:#fff">v${v.n}</span>${v.sub?`<span class="no-tr" style="font-weight:700;font-size:15px;color:#f5c542;letter-spacing:.02em">${esc(v.sub)}</span>`:""}</div>`; }
@@ -17194,7 +17194,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.2.14 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/05 20:05";
+const APP_VER="VCT MANAGE v1.2.15 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/05 20:13";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
@@ -17205,6 +17205,11 @@ const APP_VER="VCT MANAGE v1.2.14 「저는 해외에 나가서 당당하게 영
 /* ================= OPEN QUALIFIER / OPEN PLAYOFFS (VCT 2027) =================
    Partners always play. The other 4 spots of each league go through a simulated open bracket
    (Bo3 Swiss: 3 wins in, 3 losses out, first 4 to 3 wins) among the region's non-partner clubs, before Kickoff, Stage 1 and Stage 2. */
+/* v1.2.15 Road to VCT is an 8-team, 2-win Swiss in every region: 2-0 x2 and 2-1 x2 qualify, exactly 4, no byes or tiebreakers.
+   Strongest 8 of the pool take part (our club always gets its seat); a short pool is topped up with the best remaining Challengers clubs */
+function oqTrim8(pool,r){ const mine=pool.includes(G.team); pool.sort((a,b)=>tStr(b)-tStr(a));
+  if(pool.length<8){ let more=[]; try{ more=t2AllLgs().filter(x=>x.reg===r).flatMap(x=>x.keys).filter(k=>T(k)&&T(k).t2&&!t2Acad(k)&&(rosterOf(k)||[]).length>=5&&!pool.includes(k)).sort((a,b)=>tStr(b)-tStr(a)); }catch(e){} while(pool.length<8&&more.length) pool.push(more.shift()); }
+  const keep=pool.slice(0,8); if(mine&&!keep.includes(G.team)){ keep[7]=G.team; } pool.length=0; pool.push(...keep); return pool; }
 function oqChallengers(r){ let lgs=[]; try{ lgs=t2AllLgs().filter(x=>x.reg===r); }catch(e){ return []; } const out=[]; const pi=G.sea.pi;
   lgs.forEach(x=>{ let pts={}; try{ pts=bgPts(x.lg,Math.max(0,pi-1)); }catch(e){} const keys=x.keys.filter(k=>T(k)&&T(k).t2&&!t2Acad(k)&&(rosterOf(k)||[]).length>=5);
     keys.sort((a,b)=>((pts[b]||0)-(pts[a]||0))||(tStr(b)-tStr(a))).slice(0,2).forEach(k=>out.push(k)); }); return out; }
@@ -17221,13 +17226,13 @@ function oqRun(k){ if(!v27()) return []; const out=[], yr=G.sea.yr, name="Road t
   regs.forEach(r=>{ const pool=DB.teams.filter(t=>t.region===r&&!t.t2&&!t.custom&&!t.partner&&!t.oqOnly).map(t=>t.key);
     /* v2.15 no Ascension: the only way up from Challengers is Road to VCT. Each Challengers league in the region sends its best 2 clubs
        (circuit points so far this season, or squad strength before the first split); academies and short rosters stay home. */
-    const ch=oqChallengers(r); ch.forEach(x=>{ if(!pool.includes(x)) pool.push(x); }); const rec={}; pool.forEach(x=>rec[x]={w:0,l:0});
+    const ch=oqChallengers(r); ch.forEach(x=>{ if(!pool.includes(x)) pool.push(x); }); oqTrim8(pool,r); const rec={}; pool.forEach(x=>rec[x]={w:0,l:0});
     /* v1.27 our club plays its own Road to VCT: the region's Swiss waits for us (rtvStart / rtvResult) */
     if(r===my&&pool.includes(G.team)&&!G.sea.noRtv){ G.sea.rtvP={k,r,name,yr,pool,rec,ch}; return; }
     /* v1.2 Road to VCT: Swiss, 3 wins in / 3 losses out. The first 4 clubs to reach 3 wins qualify and the Swiss stops there;
        if more than the free slots hit 3 wins in the same round, fewer losses first, then Buchholz (opponents' wins) */
     const games=[], opp={}; pool.forEach(x=>opp[x]=[]); let q=[];
-    for(let rd=0;rd<9;rd++){ const alive=pool.filter(x=>rec[x].w<3&&rec[x].l<3); if(alive.length<2) break; const g={};
+    for(let rd=0;rd<9;rd++){ const alive=pool.filter(x=>rec[x].w<2&&rec[x].l<2); if(alive.length<2) break; const g={};
       alive.forEach(x=>{ const kk=rec[x].w+"-"+rec[x].l; (g[kk]=g[kk]||[]).push(x); }); const keys=Object.keys(g).sort().reverse(); let carry=null;
       keys.forEach(kk=>{ const a=g[kk].sort(()=>Math.random()-.5); if(carry){ a.unshift(carry); carry=null; } if(a.length%2) carry=a.pop();
         for(let i=0;i+1<a.length;i+=2){ const pre=`${rec[a[i]].w}-${rec[a[i]].l}`, m=simAI(a[i],a[i+1],3); rec[m.w].w++; rec[m.l].l++; opp[a[i]].push(a[i+1]); opp[a[i+1]].push(a[i]); games.push([m.w,m.l,m.s,rd,pre]); } });
@@ -17239,7 +17244,7 @@ function oqRun(k){ if(!v27()) return []; const out=[], yr=G.sea.yr, name="Road t
     try{ q.filter(x=>T(x)&&T(x).t2).forEach(x=>oqPromote(x,r,q,out,r===my)); }catch(e){ console.error(e); }
     G.oq[r]=q; G.oqLog[yr+"|"+k+"|"+r]={q,rec,games,ch};
     if(r===my) out.push(L(`${yr} ${name} (${REG[r].n}) 통과: ${q.map(x=>T(x).name).join(", ")}.`,`${yr} ${name} (${REG[r].n}) qualified: ${q.map(x=>T(x).name).join(", ")}.`,`${yr} ${name}通過: ${q.map(x=>T(x).name).join("、")}`,`${yr} ${name}晋级: ${q.map(x=>T(x).name).join("、")}`)); });
-  if(G.sea.rtvP&&G.sea.rtvP.k===k){ out.push(L(`${yr} ${name}: 우리 팀이 직접 나갑니다. 스위스 Bo3, 3승이면 본선, 3패면 탈락. 먼저 3승한 4팀만 ${({KO:"킥오프",S1:"스테이지 1",S2:"스테이지 2"})[k]}에 나갑니다.`,`${yr} ${name}: we play it ourselves. Bo3 Swiss, 3 wins in, 3 losses out; the first 4 to 3 wins make the league.`)); return out; }
+  if(G.sea.rtvP&&G.sea.rtvP.k===k){ out.push(L(`${yr} ${name}: 우리 팀이 직접 나갑니다. 8팀 스위스 Bo3, 2승이면 본선, 2패면 탈락. 2승한 4팀만 ${({KO:"킥오프",S1:"스테이지 1",S2:"스테이지 2"})[k]}에 나갑니다.`,`${yr} ${name}: we play it ourselves. 8-team Bo3 Swiss, 2 wins in, 2 losses out; the 4 teams with 2 wins make the league.`)); return out; }
   if(!T(G.team).partner&&G.oq[my]&&G.oqLog[yr+"|"+k+"|"+my]){ const r=G.oq[my].includes(G.team), x=G.oqLog[yr+"|"+k+"|"+my].rec[G.team]||{w:0,l:0};
     out.push(r?L(`우리 팀은 ${name}에서 ${x.w}승 ${x.l}패로 본선 진출권을 따냈습니다!`,`We came through the ${name} (${x.w}-${x.l})!`,`${name}を${x.w}勝${x.l}敗で突破！`,`我们以${x.w}胜${x.l}负通过${name}！`)
       :L(`우리 팀은 ${name}에서 ${x.w}승 ${x.l}패로 탈락해 이번 대회에 나가지 못합니다. 다음 Road to VCT에서 다시 도전합니다.`,`We fell in the ${name} (${x.w}-${x.l}) and miss this event. Next chance: the next Road to VCT.`,`${name}で${x.w}勝${x.l}敗で敗退。今大会は出場できません。`,`我们在${name}中以${x.w}胜${x.l}负出局，无缘本次赛事。`));
@@ -17249,7 +17254,7 @@ function oqRun(k){ if(!v27()) return []; const out=[], yr=G.sea.yr, name="Road t
 function rtvStart(L){ const P0=G.sea.rtvP; const v=G.sea.rtv={k:P0.k,r:P0.r,name:P0.name,yr:P0.yr,pool:P0.pool,rec:P0.rec,ch:P0.ch,opp:{},games:[],q:[],rd:0,cur:null};
   v.pool.forEach(x=>v.opp[x]=[]); G.oqLog=G.oqLog||{}; G.oqLog[v.yr+"|"+v.k+"|"+v.r]={q:v.q,rec:v.rec,games:v.games,ch:v.ch,live:true}; delete G.sea.rtvP;
   return rtvNext(L); }
-function rtvAlive(v){ return v.pool.filter(x=>v.rec[x].w<3&&v.rec[x].l<3); }
+function rtvAlive(v){ return v.pool.filter(x=>v.rec[x].w<2&&v.rec[x].l<2); }
 function rtvPlayRound(v,me){ const alive=rtvAlive(v); if(alive.length<2) return null; const g={}; alive.forEach(x=>{ const kk=v.rec[x].w+"-"+v.rec[x].l; (g[kk]=g[kk]||[]).push(x); });
   const keys=Object.keys(g).sort().reverse(); let carry=null, mine=null;
   keys.forEach(kk=>{ const a=g[kk].sort(()=>Math.random()-.5); if(me&&a.includes(me)&&a.length%2){ const i=a.indexOf(me); if(i===a.length-1&&a.length>1){ a[i]=a[0]; a[0]=me; } } if(carry){ a.unshift(carry); carry=null; } if(a.length%2) carry=a.pop();
@@ -17262,8 +17267,8 @@ function rtvCloseRound(v){ v.rd++; }
 /* v1.2.14 everyone plays the Swiss out (3 wins or 3 losses). Slots go by record (3-0, then 3-1, then 3-2);
    when a record group has more teams than slots left, that group plays Bo3 tiebreakers until it fits */
 function rtvBh(v,x){ return (v.opp[x]||[]).reduce((t,o)=>t+v.rec[o].w,0); }
-function rtvSeedTB(v){ const w3=v.pool.filter(x=>v.rec[x].w>=3), q=[]; let tb=null;
-  for(let l=0;l<3&&!tb;l++){ const g=w3.filter(x=>v.rec[x].l===l); if(!g.length) continue; if(q.length+g.length<=4) q.push(...g); else tb={cand:g.slice(),need:4-q.length}; }
+function rtvSeedTB(v){ const w3=v.pool.filter(x=>v.rec[x].w>=2), q=[]; let tb=null;
+  for(let l=0;l<2&&!tb;l++){ const g=w3.filter(x=>v.rec[x].l===l); if(!g.length) continue; if(q.length+g.length<=4) q.push(...g); else tb={cand:g.slice(),need:4-q.length}; }
   if(!tb&&q.length<4) v.pool.filter(x=>!q.includes(x)).sort((a,b)=>(v.rec[b].w-v.rec[b].l)-(v.rec[a].w-v.rec[a].l)||rtvBh(v,b)-rtvBh(v,a)||tStr(b)-tStr(a)).forEach(x=>{ if(q.length<4) q.push(x); });
   v.q.length=0; v.q.push(...q); v.tb=tb; v.tbr=0; }
 function rtvTB(v,me,L,late){ const tb=v.tb; if(!tb) return null;
@@ -17274,7 +17279,7 @@ function rtvTB(v,me,L,late){ const tb=v.tb; if(!tb) return null;
     v.tbr++; }
   v.q.push(...tb.cand); v.tb=null; return null; }
 function rtvNext(L){ const v=G.sea.rtv, me=G.team, x=v.rec[me];
-  while(x.w<3&&x.l<3&&v.rd<9){ const r=rtvPlayRound(v,me); if(!r) break;
+  while(x.w<2&&x.l<2&&v.rd<9){ const r=rtvPlayRound(v,me); if(!r) break;
     if(r.mine){ v.cur=r.mine; setFixture({opp:r.mine.opp,label:`${v.name} ${v.rd+1}${L_("라운드","R","R","轮")} (${x.w}-${x.l})`,bo:3,po:false},v.rd===0?7:3);
       L.push(L_(`${v.name} ${v.rd+1}라운드: ${T(r.mine.opp).name}전 (현재 ${x.w}승 ${x.l}패)`,`${v.name} round ${v.rd+1}: vs ${T(r.mine.opp).name} (${x.w}-${x.l})`)); return L; }
     rtvCloseRound(v); }
@@ -17299,14 +17304,14 @@ function rtvFinish(L){ const v=G.sea.rtv, me=G.team;
   G.oq=G.oq||{}; G.oq[v.r]=v.q; G.oqLog[v.yr+"|"+v.k+"|"+v.r]={q:v.q,rec:v.rec,games:v.games,ch:v.ch,rvEnd:v.rvEnd||0};
   const ok=v.q.includes(me), x=v.rec[me]||{w:0,l:0};
   if(!(v.rvEnd>absNow())){ L.push(...out); L.push(L_(`${v.yr} ${v.name} (${REG[v.r].n}) 통과: ${v.q.map(t=>T(t).name).join(", ")}.`,`${v.yr} ${v.name} qualified: ${v.q.map(t=>T(t).name).join(", ")}.`)); }
-  L.push(ok?L_(`우리 팀은 ${v.name}에서 ${x.w}승 ${x.l}패로 본선 진출권을 따냈습니다!`,`We came through the ${v.name} (${x.w}-${x.l})!`):x.w>=3?L_(`우리 팀은 ${v.name}에서 ${x.w}승 ${x.l}패를 기록했지만 타이브레이커/순위에서 밀려 탈락했습니다.`,`We went ${x.w}-${x.l} in the ${v.name} but missed out in the tiebreak.`):L_(`우리 팀은 ${v.name}에서 ${x.w}승 ${x.l}패로 탈락했습니다. 다음 Road to VCT에서 다시 도전합니다.`,`We fell in the ${v.name} (${x.w}-${x.l}).`));
+  L.push(ok?L_(`우리 팀은 ${v.name}에서 ${x.w}승 ${x.l}패로 본선 진출권을 따냈습니다!`,`We came through the ${v.name} (${x.w}-${x.l})!`):x.w>=2?L_(`우리 팀은 ${v.name}에서 ${x.w}승 ${x.l}패를 기록했지만 타이브레이커에서 밀려 탈락했습니다.`,`We went ${x.w}-${x.l} in the ${v.name} but missed out in the tiebreak.`):L_(`우리 팀은 ${v.name}에서 ${x.w}승 ${x.l}패로 탈락했습니다. 다음 Road to VCT에서 다시 도전합니다.`,`We fell in the ${v.name} (${x.w}-${x.l}).`));
   try{ txNews(`${T(me).name}, ${v.name} ${ok?"통과":"탈락"}`); }catch(e){}
   delete G.sea.rtv; return L.concat(startPhase(false)); }
 function oqHTML(){ if(!v27()||!G||!G.oqLog) return ""; const my=T(G.team).region, yr=G.sea.yr; const ks=Object.keys(G.oqLog).filter(x=>x.startsWith(yr+"|")&&x.endsWith("|"+my)); if(!ks.length) return "";
   const k=ks[ks.length-1], o=G.oqLog[k], nm="Road to VCT "+({KO:L("킥오프","Kickoff"),S1:L("스테이지 1","Stage 1"),S2:L("스테이지 2","Stage 2")}[k.split("|")[1]]||"");
   /* rounds simulated ahead stay hidden until their day: records and the qualified list come from what has been played so far */
   const pend=o.rvEnd>absNow(), vr={}; Object.keys(o.rec).forEach(x=>vr[x]={w:0,l:0}); (o.games||[]).forEach(g=>{ if(g[5]>absNow()) return; if(vr[g[0]]) vr[g[0]].w++; if(vr[g[1]]) vr[g[1]].l++; });
-  const R=pend?vr:o.rec, Q=pend?o.q.filter(x=>R[x].w>=3):o.q, OUT=pend?Object.keys(R).filter(x=>R[x].l>=3):Object.keys(o.rec).filter(x=>!o.q.includes(x));
+  const R=pend?vr:o.rec, Q=pend?o.q.filter(x=>R[x].w>=2):o.q, OUT=pend?Object.keys(R).filter(x=>R[x].l>=2):Object.keys(o.rec).filter(x=>!o.q.includes(x));
   const rows=Object.keys(o.rec).sort((a,b)=>(Q.includes(b)?1:0)-(Q.includes(a)?1:0)||(R[b].w-R[b].l)-(R[a].w-R[a].l));
   let swb=""; try{ const cols=[]; const nR=Math.max(0,...(o.games||[]).filter(g=>typeof g[3]==="number").map(g=>g[3]+1)); (o.games||[]).forEach(g=>{ if(g[3]==null) return; const hid=g[5]>absNow(), ci=g[3]==="TB"?nR:g[3]; (cols[ci]=cols[ci]||[]).push({a:g[0],b:g[1],w:hid?null:g[0],sa:hid?null:Math.max(g[2][0],g[2][1]),sb:hid?null:Math.min(g[2][0],g[2][1]),bo:3,title:g[4]||"",src:[]}); });
     if(cols.length) swb=bkSwissGen(cols.filter(Boolean),pend?null:Q,OUT,x=>`${R[x].w}-${R[x].l}`,L("본선 진출","Qualified","本戦進出","晋级"),L("탈락","Out","敗退","淘汰")); }catch(e){ console.error(e); }
