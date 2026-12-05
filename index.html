@@ -10600,29 +10600,49 @@ function advance0(){ if(!G||!G.sea) return;
   if(!FAST&&(G.stovePop||[]).length) setTimeout(stoveShow,450);
 }
 /* ===== v1.26 uniform sponsors: pick a brand for each spot on the jersey ===== */
-const SPON_TYPE={"HEXA ENERGY":"media","NORTHGRID":"win","PIXELFORGE":"scrim"};
+const SPON_TYPE={"HEXA ENERGY":"media","NORTHGRID":"win","PIXELFORGE":"scrim"}; /* bump() keys used by events */
 const SP_SLOTS=[{k:"main",n:"가슴 메인",en:"Front chest",m:1.6,need:0},{k:"back",n:"등 상단",en:"Upper back",m:1.1,need:46},{k:"sleeveL",n:"왼팔 소매",en:"Left sleeve",m:0.9,need:56},
   {k:"sleeveR",n:"오른팔 소매",en:"Right sleeve",m:0.9,need:68},{k:"chest",n:"가슴 보조",en:"Chest badge",m:0.8,need:78},{k:"collar",n:"목 뒤",en:"Collar",m:0.7,need:88}];
 const SP_TIER={S:{need:80,f:2,c:"#f5c542"},A:{need:62,f:1.6,c:"#ff8a3d"},B:{need:45,f:1.3,c:"#60a5fa"},C:{need:0,f:1,c:"#9ca3af"}};
+/* v1.27 parody brands of real companies (names slightly changed), 36 sponsors */
 const SPON_POOL=[
-  {n:"MERIDIAN MOTORS",d:"자동차",t:"S",base:34000,c:"#c0392b",g:"M",desc:"프리미엄 전기차 브랜드. 정상급 구단의 메인 스폰서를 찾습니다."},
-  {n:"AURORA BANK",d:"금융",t:"S",base:33000,c:"#2563eb",g:"A",desc:"글로벌 디지털 은행. 국제대회 노출을 최우선으로 봅니다."},
-  {n:"SKYLINE AIR",d:"항공사",t:"S",base:32000,c:"#0ea5e9",g:"S",desc:"원정 이동을 함께하는 공식 항공 파트너."},
-  {n:"HEXA ENERGY",d:"에너지 드링크",t:"A",base:26000,c:"#f59e0b",g:"H",type:"media",desc:"e스포츠 대표 에너지 드링크. 미디어 활동을 좋아합니다."},
-  {n:"NORTHGRID",d:"통신사",t:"A",base:25000,c:"#10b981",g:"N",type:"win",desc:"초저지연 네트워크. 이기는 팀과 함께합니다."},
-  {n:"VOLTCORE",d:"PC 하드웨어",t:"A",base:24000,c:"#8b5cf6",g:"V",desc:"고성능 그래픽카드와 PC 부품."},
-  {n:"ZENITH PAY",d:"간편결제",t:"A",base:23000,c:"#14b8a6",g:"Z",desc:"팬 굿즈 결제 파트너."},
-  {n:"ORBIT MOBILE",d:"스마트폰",t:"A",base:24000,c:"#3b82f6",g:"O",desc:"선수 브이로그를 찍는 공식 스마트폰."},
-  {n:"PIXELFORGE",d:"게이밍 기어",t:"B",base:17000,c:"#ef4444",g:"P",type:"scrim",desc:"마우스와 키보드. 연습량을 중요하게 봅니다."},
-  {n:"LUMEN WEAR",d:"스포츠 의류",t:"B",base:16000,c:"#f472b6",g:"L",desc:"선수단 트레이닝복 제작."},
-  {n:"KAIRO CHAIRS",d:"게이밍 체어",t:"B",base:15000,c:"#64748b",g:"K",desc:"장시간 연습을 위한 의자."},
-  {n:"STRATA CLOUD",d:"클라우드",t:"B",base:16000,c:"#6366f1",g:"S",desc:"전술 분석 데이터 저장소."},
-  {n:"BYTEBITE",d:"음식 배달",t:"B",base:15000,c:"#f97316",g:"B",desc:"야식 배달 앱. 팬 이벤트를 자주 엽니다."},
-  {n:"TASKNEST",d:"협업 툴",t:"C",base:10000,c:"#22c55e",g:"T",desc:"성장하는 구단과 스태프를 위한 협업 보드."},
-  {n:"GLINT OPTICS",d:"블루라이트 안경",t:"C",base:9000,c:"#a855f7",g:"G",desc:"눈 건강을 지키는 게이밍 안경."},
-  {n:"RIDGE WATER",d:"생수",t:"C",base:9000,c:"#38bdf8",g:"R",desc:"경기장 공식 생수."},
-  {n:"PULSE SNACK",d:"과자",t:"C",base:8500,c:"#eab308",g:"P",desc:"경기 중계 광고로 유명한 과자 브랜드."},
-  {n:"FLUXCAM",d:"웹캠",t:"C",base:9500,c:"#ec4899",g:"F",desc:"스트리머용 웹캠."}];
+  {n:"MERCEDEZ-BENS",d:"자동차",t:"S",base:36000,c:"#111827",g:"M",desc:"독일 명차 브랜드. 세계 정상급 구단만 찾습니다."},
+  {n:"SAMSONG",d:"전자",t:"S",base:35000,c:"#1d4ed8",g:"S",desc:"스마트폰부터 모니터까지. 아시아 최대 전자 기업."},
+  {n:"MASTERCART",d:"결제",t:"S",base:34000,c:"#ea580c",g:"M",desc:"글로벌 카드 결제 네트워크. 국제대회 공식 파트너를 노립니다."},
+  {n:"NVIDEO",d:"그래픽카드",t:"S",base:34000,c:"#65a30d",g:"N",desc:"게이밍 GPU의 왕. 최고 프레임을 내는 팀을 원합니다."},
+  {n:"RED BOLL",d:"에너지 드링크",t:"S",base:33000,c:"#dc2626",g:"R",type:"media",desc:"날개를 달아주는 에너지 드링크."},
+  {n:"COCA-KOLA",d:"음료",t:"S",base:33000,c:"#b91c1c",g:"C",desc:"전 세계에서 가장 유명한 탄산음료."},
+  {n:"HYUNDEI",d:"자동차",t:"S",base:32000,c:"#1e3a8a",g:"H",desc:"한국 대표 자동차 그룹."},
+  {n:"MONSTAR ENERGY",d:"에너지 드링크",t:"A",base:27000,c:"#16a34a",g:"M",type:"media",desc:"발톱 자국 로고의 에너지 드링크."},
+  {n:"LOGITEK G",d:"게이밍 기어",t:"A",base:26000,c:"#0891b2",g:"G",type:"scrim",desc:"프로 선수 점유율 1위 마우스."},
+  {n:"INTELL",d:"CPU",t:"A",base:26000,c:"#2563eb",g:"i",desc:"PC의 심장. 안정적인 성능을 강조합니다."},
+  {n:"AMB RYZEN",d:"CPU",t:"A",base:25000,c:"#e11d48",g:"A",desc:"가성비 끝판왕 프로세서."},
+  {n:"SK TELECON",d:"통신사",t:"A",base:25000,c:"#ef4444",g:"S",type:"win",desc:"5G 네트워크. 이기는 팀과 함께합니다."},
+  {n:"VERIZAN",d:"통신사",t:"A",base:25000,c:"#dc2626",g:"V",type:"win",desc:"북미 최대 통신사."},
+  {n:"NYKE",d:"스포츠 의류",t:"A",base:26000,c:"#111111",g:"N",desc:"그냥 해. 선수단 유니폼 파트너."},
+  {n:"ADIDOS",d:"스포츠 의류",t:"A",base:25000,c:"#1f2937",g:"A",desc:"세 줄 로고의 스포츠 브랜드."},
+  {n:"STATE FARN",d:"보험",t:"A",base:24000,c:"#b91c1c",g:"S",desc:"북미 리그 단골 보험사."},
+  {n:"SECRETLAP",d:"게이밍 체어",t:"A",base:23000,c:"#0f172a",g:"S",desc:"프로들이 앉는 의자."},
+  {n:"KIO MOTORS",d:"자동차",t:"A",base:24000,c:"#334155",g:"K",desc:"젊은 감성의 자동차 브랜드."},
+  {n:"VIZA",d:"결제",t:"A",base:24000,c:"#1e40af",g:"V",desc:"어디서나 받아주는 카드."},
+  {n:"HYPER-Z",d:"게이밍 헤드셋",t:"B",base:18000,c:"#dc2626",g:"H",type:"scrim",desc:"가성비 게이밍 헤드셋."},
+  {n:"RAZOR",d:"게이밍 기어",t:"B",base:18000,c:"#22c55e",g:"R",type:"scrim",desc:"초록 뱀 로고의 게이밍 기어."},
+  {n:"CORSIAR",d:"PC 부품",t:"B",base:17000,c:"#facc15",g:"C",desc:"RGB 메모리와 케이스."},
+  {n:"ALIENWHERE",d:"게이밍 PC",t:"B",base:17000,c:"#14b8a6",g:"A",desc:"외계인 로고의 게이밍 노트북."},
+  {n:"LENOVA LEGION",d:"노트북",t:"B",base:16000,c:"#e11d48",g:"L",desc:"대회 공식 노트북."},
+  {n:"SHOPPY",d:"쇼핑 앱",t:"B",base:16000,c:"#f97316",g:"S",desc:"동남아 최대 쇼핑 앱."},
+  {n:"UBAR EATS",d:"음식 배달",t:"B",base:15000,c:"#16a34a",g:"U",desc:"팬 이벤트에 자주 쿠폰을 뿌립니다."},
+  {n:"PIZZA HUTT",d:"피자",t:"B",base:15000,c:"#b91c1c",g:"P",desc:"경기 날 단체 주문 1순위."},
+  {n:"DORITOZ",d:"과자",t:"B",base:14000,c:"#ea580c",g:"D",desc:"시청자 이벤트로 유명한 과자."},
+  {n:"MOUNTAIN DUE",d:"음료",t:"B",base:15000,c:"#84cc16",g:"M",type:"media",desc:"게이머 전용 음료로 유명합니다."},
+  {n:"KFD CHICKEN",d:"치킨",t:"C",base:10000,c:"#dc2626",g:"K",desc:"경기 끝나면 치킨."},
+  {n:"BAEMIN-GO",d:"음식 배달",t:"C",base:9500,c:"#06b6d4",g:"B",desc:"한국 배달 앱."},
+  {n:"COUPANK",d:"쇼핑",t:"C",base:10000,c:"#f43f5e",g:"C",desc:"로켓처럼 빠른 배송."},
+  {n:"NAVAR",d:"포털",t:"C",base:9500,c:"#22c55e",g:"N",desc:"한국 대표 포털과 스트리밍 플랫폼."},
+  {n:"TWITCHY",d:"스트리밍",t:"C",base:9500,c:"#9333ea",g:"T",type:"media",desc:"보라색 스트리밍 플랫폼."},
+  {n:"DISCORDE",d:"메신저",t:"C",base:9000,c:"#6366f1",g:"D",desc:"팀 보이스챗의 표준."},
+  {n:"GATORAID",d:"스포츠 음료",t:"C",base:9000,c:"#f97316",g:"G",desc:"갈증 해소 스포츠 음료."},
+  {n:"BENQUE ZOWIE",d:"모니터",t:"C",base:9500,c:"#e11d48",g:"Z",type:"scrim",desc:"대회 공식 모니터."}];
 function spDef(n){ return SPON_POOL.find(x=>x.n===n)||{n,d:"",t:"C",base:10000,c:"#888",g:(n||"?")[0]}; }
 const SP_OBJ={win:{n:x=>`공식 경기 ${x}승`,b:6},games:{n:x=>`공식 경기 ${x}경기 출전`,b:10},media:{n:x=>`미디어 활동 ${x}회`,b:30},scrim:{n:x=>`스크림 ${x}회`,b:35},
   playoff:{n:x=>`플레이오프 진출 ${x}회`,b:1},intl:{n:x=>`국제대회 ${x}회 출전`,b:1},title:{n:x=>`우승 ${x}회`,b:1},fans:{n:x=>`팬 ${x.toLocaleString()}명 늘리기`,b:250000}};
@@ -11402,7 +11422,7 @@ function clubHTML(){
 function upgrade(k){ facFix(); if(G.fac[k]>=FAC_MAX) return toast("이미 최대 레벨입니다."); const c=upCost(k); if(G.budget<c) return toast("자금이 부족합니다."); snap(`${FAC.find(x=>x.k===k).n} 업그레이드`); const from=G.fac[k]; G.budget-=c; G.fac[k]++; G.log.push(`${FAC.find(x=>x.k===k).n} Lv.${G.fac[k]} 업그레이드`); renderAll(); save(); upgradeFX(k,from,G.fac[k],c); }
 function merch(){ if(merchUsed()>=merchCap()) return toast(`이번 시즌 굿즈 제작 한도(${merchCap()}회)를 다 썼습니다.`); if(G.budget<40000) return toast("자금이 부족합니다."); G.merch.n++; snap("굿즈 제작"); G.budget-=40000; const r=Math.round(G.fans*0.42); G.budget+=r; addFame(1); toast(`굿즈 판매 수익 ${short(r)}`); G.log.push(`굿즈 판매 ${short(r)}`); renderAll(); save(); }
 function resign(i){ const s=G.sponsors[i]; if(s.signed) return toast("이미 이번 시즌 재계약을 마쳤습니다."); s.pay=Math.round(s.pay*(1+G.fame/400)); s.signed=true; toast(`${s.n} 재계약 완료`); renderAll(); save(); }
-function leagueHTML(){ return leagueHTML0()+(()=>{ try{ return oqHTML(); }catch(e){ console.error(e); return ""; } })(); }
+function leagueHTML(){ const oq=(()=>{ try{ return oqHTML(); }catch(e){ console.error(e); return ""; } })(); return (G.sea&&G.sea.ph&&G.sea.ph.rtv)?oq+leagueHTML0():leagueHTML0()+oq; }
 function leagueHTML0(){ const r=T(G.team).region; const aw=Object.keys(G.awards||{}); return `<div class="legbox" style="--c:var(--${r})"><b>VCT ${REG[r].n}</b> ${LEAGUE_INTRO[r]}</div>`+(aw.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px"><span class="mute" style="font-size:12px;align-self:center">시즌 시상식</span>${aw.map(y=>`<button class="sbtn" onclick="openAwards(${y})">${y} 어워즈</button>`).join("")}</div>`:"")+seasonHTML(); }
 
 /* ---------- settings ---------- */
@@ -12104,6 +12124,7 @@ function startPhase(first){
   const ph0=curPhase(), my=T(G.team).region, ph={k:ph0.k,round:0,st:{},po:null,out:false,done:false};
   G.evLog=[]; G.evK={};
   G.sea.ph=ph; const L=[];
+  if(G.sea.rtvP&&G.sea.rtvP.k===ph0.k){ ph.rtv=true; ph.sched=[]; return rtvStart(L); }
   try{ if(v27()&&!T(G.team).partner){ const pay={KO:100000,S1:100000,S2:100000,M1:200000,M2:200000,CH:400000}[ph0.k]; const inF=ph0.type==="league"?myLeagueTeams().includes(G.team):(G.sea.q[ph0.k]||[]).includes(G.team);
     if(pay&&inF){ G.budget+=pay; L.push(L_(`비파트너 출전 지원금 ${short(pay)} 지급 (Riot 2027 규정)`,`Non-partner participation payment ${short(pay)} (Riot 2027 rules)`,`非パートナー出場支援金 ${short(pay)}`,`非合作伙伴参赛补助 ${short(pay)}`)); } } }catch(e){ console.error(e); }
   if(ph0.type==="league"&&v27()&&!myLeagueTeams().includes(G.team)){ bgLeague(ph0,ph,L); }
@@ -12187,6 +12208,7 @@ function simLeagueRound(skip){
     for(let i=0;i+1<rest.length;i+=2){ const r=simAI(rest[i],rest[i+1],3); ph.st[r.w].w++; ph.st[r.l].l++; ph.st[r.w].md+=r.s[0]-r.s[1]; ph.st[r.l].md-=r.s[0]-r.s[1]; } });
 }
 function seasonResult(win,ms){
+  if(G.sea.ph&&G.sea.ph.rtv) return rtvResult(win,ms);
   try{ recordMy(win,ms); }catch(e){ console.error(e); }
   if(G.hg&&G.hg.live&&G.sea.fx&&G.sea.fx.hg) return hgResult(win,ms);
   if(G.ewc&&G.ewc.live&&G.sea.fx&&G.sea.fx.ewc) return ewResult(win,ms);
@@ -17125,7 +17147,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.26 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/05 16:30";
+const APP_VER="VCT MANAGE v1.27 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/05 18:37";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
@@ -17153,6 +17175,8 @@ function oqRun(k){ if(!v27()) return []; const out=[], yr=G.sea.yr, name="Road t
     /* v2.15 no Ascension: the only way up from Challengers is Road to VCT. Each Challengers league in the region sends its best 2 clubs
        (circuit points so far this season, or squad strength before the first split); academies and short rosters stay home. */
     const ch=oqChallengers(r); ch.forEach(x=>{ if(!pool.includes(x)) pool.push(x); }); const rec={}; pool.forEach(x=>rec[x]={w:0,l:0});
+    /* v1.27 our club plays its own Road to VCT: the region's Swiss waits for us (rtvStart / rtvResult) */
+    if(r===my&&pool.includes(G.team)&&!G.sea.noRtv){ G.sea.rtvP={k,r,name,yr,pool,rec,ch}; return; }
     /* v1.2 Road to VCT: Swiss, 3 wins in / 3 losses out. The first 4 clubs to reach 3 wins qualify and the Swiss stops there;
        if more than the free slots hit 3 wins in the same round, fewer losses first, then Buchholz (opponents' wins) */
     const games=[], opp={}; pool.forEach(x=>opp[x]=[]); let q=[];
@@ -17167,11 +17191,48 @@ function oqRun(k){ if(!v27()) return []; const out=[], yr=G.sea.yr, name="Road t
     try{ q.filter(x=>T(x)&&T(x).t2).forEach(x=>oqPromote(x,r,q,out,r===my)); }catch(e){ console.error(e); }
     G.oq[r]=q; G.oqLog[yr+"|"+k+"|"+r]={q,rec,games,ch};
     if(r===my) out.push(L(`${yr} ${name} (${REG[r].n}) 통과: ${q.map(x=>T(x).name).join(", ")}.`,`${yr} ${name} (${REG[r].n}) qualified: ${q.map(x=>T(x).name).join(", ")}.`,`${yr} ${name}通過: ${q.map(x=>T(x).name).join("、")}`,`${yr} ${name}晋级: ${q.map(x=>T(x).name).join("、")}`)); });
-  if(!T(G.team).partner){ const r=G.oq[my].includes(G.team), x=G.oqLog[yr+"|"+k+"|"+my].rec[G.team]||{w:0,l:0};
+  if(G.sea.rtvP&&G.sea.rtvP.k===k){ out.push(L(`${yr} ${name}: 우리 팀이 직접 나갑니다. 스위스 Bo3, 3승이면 본선, 3패면 탈락. 먼저 3승한 4팀만 ${({KO:"킥오프",S1:"스테이지 1",S2:"스테이지 2"})[k]}에 나갑니다.`,`${yr} ${name}: we play it ourselves. Bo3 Swiss, 3 wins in, 3 losses out; the first 4 to 3 wins make the league.`)); return out; }
+  if(!T(G.team).partner&&G.oq[my]&&G.oqLog[yr+"|"+k+"|"+my]){ const r=G.oq[my].includes(G.team), x=G.oqLog[yr+"|"+k+"|"+my].rec[G.team]||{w:0,l:0};
     out.push(r?L(`우리 팀은 ${name}에서 ${x.w}승 ${x.l}패로 본선 진출권을 따냈습니다!`,`We came through the ${name} (${x.w}-${x.l})!`,`${name}を${x.w}勝${x.l}敗で突破！`,`我们以${x.w}胜${x.l}负通过${name}！`)
       :L(`우리 팀은 ${name}에서 ${x.w}승 ${x.l}패로 탈락해 이번 대회에 나가지 못합니다. 다음 Road to VCT에서 다시 도전합니다.`,`We fell in the ${name} (${x.w}-${x.l}) and miss this event. Next chance: the next Road to VCT.`,`${name}で${x.w}勝${x.l}敗で敗退。今大会は出場できません。`,`我们在${name}中以${x.w}胜${x.l}负出局，无缘本次赛事。`));
     try{ txNews(`${T(G.team).name}, ${name} ${r?"통과":"탈락"}`); }catch(e){} }
   return out; }
+/* ===== v1.27 Road to VCT played by us: Bo3 Swiss, 3 wins in / 3 losses out, first 4 to 3 wins qualify ===== */
+function rtvStart(L){ const P0=G.sea.rtvP; const v=G.sea.rtv={k:P0.k,r:P0.r,name:P0.name,yr:P0.yr,pool:P0.pool,rec:P0.rec,ch:P0.ch,opp:{},games:[],q:[],rd:0,cur:null};
+  v.pool.forEach(x=>v.opp[x]=[]); G.oqLog=G.oqLog||{}; G.oqLog[v.yr+"|"+v.k+"|"+v.r]={q:v.q,rec:v.rec,games:v.games,ch:v.ch,live:true}; delete G.sea.rtvP;
+  return rtvNext(L); }
+function rtvAlive(v){ return v.pool.filter(x=>!v.q.includes(x)&&v.rec[x].w<3&&v.rec[x].l<3); }
+function rtvPlayRound(v,me){ const alive=rtvAlive(v); if(alive.length<2) return null; const g={}; alive.forEach(x=>{ const kk=v.rec[x].w+"-"+v.rec[x].l; (g[kk]=g[kk]||[]).push(x); });
+  const keys=Object.keys(g).sort().reverse(); let carry=null, mine=null;
+  keys.forEach(kk=>{ const a=g[kk].sort(()=>Math.random()-.5); if(me&&a.includes(me)&&a.length%2){ const i=a.indexOf(me); if(i===a.length-1&&a.length>1){ a[i]=a[0]; a[0]=me; } } if(carry){ a.unshift(carry); carry=null; } if(a.length%2) carry=a.pop();
+    for(let i=0;i+1<a.length;i+=2){ const pre=`${v.rec[a[i]].w}-${v.rec[a[i]].l}`;
+      if(me&&(a[i]===me||a[i+1]===me)){ mine={opp:a[i]===me?a[i+1]:a[i],pre}; continue; }
+      MCTX={ev:"RTV",reg:v.r,stage:v.name}; const m=simAI(a[i],a[i+1],3); MCTX=null; v.rec[m.w].w++; v.rec[m.l].l++; v.opp[a[i]].push(a[i+1]); v.opp[a[i+1]].push(a[i]); v.games.push([m.w,m.l,m.s,v.rd,pre]); } });
+  if(carry) v.rec[carry].w++;
+  return {mine}; }
+function rtvCloseRound(v){ const bh=x=>v.opp[x].reduce((t,o)=>t+v.rec[o].w,0);
+  v.pool.filter(x=>!v.q.includes(x)&&v.rec[x].w>=3).sort((a,b)=>v.rec[a].l-v.rec[b].l||bh(b)-bh(a)||tStr(b)-tStr(a)).forEach(x=>{ if(v.q.length<4) v.q.push(x); }); v.rd++; }
+function rtvNext(L){ const v=G.sea.rtv, me=G.team, x=v.rec[me];
+  while(v.q.length<4&&!v.q.includes(me)&&x.w<3&&x.l<3&&v.rd<7){ const r=rtvPlayRound(v,me); if(!r) break;
+    if(r.mine){ v.cur=r.mine; setFixture({opp:r.mine.opp,label:`${v.name} ${v.rd+1}${L_("라운드","R","R","轮")} (${x.w}-${x.l})`,bo:3,po:false},v.rd===0?7:3);
+      L.push(L_(`${v.name} ${v.rd+1}라운드: ${T(r.mine.opp).name}전 (현재 ${x.w}승 ${x.l}패)`,`${v.name} round ${v.rd+1}: vs ${T(r.mine.opp).name} (${x.w}-${x.l})`)); return L; }
+    rtvCloseRound(v); }
+  return rtvFinish(L); }
+function rtvResult(win,ms){ const v=G.sea.rtv, L=[]; if(!v||!v.cur) return L; const me=G.team, o=v.cur.opp, w=win?me:o, l=win?o:me;
+  v.rec[w].w++; v.rec[l].l++; v.opp[me].push(o); v.opp[o].push(me); v.games.push([w,l,ms&&ms.length?[Math.max(ms[0],ms[1]),Math.min(ms[0],ms[1])]:[2,1],v.rd,v.cur.pre]); v.cur=null;
+  rtvCloseRound(v); const x=v.rec[me];
+  L.push(win?L_(`${v.name} 승리! (${x.w}승 ${x.l}패)`,`${v.name} win! (${x.w}-${x.l})`):L_(`${v.name} 패배. (${x.w}승 ${x.l}패)`,`${v.name} loss. (${x.w}-${x.l})`));
+  return rtvNext(L); }
+function rtvFinish(L){ const v=G.sea.rtv, me=G.team;
+  for(let i=0;i<8&&v.q.length<4;i++){ if(!rtvPlayRound(v,null)) break; rtvCloseRound(v); }
+  v.pool.filter(x=>!v.q.includes(x)).sort((a,b)=>(v.rec[b].w-v.rec[b].l)-(v.rec[a].w-v.rec[a].l)||tStr(b)-tStr(a)).forEach(x=>{ if(v.q.length<4) v.q.push(x); });
+  const out=[]; try{ v.q.filter(x=>T(x)&&T(x).t2).forEach(x=>oqPromote(x,v.r,v.q,out,true)); }catch(e){ console.error(e); }
+  G.oq=G.oq||{}; G.oq[v.r]=v.q; G.oqLog[v.yr+"|"+v.k+"|"+v.r]={q:v.q,rec:v.rec,games:v.games,ch:v.ch};
+  const ok=v.q.includes(me), x=v.rec[me]||{w:0,l:0};
+  L.push(...out); L.push(L_(`${v.yr} ${v.name} (${REG[v.r].n}) 통과: ${v.q.map(t=>T(t).name).join(", ")}.`,`${v.yr} ${v.name} qualified: ${v.q.map(t=>T(t).name).join(", ")}.`));
+  L.push(ok?L_(`우리 팀은 ${v.name}에서 ${x.w}승 ${x.l}패로 본선 진출권을 따냈습니다!`,`We came through the ${v.name} (${x.w}-${x.l})!`):L_(`우리 팀은 ${v.name}에서 ${x.w}승 ${x.l}패로 탈락했습니다. 다음 Road to VCT에서 다시 도전합니다.`,`We fell in the ${v.name} (${x.w}-${x.l}).`));
+  try{ txNews(`${T(me).name}, ${v.name} ${ok?"통과":"탈락"}`); }catch(e){}
+  delete G.sea.rtv; return L.concat(startPhase(false)); }
 function oqHTML(){ if(!v27()||!G||!G.oqLog) return ""; const my=T(G.team).region, yr=G.sea.yr; const ks=Object.keys(G.oqLog).filter(x=>x.startsWith(yr+"|")&&x.endsWith("|"+my)); if(!ks.length) return "";
   const k=ks[ks.length-1], o=G.oqLog[k], nm="Road to VCT "+({KO:L("킥오프","Kickoff"),S1:L("스테이지 1","Stage 1"),S2:L("스테이지 2","Stage 2")}[k.split("|")[1]]||"");
   const rows=Object.keys(o.rec).sort((a,b)=>(o.q.includes(b)?1:0)-(o.q.includes(a)?1:0)||(o.rec[b].w-o.rec[b].l)-(o.rec[a].w-o.rec[a].l));
