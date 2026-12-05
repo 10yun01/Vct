@@ -6372,6 +6372,42 @@ body.ui-tab .calbtn{width:32px}
 </style>
 <style id="mobFix">
 html.ovlock,html.ovlock body{overflow:hidden!important;overscroll-behavior:none}
+/* v1.21 home screen */
+#modeScreen{color:#f2f2f2}
+.hsWrap{position:relative;min-height:100%;width:100%;display:flex;flex-direction:column;padding:22px clamp(16px,5vw,64px) 54px;box-sizing:border-box;
+  background:linear-gradient(90deg,rgba(6,8,12,.96) 0%,rgba(6,8,12,.86) 38%,rgba(6,8,12,.45) 70%,rgba(6,8,12,.7) 100%),linear-gradient(0deg,rgba(6,8,12,.95) 0%,rgba(6,8,12,0) 45%)}
+.hsWrap:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}
+.hsGlow{position:absolute;left:-10%;top:20%;width:60vw;height:60vw;max-width:780px;max-height:780px;background:radial-gradient(circle,rgba(255,70,85,.22),rgba(255,70,85,0) 65%);pointer-events:none}
+.hsSlash{position:absolute;right:-6vw;top:0;bottom:0;width:38vw;max-width:520px;background:linear-gradient(180deg,rgba(255,70,85,.0),rgba(255,70,85,.16));clip-path:polygon(35% 0,100% 0,100% 100%,0 100%);pointer-events:none;border-left:1px solid rgba(255,70,85,.35)}
+.hsTop{position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.hsBrand{font:700 11px/1 ui-monospace,monospace;letter-spacing:.24em;color:#cfd3da;display:flex;align-items:center;gap:10px}
+.hsDot{width:8px;height:8px;background:#ff4655;transform:rotate(45deg);box-shadow:0 0 12px #ff4655}
+.hsMain{position:relative;flex:1;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr);gap:clamp(20px,4vw,56px);align-items:center;max-width:1240px;width:100%;margin:0 auto;padding-top:clamp(20px,6vh,70px)}
+.hsKicker{font-size:12px;letter-spacing:.3em;color:#ff4655;font-weight:700;margin-bottom:10px}
+.hsTitle{font:400 clamp(64px,11vw,148px)/.86 Anton,Impact,sans-serif;letter-spacing:.01em;margin:0;text-shadow:0 8px 40px rgba(0,0,0,.6)}
+.hsVer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 0}
+.hsPill{font:700 13px ui-monospace,monospace;padding:5px 10px;background:#ff4655;color:#fff;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.hsSub{font-size:15px;font-weight:700;color:#f5c542}
+.hsLead{max-width:520px;color:#c7ccd4;font-size:15px;line-height:1.7;margin:18px 0 26px}
+.hsCta{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.hsPrimary{display:inline-flex;align-items:center;gap:18px;padding:16px 26px 16px 30px;background:#ff4655;color:#fff;border:0;font:700 17px/1 'Noto Sans KR',sans-serif;letter-spacing:.04em;cursor:pointer;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%);transition:transform .15s,background .15s}
+.hsPrimary i{font-style:normal;font-size:24px;line-height:0}
+.hsPrimary:hover{background:#ff5d6a;transform:translateX(3px)}
+.hsGhost{padding:14px 18px;background:rgba(255,255,255,.04);color:#dfe3ea;border:1px solid rgba(255,255,255,.18);font-size:14px;cursor:pointer;border-radius:2px}
+.hsGhost:hover{border-color:#fff}
+.hsLab{font-size:11px;letter-spacing:.24em;color:#8e95a1;font-weight:700;margin:0 0 10px;text-transform:uppercase}
+.hsLab span{color:#ff4655;margin-left:6px}
+.hsSlots{margin-top:30px;max-width:520px}
+.hsSlot{display:flex;align-items:center;gap:14px;width:100%;padding:10px 14px;margin-bottom:8px;background:rgba(10,12,18,.7);border:1px solid rgba(255,255,255,.08);border-left:3px solid #ff4655;color:#eee;text-align:left;cursor:pointer;transition:background .15s,transform .15s}
+.hsSlot:hover{background:rgba(255,70,85,.12);transform:translateX(3px)}
+.hsLogo{width:38px;height:38px;flex:none;display:grid;place-items:center}.hsLogo img{max-width:100%;max-height:100%}
+.hsSlotTx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.hsSlotTx b{font-size:15px}.hsSlotTx small{color:#8e95a1;font-size:12px}
+.hsGo{font-size:13px;color:#ff4655;font-weight:700;white-space:nowrap}
+.hsNews{background:rgba(10,12,18,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);border-top:2px solid #f5c542;padding:20px 22px}
+.hsNews .hsLab{color:#f5c542}
+.hsNote{display:flex;gap:14px;padding:12px 0;border-top:1px solid rgba(255,255,255,.06)}.hsNote:first-of-type{border-top:0}
+.hsNote span{font:700 12px ui-monospace,monospace;color:#ff4655;padding-top:3px}.hsNote p{margin:0;font-size:13.5px;line-height:1.6;color:#d7dbe2}
+@media (max-width:860px){ .hsBrand{letter-spacing:.14em;font-size:10px} .hsMain{grid-template-columns:1fr;align-items:start} .hsSlash{display:none} .hsWrap{background:linear-gradient(0deg,rgba(6,8,12,.97) 0%,rgba(6,8,12,.8) 55%,rgba(6,8,12,.55) 100%)} }
 #ov,#modeScreen{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 @keyframes pmBlink{50%{background:#f59e0b;color:#111}}
 @media (max-width:900px){
@@ -9082,12 +9118,25 @@ function verBadge(){ const v=verParts(); if(!v) return ""; return `<div style="d
 function patchBox(){ const v=verParts(); if(!v||!PATCH_NOTES.length) return ""; return `<div style="margin:0 0 18px;padding:10px 14px;border-left:3px solid #f5c542;background:rgba(10,10,14,.55);border-radius:6px;font-size:12.5px;line-height:1.75"><b style="color:#f5c542;letter-spacing:.06em">${L("이번 업데이트","WHAT'S NEW","アップデート","本次更新")}</b>${PATCH_NOTES.map(x=>`<div>· ${LANG==="ko"?x[0]:x[1]}</div>`).join("")}</div>`; }
 /* ================= MODE SCREEN (manager mode only) ================= */
 function scrMark(k){ try{ localStorage.setItem("vctmgr_scr",k); }catch(e){} }
-function modeOpen(){ scrMark("home"); closeM(); let el=$("#modeScreen"); if(!el){ document.body.insertAdjacentHTML("beforeend",'<div id="modeScreen" style="position:fixed;inset:0;z-index:45;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow:auto"></div>'); el=$("#modeScreen"); }
-  const card=(on,ttl,sub,desc,col)=>`<button onclick="${on}" style="text-align:left;padding:26px;min-height:220px;background:rgba(255,255,255,.03);border:1px solid ${col};border-radius:10px;color:#eee;cursor:pointer"><div style="font:700 34px Anton,sans-serif;letter-spacing:1px;color:${col}">${ttl}</div><div class="mute" style="font-size:13px;margin:4px 0 14px">${sub}</div><div style="font-size:14px;line-height:1.65">${desc}</div></button>`;
-  el.innerHTML=`<div style="max-width:860px;width:100%;margin:auto 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="font:700 44px Anton,sans-serif;letter-spacing:2px">VCT MANAGE</div>${verBadge()}</div><div class="modeLang" style="display:flex;align-items:center;gap:8px"><span class="mute no-tr" style="font-size:12px;letter-spacing:.08em">LANGUAGE</span>${langSeg()}</div></div><p class="mute" style="margin:0 0 14px">${L("구단을 골라 매니저 모드를 시작하세요.","Pick a club to start manager mode.","球団を選んでマネージャーモードを始めましょう。","选择俱乐部开始经理模式。")}</p>${patchBox()}
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px">
-      ${card("modeManager()",L("매니저 모드","MANAGER MODE","マネージャー","经理模式"),L("구단을 고르고 운영","Pick a club and run it","球団を選んで運営","选择俱乐部并经营"),L("단장이 되어 선수 영입, 연봉, 전술, 시설, 스폰서를 모두 직접 관리합니다.","As GM you handle signings, pay, tactics, facilities and sponsors.","GMとして全てを管理します。","作为经理管理一切。"),"#ff4655")}
-    </div><div style="margin-top:14px;text-align:center"><button class="ghost" onclick="xfOpen()" style="background:rgba(0,0,0,.55)">${L("다른 기기의 진행 불러오기 (코드 붙여넣기)","Load a save from another device (paste code)","別の端末の進行を読み込む (コード貼り付け)","读取其他设备的进度 (粘贴代码)")}</button></div><div id="modeCont" style="display:none"></div></div>`;
+function modeOpen(){ scrMark("home"); closeM(); let el=$("#modeScreen"); if(!el){ document.body.insertAdjacentHTML("beforeend",'<div id="modeScreen" style="position:fixed;inset:0;z-index:45;display:flex;overflow:auto"></div>'); el=$("#modeScreen"); }
+  /* v1.21 home screen: full-bleed arena, left hero column, saves shown right on the home screen */
+  const v=verParts()||{n:"",sub:""};
+  const slots=[1,2,3].map(n=>{ const m=slotMeta(n); if(!m) return ""; const t=T(m.team)||{}; const d=m.at?new Date(m.at):null;
+    return `<button class="hsSlot" onclick="modeLoad(${n})"><span class="hsLogo">${t.logo?`<img src="${t.logo}" alt="">`:""}</span><span class="hsSlotTx"><b>${esc(m.name||t.name||"")}</b><small>${L("슬롯","Slot")} ${n} · ${m.yr||""} ${L("시즌","season")}${m.w!=null?` · ${m.w}${L("승","W")} ${m.l}${L("패","L")}`:""}${d?` · ${d.getMonth()+1}/${d.getDate()}`:""}</small></span><span class="hsGo">${L("이어하기","Continue")} ›</span></button>`; }).join("");
+  el.innerHTML=`<div class="hsWrap"><div class="hsGlow"></div><div class="hsSlash"></div>
+    <header class="hsTop"><div class="hsBrand"><span class="hsDot"></span>VALORANT CHAMPIONS TOUR · MANAGER</div><div class="modeLang">${langSeg()}</div></header>
+    <main class="hsMain">
+      <section class="hsHero">
+        <div class="hsKicker">${L("프로게임단 매니지먼트","Pro team management","プロチーム運営","职业战队经营")}</div>
+        <h1 class="hsTitle">VCT<br>MANAGE</h1>
+        <div class="hsVer"><span class="hsPill">v${esc(v.n)}</span>${v.sub?`<span class="hsSub">${esc(v.sub)}</span>`:""}</div>
+        <p class="hsLead">${L("단장이 되어 선수 영입, 연봉, 전술, 시설, 스폰서를 직접 관리하고 Champions 트로피를 들어 올리세요.","Run a VCT club as GM: signings, pay, tactics, facilities and sponsors. Then lift the Champions trophy.","GMとしてクラブを運営し、Championsの頂点へ。","作为经理经营战队，冲击冠军。")}</p>
+        <div class="hsCta"><button class="hsPrimary" onclick="modeManager()"><span>${L("새 게임 시작","New game","新しく始める","开始新游戏")}</span><i>›</i></button>
+          <button class="hsGhost" onclick="xfOpen()">${L("다른 기기에서 불러오기","Load from another device","別の端末から読み込む","从其他设备读取")}</button></div>
+        ${slots?`<div class="hsSlots"><div class="hsLab">${L("저장된 게임","Saved games","セーブデータ","存档")}</div>${slots}</div>`:""}
+      </section>
+      ${PATCH_NOTES.length?`<aside class="hsNews"><div class="hsLab">${L("이번 업데이트","What's new","アップデート","本次更新")} <span>v${esc(v.n)}</span></div>${PATCH_NOTES.map((x,i)=>`<div class="hsNote"><span>${String(i+1).padStart(2,"0")}</span><p>${LANG==="ko"?x[0]:x[1]}</p></div>`).join("")}</aside>`:""}
+    </main></div><div id="modeCont" style="display:none"></div>`;
   el.style.display="flex"; }
 function modeContHTML(){ return [1,2,3].map(n=>{ const m=slotMeta(n); return m?`<button class="ghost" style="background:rgba(0,0,0,.55)" onclick="modeLoad(${n})">${L("매니저","Manager","マネージャー","经理")+" "+n} ${L("이어하기","continue","続ける","继续")}: ${esc(m.name||"")}</button>`:""; }).join(""); }
 function modeRefresh(){ }
@@ -16907,7 +16956,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.2 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/05 15:35";
+const APP_VER="VCT MANAGE v1.21 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/05 15:39";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
