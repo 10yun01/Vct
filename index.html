@@ -16093,7 +16093,7 @@ function coachHTML(){
   const c=myCoach();
   const cur=c?`<div class="cocard" style="--c:${coPhilObj(c).c}"><div class="coh"><div class="cohav">${coPhoto(c)?`<img src="${coPhoto(c)}" alt="" onclick="openCoach('${esc(c.id)}')">`:""}<div><b style="font-size:17px">${coName(c)}</b> ${coBadge(c)}<div class="mute" style="font-size:12px;margin-top:2px">${esc(coNatTxt(c))} | ${L("언어","Language","言語","语言")} ${coLangTag(c)} | ${L("경력","Career","経歴","执教")} ${c.y}${L("년","y","年","年")} | OVR ${c.ovr} | ${L("연봉","Salary","年俸","年薪")} ${short(coSal(c))} | ${L("본래 철학","Own philosophy")}: ${coPhilName(c)}</div>
       ${(()=>{ const f=coFit(G.team); return `<div style="font-size:12px;margin-top:4px">${L("주전과 소통","Communication with starters","スタメンとの意思疎通","与首发沟通")} <b style="color:${coFitCol(f)}">${Math.round(f*100)}% (${coFitLabel(f)})</b> <span class="mute">${starters().map(r=>`${esc(P(r.id).name)} ${Math.round(coPlayerFit(c,r.id)*100)}`).join(", ")}</span></div>`; })()}</div>
-      </div><div style="display:flex;gap:6px"><button class="sbtn" onclick="openCoach('${esc(c.id)}')">${L("감독 페이지","Coach page")}</button><button class="sbtn" onclick="coDemoteModal()">${L("코치로 내리기","Make assistant")}</button><button class="sbtn red" onclick="fireCoach()">경질</button></div></div>
+      </div><div style="display:flex;gap:6px"><button class="sbtn" onclick="openCoach('${esc(c.id)}')">${L("감독 페이지","Coach page")}</button><button class="sbtn" onclick="coDemoteModal()">${L("보직 변경","Change role")}</button><button class="sbtn red" onclick="fireCoach()">경질</button></div></div>
       <div class="cog">${coStatHTML(c)}</div>
       ${(()=>{ const b=coBoard(), ta=coTrustAvg(); return `<div class="cobrd"><span>${L("시즌 목표","Season goal")} <b>${coGoalText(b.goal)}</b></span><span>${L("프런트 신뢰","Board trust")} <b style="color:${coTrustCol(b.tr)}">${Math.round(b.tr)}</b></span><span>${L("선수단 신뢰","Squad trust")} <b style="color:${coTrustCol(ta)}">${Math.round(ta)} ${coTrustLabel(ta)}</b></span><span>${L("계약","Contract")} <b>${c.cy==null?2:c.cy}${L("년","y")}</b></span></div>`; })()}
       <div class="sub" style="margin:12px 0 6px">${L("감독 철학","Coaching philosophy")}</div>
@@ -16995,6 +16995,30 @@ function acHire(id){ const a=acG(), c=a.co[id]; if(!c) return; const k=c.role, f
       G.log.push(`${AC_ROLES[k].n()} 영입: ${c.n}`); txNews(LL(`${T(G.team).name}, ${c.n}을 ${AC_ROLES[k].n()}로 선임`,`${T(G.team).name} hire ${c.n} as ${AC_ROLES[k].n()}`));
       toast(LL(`${c.n} 코치 합류`,`${c.n} joins the staff`)); renderAll(); save(); openSheet("club",true); }); }
 /* v1.2 move assistant coaches between roles freely (swaps when the other seat is taken) */
+/* v1.28 one "보직 변경" button: assistant -> head coach / other assistant seat */
+function acRoleModal(k){ const c=acIn(k); if(!c) return; const o=k==="tac"?"aim":"tac", d=acIn(o), hc=myCoach(), ch=hc?coDemoteChance(hc):1, lk=hc&&((G.coLock||{})[hc.id+"_dm"]||0)>absNow();
+  $("#md").style.setProperty("--c","#f5c542");
+  $("#md").innerHTML=`<button class="x" onclick="closeM()">x</button><div style="padding:20px 22px"><div style="font-size:12px;letter-spacing:.18em;color:#f5c542">${LL(`보직 변경 · ${AC_ROLES[k].n()}`,`CHANGE ROLE · ${AC_ROLES[k].n()}`)}</div>
+    <h2 style="margin:4px 0 12px">${esc(c.n)} <span class="mute" style="font-size:14px">${LL("능력","Rating")} ${c.r}</span></h2>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="big" ${lk?"disabled":""} onclick="acPromote('${k}')"><span>${LL("감독으로 옮기기","Promote to head coach")}<small>${hc?(lk?LL(`${esc(hc.n)} 감독이 최근 보직 변경을 거절해 지금은 안 됩니다.`,`${esc(hc.n)} refused recently.`):LL(`지금 감독 ${esc(hc.n)}은(는) ${AC_ROLES[k].n()} 자리로 내려옵니다. 본인 동의 필요 (수락 확률 ${Math.round(ch*100)}%)`,`${esc(hc.n)} would drop to ${AC_ROLES[k].n()} (needs consent, ${Math.round(ch*100)}%)`)):LL("감독 자리가 비어 있어 바로 승격됩니다.","Head coach seat is empty: promoted right away.")}</small></span></button>
+      <button class="big" onclick="closeM();acMove('${k}')"><span>${LL(`${AC_ROLES[o].n()}로 옮기기`,`Move to ${AC_ROLES[o].n()}`)}<small>${d?LL(`${esc(d.n)} 코치와 자리를 맞바꿉니다.`,`Swap with ${esc(d.n)}.`):LL("빈 자리로 옮깁니다.","Moves to the empty seat.")}</small></span></button>
+    </div><div class="foot" style="margin-top:12px"><span></span><button class="ghost" onclick="closeM()">${LL("취소","Cancel")}</button></div></div>`;
+  $("#ov").classList.add("on"); }
+function acPromote(k){ const a=acG(), c=acIn(k); if(!c) return; const hc=myCoach();
+  if(hc){ if(Math.random()>coDemoteChance(hc)){ G.coLock=G.coLock||{}; G.coLock[hc.id+"_dm"]=absNow()+30; try{ for(const id in (G.ctr||{})) G.ctr[id]=Math.max(0,G.ctr[id]-4); }catch(e){}
+      G.log.push(`${hc.n} 감독, 보직 변경 거절`); closeM(); save(); openSheet("club",true); return toast(LL(`${hc.n} 감독이 코치로 내려가는 것을 거절했습니다. 승격은 없던 일이 됐습니다.`,`${hc.n} refused to step down. No promotion.`)); } }
+  /* the assistant becomes a head coach record (a former head coach gets his old record back) */
+  let co=null; if(String(c.id).startsWith("acc_")&&G.co[c.id.slice(4)]) co=G.co[c.id.slice(4)];
+  if(!co){ const id="hc_"+c.id; co=G.co[id]||{id,n:c.n,real:c.real||"",nat:c.nat||"-",team:null,y:Math.max(1,Math.round((c.r-50)/6)),intl:0,st:c.role==="aim"?"dev":"set",car:[]}; G.co[id]=co;
+    co.rb=0; const base=mkCoachStats(co).ovr; co.rb=Math.max(-8,Math.min(8,c.r+3-base)); }
+  co.car=[`${G.sea.yr} - 현재 | ${T(G.team).name} 감독 (코치에서 승격)`].concat((co.car||[]).filter(x=>!/코치에서 승격/.test(x))).concat((c.car||[]).slice(0,2));
+  a.slot[k]=null;
+  if(hc){ const st=mkCoachStats(hc), r=Math.max(45,Math.min(84,st.ovr)), id="acc_"+hc.id; const ac=a.co[id]||{id,n:hc.n,nat:hc.nat&&hc.nat!=="-"?hc.nat:"미국",pot:Math.min(90,r+rint(2,7)),age:hc.age||rint(30,42),from:null,real:hc.real||"",car:(hc.car||[]).slice()};
+    Object.assign(ac,{role:k,r,y:0}); a.co[id]=ac; a.fa=a.fa.filter(x=>x!==id); a.slot[k]=id; delete hc.csal; hc.demoted=G.team; }
+  G.coFA=(G.coFA||[]).filter(x=>x!==co.id); G.coTeam[G.team]=co.id; co.csal=coSal(co); co.sty=co.st; co.phl=null; co.cy=2; G.ctr={}; if(G.cob) G.cob.tr=Math.max(G.cob.tr,55);
+  G.log.push(`${c.n} 코치 → 감독 승격${hc?` (${hc.n} → ${AC_ROLES[k].n()})`:""}`); try{ txNews(`${T(G.team).name}, ${c.n} 코치 감독 승격`); }catch(e){}
+  closeM(); toast(LL(`${c.n}이(가) 감독이 됐습니다.${hc?` ${hc.n}은(는) ${AC_ROLES[k].n()}로.`:""}`,`${c.n} is the new head coach.`)); renderAll(); save(); openSheet("club",true); }
 function acMove(k){ const a=acG(), c=acIn(k); if(!c) return; const o=k==="tac"?"aim":"tac", d=acIn(o);
   a.slot[o]=c.id; a.slot[k]=d?d.id:null; c.role=o; if(d) d.role=k;
   G.log.push(LL(`${c.n}: ${AC_ROLES[k].n()} → ${AC_ROLES[o].n()}${d?` (${d.n}와 맞교환)`:""}`,`${c.n}: ${AC_ROLES[k].n()} -> ${AC_ROLES[o].n()}`));
@@ -17006,12 +17030,12 @@ function coDemoteChance(c){ if(!c) return 0; const t=coTier(c), tr=(coBoard()||{
 function coDemoteModal(){ const c=myCoach(); if(!c) return; const ch=coDemoteChance(c), lk=(G.coLock||{})[c.id+"_dm"]||0;
   const st=mkCoachStats(c), r=Math.max(45,Math.min(84,st.ovr));
   $("#md").style.setProperty("--c","#f5c542");
-  $("#md").innerHTML=`<button class="x" onclick="closeM()">x</button><div style="padding:20px 22px"><div style="font-size:12px;letter-spacing:.18em;color:#f5c542">${LL("감독 → 코치","HEAD COACH -> ASSISTANT")}</div>
+  $("#md").innerHTML=`<button class="x" onclick="closeM()">x</button><div style="padding:20px 22px"><div style="font-size:12px;letter-spacing:.18em;color:#f5c542">${LL("보직 변경 · 감독","CHANGE ROLE · HEAD COACH")}</div>
     <h2 style="margin:4px 0 8px">${esc(c.n)}</h2>
     <p class="mute" style="font-size:13px;margin-bottom:10px">${LL(`감독 자리에서 내려와 코치로 남아달라고 제안합니다. 본인 동의가 필요합니다. 등급이 높거나 국제대회 경력이 있으면 자존심 때문에 거절하기 쉽고, 프런트 신뢰가 낮으면 받아들이기 쉽습니다. 거절하면 사이가 틀어져 30일 동안 다시 제안할 수 없고 선수단 신뢰가 조금 떨어집니다.`,`Ask him to step down and stay as an assistant. He has to agree. Higher-grade or internationally proven coaches refuse more often; low board trust makes him more willing. A refusal sours things: no new offer for 30 days and squad trust drops a little.`)}</p>
     <p style="font-size:13px">${LL("수락 확률","Chance to accept")} <b style="color:${ch>=0.5?"var(--mint)":ch>=0.25?"#f5c542":"var(--red)"}">${Math.round(ch*100)}%</b> · ${LL("코치 능력","Assistant rating")} <b>${r}</b> · ${LL("위약금 없음, 연봉은 코치 기준","No penalty; paid as an assistant")}</p>
     ${lk>absNow()?`<p style="color:var(--red);font-size:13px">${LL("얼마 전 거절해서 지금은 제안할 수 없습니다.","He refused recently. Try later.")}</p>`:
-    `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${AC_KEYS.map(k=>{ const o=acIn(k); return `<button class="big" style="flex:1;min-width:200px" onclick="coDemote('${k}')"><span>${esc(AC_ROLES[k].n())}${LL("로 제안","")}<small>${o?LL(`지금 ${esc(o.n)} 코치는 FA로 나갑니다`,`${esc(o.n)} leaves to the market`):LL("공석","vacant")}</small></span></button>`; }).join("")}</div>`}
+    `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${AC_KEYS.map(k=>{ const o=acIn(k); return `<button class="big" style="flex:1;min-width:200px" onclick="coDemote('${k}')"><span>${LL(`${esc(AC_ROLES[k].n())}로 옮기기`,`Move to ${esc(AC_ROLES[k].n())}`)}<small>${o?LL(`지금 ${esc(o.n)} 코치는 FA로 나갑니다`,`${esc(o.n)} leaves to the market`):LL("공석","vacant")}</small></span></button>`; }).join("")}</div>`}
     <div class="foot" style="margin-top:12px"><span></span><button class="ghost" onclick="closeM()">${LL("취소","Cancel")}</button></div></div>`;
   $("#ov").classList.add("on"); }
 function coDemote(k){ const c=myCoach(); if(!c) return; const a=acG(); G.coLock=G.coLock||{};
@@ -17128,7 +17152,7 @@ function acHTML(){ const a=acG(); const h=acHead();
       ${c?`${(()=>{ const ph=coPhoto(c)||(c.from&&P(c.from)?pixAvatar(avKey(P(c.from)),P(c.from).nat):null); return ph?`<img src="${ph}" alt="" style="width:44px;height:44px;border-radius:6px;object-fit:cover;float:left;margin:2px 10px 0 0;border:1px solid var(--line)">`:""; })()}<b style="font-size:16px">${esc(c.n)}</b> ${acBadge(c)} <span class="mute" style="font-size:12px">${esc(coNatTxt(c))}${c.from?" | "+LL("선수 출신","ex-player"):""} | ${LL("능력","Rating")} ${c.r}/${c.pot} | ${c.y}${LL("년차","y with us")} | ${LL("연봉","Salary")} ${short(acSal(c))}</span>
         <div style="font-size:12px;margin-top:3px">${LL("효과","Effect")}: <b>${acEffText(k)}</b> <span class="mute">| ${LL("감독과","with head coach")}: ${acLinkLabel(acLink(c))}</span></div>`
       :`<b class="mute">${LL("공석","Vacant")}</b><div class="mute" style="font-size:12px">${esc(R.s())}</div>`}</div>
-      ${c?`<div style="display:flex;gap:6px"><button class="sbtn" onclick="acMove('${k}')">${LL(`${AC_ROLES[k==="tac"?"aim":"tac"].n()}로 이동`,`Move to ${AC_ROLES[k==="tac"?"aim":"tac"].n()}`)}</button><button class="sbtn red" onclick="acFire('${k}')">${LL("해지","Release")}</button></div>`:""}</div></div>`; }).join("");
+      ${c?`<div style="display:flex;gap:6px"><button class="sbtn" onclick="acRoleModal('${k}')">${LL("보직 변경","Change role")}</button><button class="sbtn red" onclick="acFire('${k}')">${LL("해지","Release")}</button></div>`:""}</div></div>`; }).join("");
   const offs=a.off.length?`<div class="sub" style="margin-top:14px">${LL("은퇴 선수 코치 제안","Coach offers to retired players")} | ${a.off.length}</div>${a.off.map(o=>acOfferHTML(o.pid)).join("")}`:"";
   return `<div class="sub" style="margin-top:18px">${LL("코치진 (감독 산하)","Assistant coaches (under the head coach)")}</div>
     <p class="mute" style="font-size:12px;margin:2px 0 8px">${LL(`감독 아래 코치 두 명(전략 코치: 전술·분석, 육성 코치: 교전·멘탈)을 둡니다. 효과는 코치 능력과 감독과의 소통(같은 언어 105%, 영어 95%, 불편 85%, 감독 없음 80%)에 따라 달라집니다. 코치 등급은 수습, 정식, 숙련, 베테랑, 마이스터 순이고 등급이 높을수록 효과와 연봉이 오릅니다.${h?"":" 지금은 감독이 없어서 효과가 80%입니다."}`,`Two coaches under the head coach (strategy: tactics & analysis, development: combat & mental). Effect depends on rating and on communication with the head coach (same language 105%, English 95%, awkward 85%, no head coach 80%).`)}</p>
@@ -17147,7 +17171,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.28 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/05 18:39";
+const APP_VER="VCT MANAGE v1.29 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/05 18:42";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
