@@ -17194,7 +17194,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.2.13 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/05 20:02";
+const APP_VER="VCT MANAGE v1.2.14 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/05 20:05";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
@@ -17227,13 +17227,14 @@ function oqRun(k){ if(!v27()) return []; const out=[], yr=G.sea.yr, name="Road t
     /* v1.2 Road to VCT: Swiss, 3 wins in / 3 losses out. The first 4 clubs to reach 3 wins qualify and the Swiss stops there;
        if more than the free slots hit 3 wins in the same round, fewer losses first, then Buchholz (opponents' wins) */
     const games=[], opp={}; pool.forEach(x=>opp[x]=[]); let q=[];
-    for(let rd=0;rd<7&&q.length<4;rd++){ const alive=pool.filter(x=>!q.includes(x)&&rec[x].w<3&&rec[x].l<3); if(alive.length<2) break; const g={};
+    for(let rd=0;rd<9;rd++){ const alive=pool.filter(x=>rec[x].w<3&&rec[x].l<3); if(alive.length<2) break; const g={};
       alive.forEach(x=>{ const kk=rec[x].w+"-"+rec[x].l; (g[kk]=g[kk]||[]).push(x); }); const keys=Object.keys(g).sort().reverse(); let carry=null;
       keys.forEach(kk=>{ const a=g[kk].sort(()=>Math.random()-.5); if(carry){ a.unshift(carry); carry=null; } if(a.length%2) carry=a.pop();
         for(let i=0;i+1<a.length;i+=2){ const pre=`${rec[a[i]].w}-${rec[a[i]].l}`, m=simAI(a[i],a[i+1],3); rec[m.w].w++; rec[m.l].l++; opp[a[i]].push(a[i+1]); opp[a[i+1]].push(a[i]); games.push([m.w,m.l,m.s,rd,pre]); } });
       if(carry) rec[carry].w++;
       const bh=x=>opp[x].reduce((t,o)=>t+rec[o].w,0);
-      pool.filter(x=>!q.includes(x)&&rec[x].w>=3).sort((a,b)=>rec[a].l-rec[b].l||bh(b)-bh(a)||tStr(b)-tStr(a)).forEach(x=>{ if(q.length<4) q.push(x); }); }
+    }
+    { const vv={pool,rec,opp,games,q:[],r,name}; rtvSeedTB(vv); rtvTB(vv,null,[],0); q=vv.q; }
     pool.filter(x=>!q.includes(x)).sort((a,b)=>(rec[b].w-rec[b].l)-(rec[a].w-rec[a].l)||tStr(b)-tStr(a)).forEach(x=>{ if(q.length<4) q.push(x); });
     try{ q.filter(x=>T(x)&&T(x).t2).forEach(x=>oqPromote(x,r,q,out,r===my)); }catch(e){ console.error(e); }
     G.oq[r]=q; G.oqLog[yr+"|"+k+"|"+r]={q,rec,games,ch};
@@ -17257,27 +17258,48 @@ function rtvPlayRound(v,me){ const alive=rtvAlive(v); if(alive.length<2) return 
       MCTX={ev:"RTV",reg:v.r,stage:v.name}; const m=simAI(a[i],a[i+1],3); MCTX=null; v.rec[m.w].w++; v.rec[m.l].l++; v.opp[a[i]].push(a[i+1]); v.opp[a[i+1]].push(a[i]); v.games.push([m.w,m.l,m.s,v.rd,pre]); } });
   if(carry) v.rec[carry].w++;
   return {mine}; }
-function rtvCloseRound(v){ const bh=x=>v.opp[x].reduce((t,o)=>t+v.rec[o].w,0);
-  v.pool.filter(x=>!v.q.includes(x)&&v.rec[x].w>=3).sort((a,b)=>v.rec[a].l-v.rec[b].l||bh(b)-bh(a)||tStr(b)-tStr(a)).forEach(x=>{ if(v.q.length<4) v.q.push(x); }); v.rd++; }
+function rtvCloseRound(v){ v.rd++; }
+/* v1.2.14 everyone plays the Swiss out (3 wins or 3 losses). Slots go by record (3-0, then 3-1, then 3-2);
+   when a record group has more teams than slots left, that group plays Bo3 tiebreakers until it fits */
+function rtvBh(v,x){ return (v.opp[x]||[]).reduce((t,o)=>t+v.rec[o].w,0); }
+function rtvSeedTB(v){ const w3=v.pool.filter(x=>v.rec[x].w>=3), q=[]; let tb=null;
+  for(let l=0;l<3&&!tb;l++){ const g=w3.filter(x=>v.rec[x].l===l); if(!g.length) continue; if(q.length+g.length<=4) q.push(...g); else tb={cand:g.slice(),need:4-q.length}; }
+  if(!tb&&q.length<4) v.pool.filter(x=>!q.includes(x)).sort((a,b)=>(v.rec[b].w-v.rec[b].l)-(v.rec[a].w-v.rec[a].l)||rtvBh(v,b)-rtvBh(v,a)||tStr(b)-tStr(a)).forEach(x=>{ if(q.length<4) q.push(x); });
+  v.q.length=0; v.q.push(...q); v.tb=tb; v.tbr=0; }
+function rtvTB(v,me,L,late){ const tb=v.tb; if(!tb) return null;
+  while(tb.cand.length>tb.need){ const m=Math.min(tb.cand.length-tb.need,Math.floor(tb.cand.length/2)), srt=tb.cand.slice().sort((a,b)=>rtvBh(v,a)-rtvBh(v,b)||tStr(a)-tStr(b)), bot=srt.slice(0,2*m);
+    for(let i=0;i+1<bot.length;i+=2){ const a=bot[i], b=bot[i+1]; if(!tb.cand.includes(a)||!tb.cand.includes(b)) continue;
+      if(me&&(a===me||b===me)){ v.tbCur={opp:a===me?b:a}; return {mine:v.tbCur}; }
+      MCTX={ev:"RTV",reg:v.r,stage:v.name+" TB"}; const r=simAI(a,b,3); MCTX=null; const g=[r.w,r.l,r.s,"TB",L_("타이브레이커","Tiebreaker")]; if(late) g[5]=late; v.games.push(g); tb.cand=tb.cand.filter(x=>x!==r.l); }
+    v.tbr++; }
+  v.q.push(...tb.cand); v.tb=null; return null; }
 function rtvNext(L){ const v=G.sea.rtv, me=G.team, x=v.rec[me];
   while(x.w<3&&x.l<3&&v.rd<9){ const r=rtvPlayRound(v,me); if(!r) break;
     if(r.mine){ v.cur=r.mine; setFixture({opp:r.mine.opp,label:`${v.name} ${v.rd+1}${L_("라운드","R","R","轮")} (${x.w}-${x.l})`,bo:3,po:false},v.rd===0?7:3);
       L.push(L_(`${v.name} ${v.rd+1}라운드: ${T(r.mine.opp).name}전 (현재 ${x.w}승 ${x.l}패)`,`${v.name} round ${v.rd+1}: vs ${T(r.mine.opp).name} (${x.w}-${x.l})`)); return L; }
     rtvCloseRound(v); }
   return rtvFinish(L); }
-function rtvResult(win,ms){ const v=G.sea.rtv, L=[]; if(!v||!v.cur) return L; const me=G.team, o=v.cur.opp, w=win?me:o, l=win?o:me;
-  v.rec[w].w++; v.rec[l].l++; v.opp[me].push(o); v.opp[o].push(me); v.games.push([w,l,ms&&ms.length?[Math.max(ms[0],ms[1]),Math.min(ms[0],ms[1])]:[2,1],v.rd,v.cur.pre]); v.cur=null;
+function rtvResult(win,ms){ const v=G.sea.rtv, L=[]; if(!v) return L; const me=G.team, sc=ms&&ms.length?[Math.max(ms[0],ms[1]),Math.min(ms[0],ms[1])]:[2,1];
+  if(v.tbCur){ const o=v.tbCur.opp, w=win?me:o, l=win?o:me; v.games.push([w,l,sc,"TB",L_("타이브레이커","Tiebreaker")]); v.tb.cand=v.tb.cand.filter(x=>x!==l); v.tbCur=null;
+    L.push(win?L_(`타이브레이커 승리!`,`Tiebreaker won!`):L_(`타이브레이커 패배.`,`Tiebreaker lost.`)); return rtvFinish(L); }
+  if(!v.cur) return L; const o=v.cur.opp, w=win?me:o, l=win?o:me;
+  v.rec[w].w++; v.rec[l].l++; v.opp[me].push(o); v.opp[o].push(me); v.games.push([w,l,sc,v.rd,v.cur.pre]); v.cur=null;
   rtvCloseRound(v); const x=v.rec[me];
   L.push(win?L_(`${v.name} 승리! (${x.w}승 ${x.l}패)`,`${v.name} win! (${x.w}-${x.l})`):L_(`${v.name} 패배. (${x.w}승 ${x.l}패)`,`${v.name} loss. (${x.w}-${x.l})`));
   return rtvNext(L); }
 function rtvFinish(L){ const v=G.sea.rtv, me=G.team;
-  for(let i=0;i<9;i++){ const g0=v.games.length; if(!rtvPlayRound(v,null)) break; const rv=absNow()+(i+1)*2; for(let j=g0;j<v.games.length;j++) v.games[j][5]=rv; v.rvEnd=rv; rtvCloseRound(v); }
-  v.pool.filter(x=>!v.q.includes(x)).sort((a,b)=>(v.rec[b].w-v.rec[b].l)-(v.rec[a].w-v.rec[a].l)||tStr(b)-tStr(a)).forEach(x=>{ if(v.q.length<4) v.q.push(x); });
+  if(!v.swDone){ for(let i=0;i<9;i++){ const g0=v.games.length; if(!rtvPlayRound(v,null)) break; const rv=absNow()+(i+1)*2; for(let j=g0;j<v.games.length;j++) v.games[j][5]=rv; v.rvEnd=rv; rtvCloseRound(v); }
+    v.swDone=true; rtvSeedTB(v);
+    if(v.tb) L.push(L_(`${v.name} 타이브레이커: ${v.tb.cand.map(t=>T(t).name).join(", ")}이(가) ${v.tb.need}자리를 놓고 Bo3 단판 승부를 벌입니다.`,`${v.name} tiebreaker: ${v.tb.cand.map(t=>T(t).name).join(", ")} fight for ${v.tb.need} spot(s).`)); }
+  const inTB=v.tb&&v.tb.cand.includes(me), late=inTB?0:(v.rvEnd||absNow())+2;
+  const r=rtvTB(v,inTB?me:null,L,late>absNow()?late:0);
+  if(r&&r.mine){ setFixture({opp:r.mine.opp,label:`${v.name} ${L_("타이브레이커","Tiebreaker")}`,bo:3,po:true},2); L.push(L_(`${v.name} 타이브레이커: ${T(r.mine.opp).name}전. 이기면 본선에 한 걸음 더.`,`${v.name} tiebreaker vs ${T(r.mine.opp).name}.`)); return L; }
+  if(late>absNow()&&v.games.some(g=>g[3]==="TB")) v.rvEnd=Math.max(v.rvEnd||0,late);
   const out=[]; try{ v.q.filter(x=>T(x)&&T(x).t2).forEach(x=>oqPromote(x,v.r,v.q,out,true)); }catch(e){ console.error(e); }
   G.oq=G.oq||{}; G.oq[v.r]=v.q; G.oqLog[v.yr+"|"+v.k+"|"+v.r]={q:v.q,rec:v.rec,games:v.games,ch:v.ch,rvEnd:v.rvEnd||0};
   const ok=v.q.includes(me), x=v.rec[me]||{w:0,l:0};
   if(!(v.rvEnd>absNow())){ L.push(...out); L.push(L_(`${v.yr} ${v.name} (${REG[v.r].n}) 통과: ${v.q.map(t=>T(t).name).join(", ")}.`,`${v.yr} ${v.name} qualified: ${v.q.map(t=>T(t).name).join(", ")}.`)); }
-  L.push(ok?L_(`우리 팀은 ${v.name}에서 ${x.w}승 ${x.l}패로 본선 진출권을 따냈습니다!`,`We came through the ${v.name} (${x.w}-${x.l})!`):x.w>=3?L_(`우리 팀은 ${v.name}에서 ${x.w}승 ${x.l}패를 기록했지만, 먼저 3승한 4팀에 들지 못해 탈락했습니다.`,`We went ${x.w}-${x.l} in the ${v.name} but four teams reached 3 wins first.`):L_(`우리 팀은 ${v.name}에서 ${x.w}승 ${x.l}패로 탈락했습니다. 다음 Road to VCT에서 다시 도전합니다.`,`We fell in the ${v.name} (${x.w}-${x.l}).`));
+  L.push(ok?L_(`우리 팀은 ${v.name}에서 ${x.w}승 ${x.l}패로 본선 진출권을 따냈습니다!`,`We came through the ${v.name} (${x.w}-${x.l})!`):x.w>=3?L_(`우리 팀은 ${v.name}에서 ${x.w}승 ${x.l}패를 기록했지만 타이브레이커/순위에서 밀려 탈락했습니다.`,`We went ${x.w}-${x.l} in the ${v.name} but missed out in the tiebreak.`):L_(`우리 팀은 ${v.name}에서 ${x.w}승 ${x.l}패로 탈락했습니다. 다음 Road to VCT에서 다시 도전합니다.`,`We fell in the ${v.name} (${x.w}-${x.l}).`));
   try{ txNews(`${T(me).name}, ${v.name} ${ok?"통과":"탈락"}`); }catch(e){}
   delete G.sea.rtv; return L.concat(startPhase(false)); }
 function oqHTML(){ if(!v27()||!G||!G.oqLog) return ""; const my=T(G.team).region, yr=G.sea.yr; const ks=Object.keys(G.oqLog).filter(x=>x.startsWith(yr+"|")&&x.endsWith("|"+my)); if(!ks.length) return "";
@@ -17286,7 +17308,7 @@ function oqHTML(){ if(!v27()||!G||!G.oqLog) return ""; const my=T(G.team).region
   const pend=o.rvEnd>absNow(), vr={}; Object.keys(o.rec).forEach(x=>vr[x]={w:0,l:0}); (o.games||[]).forEach(g=>{ if(g[5]>absNow()) return; if(vr[g[0]]) vr[g[0]].w++; if(vr[g[1]]) vr[g[1]].l++; });
   const R=pend?vr:o.rec, Q=pend?o.q.filter(x=>R[x].w>=3):o.q, OUT=pend?Object.keys(R).filter(x=>R[x].l>=3):Object.keys(o.rec).filter(x=>!o.q.includes(x));
   const rows=Object.keys(o.rec).sort((a,b)=>(Q.includes(b)?1:0)-(Q.includes(a)?1:0)||(R[b].w-R[b].l)-(R[a].w-R[a].l));
-  let swb=""; try{ const cols=[]; (o.games||[]).forEach(g=>{ if(g[3]==null) return; const hid=g[5]>absNow(); (cols[g[3]]=cols[g[3]]||[]).push({a:g[0],b:g[1],w:hid?null:g[0],sa:hid?null:Math.max(g[2][0],g[2][1]),sb:hid?null:Math.min(g[2][0],g[2][1]),bo:3,title:g[4]||"",src:[]}); });
+  let swb=""; try{ const cols=[]; const nR=Math.max(0,...(o.games||[]).filter(g=>typeof g[3]==="number").map(g=>g[3]+1)); (o.games||[]).forEach(g=>{ if(g[3]==null) return; const hid=g[5]>absNow(), ci=g[3]==="TB"?nR:g[3]; (cols[ci]=cols[ci]||[]).push({a:g[0],b:g[1],w:hid?null:g[0],sa:hid?null:Math.max(g[2][0],g[2][1]),sb:hid?null:Math.min(g[2][0],g[2][1]),bo:3,title:g[4]||"",src:[]}); });
     if(cols.length) swb=bkSwissGen(cols.filter(Boolean),pend?null:Q,OUT,x=>`${R[x].w}-${R[x].l}`,L("본선 진출","Qualified","本戦進出","晋级"),L("탈락","Out","敗退","淘汰")); }catch(e){ console.error(e); }
   return `<div class="sub" style="margin-top:16px">${yr} ${nm} | ${REG[my].n}</div>${swb}<table class="tbl"><tr><th>${L("팀","Team","チーム","战队")}</th><th>${L("전적","Record","戦績","战绩")}</th><th></th></tr>${rows.map(x=>`<tr${x===G.team?' style="color:var(--red)"':""}><td>${esc(T(x).name)}${(o.ch||[]).includes(x)?` <span class="tbadge" style="font-size:10px">${L("챌린저스","Challengers")}</span>`:""}</td><td class="num">${R[x].w}-${R[x].l}</td><td>${Q.includes(x)?`<span style="color:var(--mint)">${L("통과","Qualified","通過","晋级")}</span>`:OUT.includes(x)?`<span class="mute">${L("탈락","Out","敗退","出局")}</span>`:`<span class="mute">${L("진행 중","Playing")}</span>`}</td></tr>`).join("")}</table>`; }
 /* our club did not get in: the league runs without us */
