@@ -6963,7 +6963,7 @@ setTimeout(function(){end(1);},10000);})();</script>
       <div class="nav"><button onclick="briefStep(-1)">&lt;</button><span id="bIdx">1 / 4</span><button onclick="briefStep(1)">&gt;</button></div>
     </div>
   </div>
-  <button id="goBtn" class="cut" onclick="advance()">다음 일정 진행<small>오늘: 스크림 (피로 +5)</small></button><button id="autoBtn" class="ghost">자동 진행</button><button id="asBtn" class="ghost" onclick="asQuick()">자동 스크림</button><button id="skipBtn" class="ghost" style="display: none;">경기 스킵 (결과만, 보상 50%)</button>
+  <button id="goBtn" class="cut" onclick="advance()">다음 일정 진행<small>오늘: 스크림 (피로 +5)</small></button><button id="autoBtn" class="ghost">자동 진행</button><button id="asBtn" class="ghost" onclick="amQuick()">자동 맵 연습</button><button id="skipBtn" class="ghost" style="display: none;">경기 스킵 (결과만, 보상 50%)</button>
 
   <section id="sheet" class="glass cut">
     <div class="ph"><h4 id="shTitle"></h4><button class="tog" onclick="closeSheet()">x</button></div>
@@ -8383,7 +8383,7 @@ function agentGain(id,ag,mult){ const p=P(id); if(!p.prof||p.prof[ag]==null) ret
 function scrimPractice(mapGain,agMult){ const m=scrimMap(); G.maps[m]=Math.min(100,G.maps[m]+Math.round(mapGain*(G.co?coMapMul():1))); const c=myComp(m), out=[];
   Object.keys(c).forEach(id=>{ const g=agentGain(id,c[id],agMult); if(g) out.push(`${P(id).name} ${agNm(DB.agents[c[id]])} +${g}`); });
   return {m,out,tac:tacPractice(agMult)}; }
-function setScrimMap(m){ G.scrimMap=m; save(); toast(`스크림 맵: ${m}. ${m} 조합으로 연습합니다.`); if(curTab!=="lobby") openSheet(curTab,true); renderAll(); }
+function setScrimMap(m){ G.scrimMap=m; if(G.autoMap&&G.autoMap.on){ G.autoMap.on=false; } save(); toast(`스크림 맵: ${m}. ${m} 조합으로 연습합니다.`); if(curTab!=="lobby") openSheet(curTab,true); renderAll(); }
 const ROLE_ATTR={duelist:["fight","stab"],initiator:["util","fight","iq"],controller:["util","iq","stab"],sentinel:["stab","util","iq"],flex:["fight","util","stab"]};
 function gainXP(id, xp, focus){
   
@@ -8688,8 +8688,29 @@ function offerScrim(k,q){ const toast_=q?(()=>null):toast, rA=q?(()=>{}):renderA
 }
 
 /* v1.2.16 auto scrims: every day the club books scrims by itself, within the limits set in the Tactics tab */
+/* v1.2.17 auto map practice: each morning the scrim/practice map is picked from map mastery */
+function amG(){ G.autoMap=G.autoMap||{on:false,mode:"weak",cap:70}; return G.autoMap; }
+function amPick(){ const a=amG(), pool=MAPS.slice(); if(!pool.length) return null;
+  if(a.mode==="rot"){ const i=pool.indexOf(G.scrimMap); return pool[(i+1)%pool.length]; }
+  let cand=pool.filter(m=>(G.maps[m]||0)<a.cap); if(!cand.length) cand=pool;
+  if(a.mode==="next"){ try{ const fx=G.sea&&G.sea.fx; if(fx&&fx.opp){ const best=pool.slice().sort((x,y)=>(G.maps[y]||0)-(G.maps[x]||0)).slice(0,2);
+      const left=cand.filter(m=>!best.includes(m)); if(left.length) cand=left; } }catch(e){} }
+  return cand.sort((x,y)=>(G.maps[x]||0)-(G.maps[y]||0))[0]; }
+function autoMapDay(){ const a=amG(); if(!a.on) return null; const m=amPick(); if(!m||m===G.scrimMap) return null; G.scrimMap=m;
+  return L(`자동 맵 연습: 오늘 연습 맵은 ${m} (숙련 ${G.maps[m]||0}).`,`Auto map practice: today's map is ${m} (${G.maps[m]||0}).`); }
+function amSet(k,v){ const a=amG(); a[k]=v; if(k==="on"&&v){ const m=amPick(); if(m) G.scrimMap=m; } save(); amPaint(); if(curTab) openSheet(curTab,true); }
+function amQuick(){ const a=amG(); a.on=!a.on; if(a.on){ const m=amPick(); if(m) G.scrimMap=m; } save(); amPaint(); renderAll();
+  toast(a.on?L(`자동 맵 연습 켬: 오늘 ${G.scrimMap} 연습. 방식은 전술 탭에서 바꿀 수 있습니다.`,`Auto map practice ON: ${G.scrimMap} today.`):L("자동 맵 연습 끔","Auto map practice OFF")); }
+function amPaint(){ try{ const b=$("#asBtn"); if(!b) return; const on=!!(G&&G.autoMap&&G.autoMap.on); b.textContent=on?L("자동 맵 연습 ON","Auto map ON"):L("자동 맵 연습 OFF","Auto map OFF"); b.style.borderColor=on?"#3ddba4":""; b.style.color=on?"#3ddba4":""; }catch(e){} }
+function autoMapHTML(){ const a=amG();
+  return `<div class="asBox ${a.on?"on":""}"><div class="asHead"><div><b>${L("맵 숙련 자동 관리","Auto map practice")}</b><span class="mute">${L(`매일 아침 숙련도를 보고 연습할 맵을 알아서 고릅니다. 지금 연습 맵: ${scrimMap()}`,`Picks the practice map every morning. Now: ${scrimMap()}`)}</span></div>
+    <button class="asTog" onclick="amSet('on',${!a.on})">${a.on?"ON":"OFF"}</button></div>
+    <div class="asGrid">
+      <label>${L("고르는 방식","Mode")}<select onchange="amSet('mode',this.value)">${[["weak",L("가장 낮은 맵부터","Weakest first")],["next",L("다음 경기 대비 (우리 주력 2개 빼고 약한 맵)","Next match: shore up weak maps")],["rot",L("맵풀 순서대로 돌리기","Rotate the pool")]].map(([v,n])=>`<option value="${v}" ${a.mode===v?"selected":""}>${n}</option>`).join("")}</select></label>
+      <label>${L("목표 숙련","Target")}<select onchange="amSet('cap',+this.value)">${[60,70,80,90].map(n=>`<option value="${n}" ${a.cap===n?"selected":""}>${L(`${n} 미만인 맵 우선`,`maps under ${n}`)}</option>`).join("")}</select></label>
+    </div><p class="mute" style="font-size:12.5px;margin:8px 0 0">${L("스크림과 택틱 훈련을 할 때 이 맵 숙련이 오릅니다. 직접 맵 카드를 누르면 자동 관리가 꺼집니다.","Scrims and tactic drills raise the chosen map. Picking a map by hand turns this off.")}</p></div>`; }
 function asG(){ G.autoScrim=G.autoScrim||{on:false,n:2,mode:"xp",fat:70,floor:300000000/KRW_RATE}; return G.autoScrim; }
-function autoScrimDay(){ const a=asG(); if(!a.on||!G.sea||G.roster.length<5) return null;
+function autoScrimDay(){ return null; const a=asG(); if(!a.on||!G.sea||G.roster.length<5) return null;
   const st=starters(); if(!st.length) return null; const fat=st.reduce((t,r)=>t+(r.fat||0),0)/st.length;
   if(fat>=a.fat) return L(`자동 스크림 쉼: 주전 평균 피로 ${Math.round(fat)} (기준 ${a.fat} 이상)`,`Auto scrim skipped: starters' fatigue ${Math.round(fat)}`);
   const out=[]; for(let i=0;i<a.n&&(G.scrimLeft==null||G.scrimLeft>0);i++){
@@ -9703,6 +9724,10 @@ function cleanStart(){ const ids=G.roster.map(r=>r.id); G.roster=[]; G.freed=(G.
   G.brief=[`상호 합의로 기존 선수 ${ids.length}명과 계약을 해지했습니다. 위약금은 없습니다.`,`해지한 선수들은 FA 시장에 있습니다. 이적시장에서 다시 협상할 수도 있습니다. 첫 경기 전까지 주전 5명을 채우세요.`].concat(G.brief||[]); G.bi=0; G.log.push(`상호 합의 해지: ${ids.map(id=>P(id).name).join(", ")}`); }
 /* starting budget by brand power: T1 (the biggest brand) gets 20억원, others scale down from it */
 function baseBrand(k){ const t=T(k); return Math.min(100,(t.partner?55:38)+Math.min(30,t.results.length*6)+(CHAMPS.includes(k)?8:0))+(POPB[k]||0); }
+/* v1.2.17 big clubs start with better facilities (by club fame, small variation per club) */
+function startFac(k,f0){ let f=f0; if(f==null){ try{ f=clubFame(k); }catch(e){ f=50; } } f+=(typeof POPB!=="undefined"&&POPB[k])||0; const t=T(k)||{}, v=hash(k+"fac")%2;
+  const base=f>=85?[6,6,5,4,4]:f>=75?[5,5,4,3,3]:f>=65?[4,4,3,2,2]:t.partner?[3,3,2,1,1]:[2,2,1,0,0];
+  const ks=["gear","dorm","lab","scout","promo"], o={}; ks.forEach((x,i)=>o[x]=Math.max(0,Math.min(FAC_MAX,base[i]+(i<3&&base[i]>2?((v+i)%2):0)))); return o; }
 function startBudget(k){ if(T(k)&&T(k).t2) return Math.round((2.2e8+(hash(k)%6)*2e7)/KRW_RATE); const b=baseBrand(k), top=baseBrand("t1"); const f=Math.pow(Math.max(30,b)/top,1.6)*(T(k).partner?1:0.8);
   const ff=k==="t1"?1:Math.min(0.9,f); return Math.round(1.4*Math.max(Math.round(6e8/KRW_RATE), Math.round(ff*2e9/KRW_RATE))); }
 function hgFirstSetup(){ G.cal=2; G.week=1; G.day=3;           // 2026-11-05 (Thu); kickoff opener stays on 2027-01-18
@@ -9719,7 +9744,7 @@ function newGame(k){ try{ teamsMode(true); }catch(e){ console.error(e); } try{ t
     v:3, v27:true, diff:diffPref(), team:k, day:0, week:1, dday:21, budget:startBudget(k),
     roster: kept.slice(0,MAXR).map(n=>({id:n, cond:80+hash(n)%18, fat:10+hash(n+"f")%25, salary:Math.round(marketAsk(P(n))*0.95/1000)*1000, years:1+hash(n+"y")%2})),
     fame, fans: fame*14000 + hash(k)%9000,
-    fac:{gear:2,dorm:2,lab:1,scout:0,promo:0}, synergy:50,
+    fac:startFac(k,fame), synergy:50,
     maps: Object.fromEntries(ALL_MAPS.map(m=>[m,(DEF_POOL.includes(m)?40:25)+hash(k+m)%(DEF_POOL.includes(m)?35:20)])),
     sponsors:[
       {n:"HEXA ENERGY",d:"에너지 드링크",pay:t.partner?29000:12000,goal:"주간 팬 +3,000",prog:35},
@@ -10038,7 +10063,7 @@ function takeJob(k){ const t=T(k), old=G.team;
     const ids=(G.rosters[k]||t.roster).slice(0,MAXR); delete G.rosters[k];
     G.roster=ids.map(id=>({id,cond:80,fat:15,salary:Math.round(marketAsk(P(id))*0.95/1000)*1000,years:1+hash(id+"y")%2}));
     const fame=clubFame(k); G.team=k; G.myPh=null; G.phPts=null; G.budget=startBudget(k); G.fame=fame; G.fans=fame*14000+hash(k)%9000; G.fansBase=G.fans; G.fans0=G.fans;
-    G.fac={gear:2,dorm:2,lab:1}; G.synergy=45; G.maps=Object.fromEntries(ALL_MAPS.map(m=>[m,(DEF_POOL.includes(m)?40:25)+hash(k+m)%(DEF_POOL.includes(m)?35:20)])); G.comp={}; G.iglId=null;
+    G.fac=startFac(k); G.synergy=45; G.maps=Object.fromEntries(ALL_MAPS.map(m=>[m,(DEF_POOL.includes(m)?40:25)+hash(k+m)%(DEF_POOL.includes(m)?35:20)])); G.comp={}; G.iglId=null;
     G.tBlock={}; G.tOffers=[]; G.nego={}; G.pcs=[]; G.pcOff=[]; G.released=[]; G.sponsors=[]; fitSponsors(true); G.jobs=[]; G.lock={};
     G.log.push(`단장 이적: ${T(old).name} -> ${t.name}`); txNews(`${T(old).name} 단장, ${t.name} 단장으로 전격 이적`);
     G.brief=[L(`${t.name} 단장으로 취임했습니다. 새 선수단을 확인하고 다음 시즌을 준비하세요.`,`You are now GM of ${t.name}. Check your new squad and prepare for next season.`,`${t.name}のGMに就任しました。新しい選手団を確認し次のシーズンに備えてください。`,`你已就任${t.name}经理，请查看新阵容并备战下赛季。`)]; G.bi=0;
@@ -10430,7 +10455,7 @@ let curTab="lobby";
 function renderDock(){
   $("#dock").innerHTML=DOCK.map(d=>`<button class="dk cut ${curTab===d.k?'on':''}" onclick="${d.k==='lobby'?'closeSheet()':`openSheet('${d.k}')`}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${d.svg}</svg>${d.n}${LANG==="ko"?`<small>${d.s}</small>`:""}</button>`).join("");
 }
-function renderAll(){ try{ asPaint(); }catch(e){} trackTeams(); if(FAST) return; bgSync(); renderTop(); renderRoster(); renderRight(); renderBrief(); renderGo(); renderDock(); renderTicker(); if(curTab!=="lobby") openSheet(curTab,true);
+function renderAll(){ try{ amPaint(); }catch(e){} trackTeams(); if(FAST) return; bgSync(); renderTop(); renderRoster(); renderRight(); renderBrief(); renderGo(); renderDock(); renderTicker(); if(curTab!=="lobby") openSheet(curTab,true);
   if(G.mEv&&!G.pendingTrophy&&!G.awardShow&&!$("#ov").classList.contains("on")) setTimeout(()=>{ if(G&&G.mEv&&!$("#ov").classList.contains("on")) openMEv(); },350);
   if(G.jobShow&&(G.jobs||[]).length&&!G.awardShow&&!G.pendingTrophy&&!G.mEv&&!$("#ov").classList.contains("on")) setTimeout(()=>{ if(G&&G.jobShow&&!$("#ov").classList.contains("on")) openJobs(); },700);
   if(G.awardShow&&!G.pendingTrophy){ const y=G.awardShow; G.awardShow=null; save(); setTimeout(()=>openAwards(y),500); }
@@ -10652,7 +10677,7 @@ function advance0(){ if(!G||!G.sea) return;
   const ai=aiDaily().concat(aiTrades()); { const tw=tradeOffersTick(G.day===6); if(tw) b.push(tw); }
   if(ai.length) b.push(L(`이적 소식: ${ai.slice(0,3).join(" / ")}${ai.length>3?` 외 ${ai.length-3}건`:""}.`,`Transfers: ${ai.slice(0,3).map(trText).join(" / ")}${ai.length>3?` and ${ai.length-3} more`:""}.`,`移籍ニュース: ${ai.slice(0,3).map(trText).join(" / ")}${ai.length>3?` ほか${ai.length-3}件`:""}。`,`转会消息: ${ai.slice(0,3).map(trText).join(" / ")}${ai.length>3?` 等${ai.length-3}条`:""}。`));
   { const ln=learnDay(); if(ln.length) b.push(...ln.slice(0,3)); const ol=otherLeagueDay(); if(ol.length) b.push(L(`다른 리그: ${ol.join(" / ")}.`,`Other leagues: ${ol.map(trText).join(" / ")}.`,`他リーグ: ${ol.map(trText).join(" / ")}。`,`其他联赛: ${ol.map(trText).join(" / ")}。`)); }
-  G.scrimLeft=2; G.sLock=G.sLock||{}; for(const k in G.sLock){ G.sLock[k]--; if(G.sLock[k]<=0) delete G.sLock[k]; } try{ const asr=autoScrimDay(); if(asr) b.push(asr); }catch(e){ console.error(e); } if(G.coLock) for(const k in G.coLock){ G.coLock[k]--; if(G.coLock[k]<=0) delete G.coLock[k]; }
+  G.scrimLeft=2; G.sLock=G.sLock||{}; for(const k in G.sLock){ G.sLock[k]--; if(G.sLock[k]<=0) delete G.sLock[k]; } try{ const asr=autoMapDay(); if(asr) b.push(asr); }catch(e){ console.error(e); } if(G.coLock) for(const k in G.coLock){ G.coLock[k]--; if(G.coLock[k]<=0) delete G.coLock[k]; }
   for(const k in G.lock){ G.lock[k]--; if(G.lock[k]<=0) delete G.lock[k]; } if(G.banU) for(const k in G.banU){ G.banU[k]--; if(G.banU[k]<=0) delete G.banU[k]; }
   G.day++; G.dday=Math.max(0,G.dday-1);
   if(G.plan){ const na=(G.week||0)*7+G.day; for(const k in G.plan) if(+k<na) delete G.plan[k]; }
@@ -11462,14 +11487,13 @@ function ivSummaryHTML(){
 
 /* ---------- other sheets ---------- */
 function tacticHTML(){
-  return `${tiHTML()}<div class="sub">맵 숙련도 <span class="mute" style="font-size:11px;font-weight:400">눌러서 스크림 맵 지정 (숙련 12마다 그 맵 경기력 +-1)</span></div>
+  return `${tiHTML()}<div class="sub">맵 숙련도 <span class="mute" style="font-size:11px;font-weight:400">눌러서 스크림 맵 지정 (숙련 12마다 그 맵 경기력 +-1)</span></div>${autoMapHTML()}
     <div class="mpgrid">${MAPS.map(m=>{ const v=G.maps[m], c=v>=70?'var(--mint)':v>=50?'#f5c542':'var(--red)'; return `<div class="mcell ${m===scrimMap()?"on":""}" onclick="setScrimMap('${m}')"><div class="mtop"><b>${m}</b><span class="osw" style="color:${c}">${v}</span></div><div class="bar" style="height:5px"><i style="width:${v}%;background:${c}"></i></div><small class="mute">${m===scrimMap()?"스크림 맵":v>=70?"픽 우선":v<45?"밴 추천":"상황별"}</small></div>`; }).join("")}</div>
     <div class="trow2"><div style="flex:1"><div class="sub">팀 합 ${G.synergy} / 100</div><div class="bar" style="height:6px"><i style="width:${G.synergy}%;background:var(--mint)"></i></div></div>
       <button class="sbtn" onclick="drill()">팀 합 집중 훈련 (+3, 피로 +12, 356만원)</button></div>
     <div class="sub" style="margin-top:14px">주전 포지션 구성</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${starters().map(r=>{const p=P(r.id);return `<span class="tag">${ricon(p.role,14)} ${esc(p.name)} | ${topAgents(p,2)}</span>`}).join("")||'<span class="mute">주전이 없습니다.</span>'}</div>
     <p class="mute" style="font-size:12px;margin:-2px 0 6px">${scrimMap()} 조합: ${starters().length>=5?Object.entries(myComp(scrimMap())).map(([id,a])=>`${esc(P(id).name)} ${agNm(DB.agents[a])}(${P(id).prof[a]})`).join(", "):"주전 5명이 필요합니다"} <a class="lk" onclick="compMap='${scrimMap()}';openSheet('tactic',true)">조합 바꾸기</a></p>
-    <div class="sub" style="margin-top:18px">${L("자동 스크림","Auto scrims")}</div>${autoScrimHTML()}
     <div class="sub" style="margin-top:18px">스크림 제의 (오늘 남은 횟수 ${G.scrimLeft??2}회)</div>
     <p class="mute" style="font-size:12px;margin-bottom:6px">${scrimIntl()?`<b style="color:var(--blue)">${esc(scrimIntl().n)}</b> ${L("기간: 대회에 출전한 팀과만 스크림할 수 있습니다. ","period: only teams at the event can scrim. ")}`:""}강팀일수록 잘 거절하지만 성사되면 성장이 큽니다. 거절되면 3일간 재제의 불가.</p>
     <table class="tbl"><tr><th>팀</th><th>OVR</th><th>명성</th><th>최근 5경기</th><th>수락 가능성</th><th>XP 배율</th><th>비용</th><th></th></tr>${scrimRows()}</table>${tacLibHTML()}${compHTML()}`;
@@ -17250,7 +17274,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.2.16 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/06 16:35";
+const APP_VER="VCT MANAGE v1.2.17 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/06 16:41";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
