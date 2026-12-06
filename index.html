@@ -6940,6 +6940,20 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 .mpSw{min-width:52px;text-align:center;padding:5px 0;border-radius:999px;font-weight:800;font-size:12px;background:#0b0f16;border:1px solid var(--bd,#232b3b);color:var(--gray)}
 .mpAuto.on .mpSw{background:var(--mint);color:#06281c;border-color:var(--mint)}
 @media(max-width:700px){.mpRow{grid-template-columns:1fr 40px;gap:6px 10px}.mpRow .mpBar{grid-column:1/-1;grid-row:2}.mpAuto{grid-template-columns:1fr}.mpR{flex-wrap:wrap}}
+/* v1.2.21 readability: no blobby display font for Korean, visible background, header logo */
+:root{--head:'Anton','Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif}
+.brand h1,.hero h2,.mh h3{font-family:'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif!important;font-weight:900!important;letter-spacing:-.01em}
+.sub,.panel .ph h4,#goBtn,#goBtn *,.dk,.btn2,.btn3,#sheet h3,#sheet .sht,.spn b,.spn .nm,.fac b{font-family:'Inter','Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif!important}
+.sub{font-weight:800!important;font-size:14px!important;color:#F1F4F8!important;letter-spacing:0!important}
+#goBtn{font-weight:900!important;letter-spacing:0!important;font-size:20px!important}
+.panel .ph h4{font-weight:800!important;letter-spacing:.12em!important}
+#bg{opacity:.85!important;filter:saturate(1.1) brightness(1.15)!important}#bgimg{opacity:.4!important;filter:none!important}
+#lobby:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent,rgba(8,11,18,.55) 80%)}
+#top .emb{width:48px!important;height:48px!important;padding:5px;display:grid;place-items:center}
+#top .emb img{object-fit:contain!important;color:transparent;font-size:0}
+#tName{font-size:22px!important;color:#fff!important;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+@media(min-width:1200px){#brief{left:340px!important;right:auto!important;transform:none!important;width:calc(100% - 960px)!important;max-width:640px!important;min-width:300px!important}}
+#brief .txt,#brief p,#brief .msg{font-size:15px!important;line-height:1.55!important;color:#F1F4F8!important}
 </style>
 </head>
 <body class="ui-tab">
@@ -7100,7 +7114,7 @@ setTimeout(function(){end(1);},10000);})();</script>
     <input type="range" min="0" max="1" step="0.05" value="0.6" oninput="SFX.vol=+this.value;sfxCfgSave()" onchange="SFX.last.confirm=0;sfx('confirm')" style="width:110px"></span></div></div><div class="setopt">
       <div class="big" style="cursor:default;display:block"><span>저장 슬롯 (현재 슬롯 1)<small>진행할 때마다 현재 슬롯에 자동 저장됩니다. 다른 슬롯에 저장하면 그 슬롯이 현재 슬롯이 됩니다.</small></span>
         <div class="slots st"><div class="slot on"><div class="sn">SLOT 1 | 현재</div><div class="si"><b style="color:var(--EM)">FNATIC</b><small class="mute">2027 시즌 WEEK 48 | 32승 15패 | 12.6억원 | 12/2 09:32</small></div><div class="sb"><button class="sbtn" onclick="saveTo(1)">저장</button><button class="sbtn red" onclick="delSlot(1)">삭제</button></div></div><div class="slot "><div class="sn">SLOT 2</div><div class="si"><span class="mute">빈 슬롯</span></div><div class="sb"><button class="sbtn" onclick="saveTo(2)">여기에 저장</button></div></div><div class="slot "><div class="sn">SLOT 3</div><div class="si"><span class="mute">빈 슬롯</span></div><div class="sb"><button class="sbtn" onclick="saveTo(3)">여기에 저장</button></div></div></div></div>
-      <button class="big danger" onclick="gmRetireSelf()"><span>단장 은퇴하기<small>단장직에서 은퇴합니다. 단장으로서의 커리어(구단, 우승, 수상 경력, 트로피)가 엔딩 크레딧으로 나오고 이 슬롯의 운영은 끝납니다. 되돌릴 수 없습니다.</small></span><span class="osw neg">RETIRE</span></button>
+      <button class="big danger" onclick="gmRetireSelf()"><span>감독 은퇴하기<small>감독직에서 은퇴합니다. 감독으로서의 커리어(구단, 우승, 수상 경력, 트로피)가 엔딩 크레딧으로 나오고 이 슬롯의 운영은 끝납니다. 되돌릴 수 없습니다.</small></span><span class="osw neg">RETIRE</span></button>
       
       <button class="big" onclick="xfOpen()"><span>다른 기기로 옮기기 (코드)<small>진행을 코드로 만들어 다른 기기에서 붙여넣으면 그대로 이어서 플레이합니다. 다른 기기의 코드도 여기서 불러옵니다.</small></span><span class="osw">CODE</span></button>
       <button class="big" onclick="toSelect()"><span>처음 화면으로<small>현재 진행을 저장하고 모드 선택 화면으로 나갑니다. 다른 슬롯에서 새 게임을 시작할 수 있습니다.</small></span><span class="osw">EXIT</span></button>
@@ -7526,8 +7540,10 @@ function hash(s){ let h=0; for(const c of String(s)) h=(h*31+c.charCodeAt(0))|0;
 const _LGU=new Map();
 function logoSrc(u){ if(!u||typeof u!=="string"||!u.startsWith("data:")||typeof Blob==="undefined"||!window.URL||!URL.createObjectURL) return u; let v=_LGU.get(u); if(v) return v;
   try{ const i=u.indexOf(","), meta=u.slice(5,i), b64=/;base64/.test(meta), mime=meta.split(";")[0]||"image/png", raw=b64?atob(u.slice(i+1)):decodeURIComponent(u.slice(i+1)), arr=new Uint8Array(raw.length); for(let j=0;j<raw.length;j++) arr[j]=raw.charCodeAt(j);
-    v=URL.createObjectURL(new Blob([arr],{type:mime})); }catch(e){ v=u; } _LGU.set(u,v); return v; }
-function logoImg(t){ return `<img src="${logoSrc(t.logo)}" alt="${esc(t.name)} 로고" onload="lgDark(this)">`; }
+    v=URL.createObjectURL(new Blob([arr],{type:mime})); }catch(e){ v=u; } _LGU.set(u,v); _LGR.set(v,u); return v; }
+const _LGR=new Map();
+function lgFix(im){ im.onerror=null; const d=_LGR.get(im.getAttribute("src")); if(d){ im.src=d; } else { im.style.visibility="hidden"; } }
+function logoImg(t){ return `<img src="${logoSrc(t.logo)}" alt="" onload="lgDark(this)" onerror="lgFix(this)">`; }
 /* dark logos on the dark UI: measure once and add a light outline */
 const _LGD={};
 function lgDark(im){ try{ const k=im.src.length+":"+im.src.slice(-40); let d=_LGD[k];
@@ -9066,11 +9082,11 @@ function gmIvStar(){ const st=G.roster.slice().sort((a,b)=>(P(b.id).ovr+expOf(P(
 function gmIvQs(){ const se=gmIvSeason(), star=gmIvStar(), sn=star?P(star).name:"";
   const all=(d)=>({mor:d}), Qs=[];
   Qs.push(se.good?{q:`${G.gmIv.yr} 시즌을 ${se.wins?`우승 ${se.wins}회`:"좋은 성적"}로 마쳤습니다. 성공의 비결은 무엇이라 보십니까?`,
-    o:[{t:"선수들이 다 했습니다. 저는 뒤에서 도왔을 뿐입니다.",e:{mor:6,fans:3},r:"선수단이 단장의 말에 고마워합니다."},
+    o:[{t:"선수들이 다 했습니다. 저는 뒤에서 도왔을 뿐입니다.",e:{mor:6,fans:3},r:"선수단이 감독의 말에 고마워합니다."},
        {t:"아직 멀었습니다. 이 정도로 만족하면 내년은 없습니다.",e:{mor:-2,board:6},r:"프런트는 만족했지만 선수들은 조금 서운해합니다."},
-       {t:"제가 짠 운영과 영입이 맞아떨어졌습니다.",e:{mor:-5,fame:3},r:"단장 이름값은 올랐지만 라커룸 분위기가 싸늘합니다."}]}
+       {t:"제가 짠 운영과 영입이 맞아떨어졌습니다.",e:{mor:-5,fame:3},r:"감독 이름값은 올랐지만 라커룸 분위기가 싸늘합니다."}]}
    :{q:`${G.gmIv.yr} 시즌은 기대에 못 미쳤습니다. 가장 큰 원인은 무엇입니까?`,
-    o:[{t:"전부 제 책임입니다. 선수들은 최선을 다했습니다.",e:{mor:6,board:-6},r:"선수들이 단장을 믿고 따릅니다. 프런트 신뢰는 떨어졌습니다."},
+    o:[{t:"전부 제 책임입니다. 선수들은 최선을 다했습니다.",e:{mor:6,board:-6},r:"선수들이 감독을 믿고 따릅니다. 프런트 신뢰는 떨어졌습니다."},
        {t:"솔직히 선수들 집중력이 부족했습니다.",e:{mor:-7,board:4},r:"공개 비판에 선수단 사기가 크게 떨어졌습니다."},
        {t:"변명하지 않겠습니다. 젊은 선수 위주로 다시 만들겠습니다.",e:{young:6,vet:-5},r:"신예들은 기회를 기대하고, 베테랑들은 불안해합니다."}]});
   if(star) Qs.push({q:`팬들은 ${sn} 선수의 거취를 궁금해합니다. 어떻게 생각하십니까?`,
@@ -9088,7 +9104,7 @@ function gmIvApply(e,star){ const ch=[]; G.roster.forEach(r=>{ let d=e.mor||0; c
 function gmIvOpen(){ if(!G||!G.gmIv||G.gmIv.done) return; const iv=G.gmIv, {Qs,star}=gmIvQs(); if(iv.q>=Qs.length){ gmIvFinish(); return; }
   const Q=Qs[iv.q], t=T(G.team);
   $("#md").style.setProperty("--c","#ff4655");
-  $("#md").innerHTML=`<div class="ivBox"><div class="ivTop"><span class="ivLive">● LIVE</span><span>${esc(t.name)} ${L("단장 시즌 결산 인터뷰","GM end-of-season interview")}</span><span class="ivStep">${iv.q+1} / ${Qs.length}</span></div>
+  $("#md").innerHTML=`<div class="ivBox"><div class="ivTop"><span class="ivLive">● LIVE</span><span>${esc(t.name)} ${L("감독 시즌 결산 인터뷰","head coach end-of-season interview")}</span><span class="ivStep">${iv.q+1} / ${Qs.length}</span></div>
     <div class="ivQ"><span class="ivMic">Q</span><p>${esc(Q.q)}</p></div>
     <div class="ivOpts">${Q.o.map((o,i)=>`<button class="ivOpt" onclick="gmIvAnswer(${i})"><b>${"ABC"[i]}</b><span>${esc(o.t)}</span></button>`).join("")}</div>
     <p class="mute" style="font-size:12px;margin-top:12px">${L("답변에 따라 선수단 사기, 팬, 프런트 신뢰가 달라집니다.","Your answers move squad morale, fans and board trust.")}</p></div>`;
@@ -9102,8 +9118,8 @@ function gmIvAnswer(i){ const iv=G.gmIv, {Qs,star}=gmIvQs(), Q=Qs[iv.q], o=Q.o[i
     <div class="ivReact"><b style="color:${dv>0?"var(--mint)":dv<0?"var(--red)":"#ccc"}">${L("선수단 평균 사기","Squad morale")} ${dv>0?"+":""}${dv}</b><span>${esc(o.r)}</span></div>
     <div class="foot" style="margin-top:14px"><span></span><button class="go cut" onclick="${iv.q>=Qs.length?"gmIvFinish()":"gmIvOpen()"}">${iv.q>=Qs.length?L("인터뷰 마치기","Finish"):L("다음 질문","Next question")}</button></div></div>`; }
 function gmIvFinish(){ const iv=G.gmIv; if(!iv) return; iv.done=true; const d=iv.a.reduce((t,x)=>t+x.d,0);
-  try{ txNews(`${T(G.team).name} 단장 시즌 결산 인터뷰: "${(iv.a[iv.a.length-1]||{}).t||""}"`); }catch(e){}
-  G.log=(G.log||[]); G.log.push(`단장 인터뷰 종료 (선수단 사기 ${d>=0?"+":""}${d})`); closeM(); save(); renderAll();
+  try{ txNews(`${T(G.team).name} 감독 시즌 결산 인터뷰: "${(iv.a[iv.a.length-1]||{}).t||""}"`); }catch(e){}
+  G.log=(G.log||[]); G.log.push(`감독 인터뷰 종료 (선수단 사기 ${d>=0?"+":""}${d})`); closeM(); save(); renderAll();
   toast(L(`인터뷰 종료. 선수단 사기 ${d>=0?"+":""}${d}`,`Interview over. Squad morale ${d>=0?"+":""}${d}`)); }
 function txNews(s){ G.tx=(G.tx||[]).concat([s]).slice(-14);
   const m=s.match(/^(.*?) 우승: (.+?)(!| \(|$)/); if(m){ const t=DB.teams.find(x=>x.name===m[2])||(typeof T2X!=="undefined"?Object.values(T2X).find(x=>x.name===m[2]):null); if(t&&G.sea){ G.seaTN=G.seaTN||{}; const ky=G.sea.yr+"|"+t.key; G.seaTN[ky]=(G.seaTN[ky]||[]).concat([m[1].trim()]); } if(t&&!t.t2){ G.seaTitles=G.seaTitles||{}; const w=/Champions/.test(m[1])?5:/Masters/i.test(m[1])?3:2; G.seaTitles[t.key]=(G.seaTitles[t.key]||0)+w; } } }
@@ -9438,7 +9454,7 @@ function modeOpen(){ scrMark("home"); closeM(); let el=$("#modeScreen"); if(!el)
         <div class="hsKicker">${L("프로게임단 매니지먼트","Pro team management","プロチーム運営","职业战队经营")}</div>
         <h1 class="hsTitle">VCT<br>MANAGE</h1>
         <div class="hsVer"><span class="hsPill">v${esc(v.n)}</span>${v.sub?`<span class="hsSub">${esc(v.sub)}</span>`:""}</div>
-        <p class="hsLead">${L("단장이 되어 선수 영입, 연봉, 전술, 시설, 스폰서를 직접 관리하고 Champions 트로피를 들어 올리세요.","Run a VCT club as GM: signings, pay, tactics, facilities and sponsors. Then lift the Champions trophy.","GMとしてクラブを運営し、Championsの頂点へ。","作为经理经营战队，冲击冠军。")}</p>
+        <p class="hsLead">${L("답답해서 내가 한다. 감독이 되어 전술, 훈련, 라인업을 직접 짜고, 프런트를 설득해 선수를 데려오세요. 성적이 나쁘면 경질됩니다.","Fed up, you take the bench yourself. As head coach you run tactics, training and lineups, and convince the front office to sign players. Lose too much and you are sacked.","監督として戦術・練習・ラインナップを組み、フロントを説得して補強しよう。","作为主教练亲自制定战术、训练和阵容。")}</p>
         <div class="hsCta"><button class="hsPrimary" onclick="modeManager()"><span>${L("새 게임 시작","New game","新しく始める","开始新游戏")}</span><i>›</i></button>
           <button class="hsGhost" onclick="xfOpen()">${L("다른 기기에서 불러오기","Load from another device","別の端末から読み込む","从其他设备读取")}</button></div>
         ${slots?`<div class="hsSlots"><div class="hsLab">${L("저장된 게임","Saved games","セーブデータ","存档")}</div>${slots}</div>`:""}
@@ -9875,9 +9891,9 @@ function newGame(k){ try{ teamsMode(true); }catch(e){ console.error(e); } try{ t
     ],
     released:left, record:{w:0,l:0}, log:[], brief:[], bi:0, matchNo:1, lock:{}, nego:{}
   };
-  G.v=4; G.ovrV11=true; G.disb=DISBANDED.slice(); G.fansBase=G.fans; G.econV2=true; G.sponsors=[]; fitSponsors(true); G.twin=21;
+  G.role="hc"; G.v=4; G.ovrV11=true; G.disb=DISBANDED.slice(); G.fansBase=G.fans; G.econV2=true; G.sponsors=[]; fitSponsors(true); G.twin=21;
   const b=[];
-  b.push(L(`${t.name} 단장 취임을 환영합니다. 2027 프리시즌이 시작됐습니다.`,`Welcome, ${t.name} GM. The 2027 preseason has begun.`,`${t.name}のGM就任おめでとうございます。2027プレシーズンが始まりました。`,`欢迎就任${t.name}经理，2027季前赛已经开始。`));
+  b.push(L(`${t.name} 감독 취임을 환영합니다. 2027 프리시즌이 시작됐습니다.`,`Welcome, ${t.name} head coach. The 2027 preseason has begun.`,`${t.name}の監督就任おめでとうございます。2027プレシーズンが始まりました。`,`欢迎就任${t.name}主教练，2027季前赛已经开始。`));
   if(left.length) b.push(L(`계약이 끝난 ${left.join(", ")} 선수가 FA 시장으로 나갔습니다. 주전 ${Math.max(0,5-G.roster.length)}자리가 비어 있습니다.`,`${left.join(", ")} left for free agency as contracts expired. ${Math.max(0,5-G.roster.length)} starting spot(s) are open.`,`契約が切れた${left.join("、")}がFA市場に出ました。スタメンの${Math.max(0,5-G.roster.length)}枠が空いています。`,`合同到期的${left.join("、")}进入自由市场，首发空缺${Math.max(0,5-G.roster.length)}个。`));
   b.push(t.partner?L("리그 파트너 지원금이 입금됐습니다. 킥오프 개막전까지 D-21입니다.","League partner funding has arrived. D-21 to the Kickoff opener.","リーグのパートナー支援金が入金されました。キックオフ開幕戦までD-21です。","联盟合作伙伴资助已到账，距开幕赛揭幕战D-21。"):L("파트너 지원금이 없습니다. Road to VCT 1라운드까지 D-21입니다. 지출을 아껴 쓰세요.","No partner funding. D-21 to Road to VCT round 1. Spend carefully.","パートナー支援金はありません。オープン予選1回戦までD-21です。支出を抑えてください。","没有合作伙伴资助，距公开预选赛第一轮D-21，请节省开支。"));
   b.push(L("이적시장에서 VCT FA와 2부 리그 선수를 영입할 수 있습니다. 선수마다 원하는 연봉이 다르니 협상하세요.","You can sign VCT free agents and tier-2 players in the market. Each player asks for a different salary, so negotiate.","移籍市場でVCTのFAと2部リーグの選手を獲得できます。選手ごとに希望年俸が違うので交渉してください。","可以在转会市场签下VCT自由球员和二级联赛选手，每位选手期望薪资不同，请谈判。"));
@@ -9885,7 +9901,7 @@ function newGame(k){ try{ teamsMode(true); }catch(e){ console.error(e); } try{ t
   G.dev={}; applyDev(); initWorld();
   hgFirstSetup();
   { const gone=(T(G.team).roster||[]).filter(id=>!G.roster.some(r=>r.id===id)).map(id=>P(id)).filter(Boolean).map(p=>p.name), emp=Math.max(0,5-G.roster.length), t=T(G.team).name;
-    G.brief=[L(`${t} 단장 취임. 오프시즌 시작(11/5), 킥오프 개막 1/18 (D-${G.dday}).`,`Welcome to ${t}. Offseason from 11/5, Kickoff opener 1/18 (D-${G.dday}).`,`${t}のGMに就任。オフ開始(11/5)、キックオフ開幕1/18 (D-${G.dday})。`,`就任${t}经理。休赛期开始(11/5)，开幕赛1/18 (D-${G.dday})。`)]
+    G.brief=[L(`${t} 감독 취임. 오프시즌 시작(11/5), 킥오프 개막 1/18 (D-${G.dday}).`,`Welcome to ${t}. Offseason from 11/5, Kickoff opener 1/18 (D-${G.dday}).`,`${t}の監督に就任。オフ開始(11/5)、キックオフ開幕1/18 (D-${G.dday})。`,`就任${t}主教练。休赛期开始(11/5)，开幕赛1/18 (D-${G.dday})。`)]
       .concat(gone.length?[L(`계약 만료로 ${gone.slice(0,4).join(", ")} FA.${emp?` 주전 ${emp}자리 비었음.`:""}`,`Contracts expired: ${gone.slice(0,4).join(", ")}.${emp?` ${emp} starting spot(s) open.`:""}`,`契約満了でFA: ${gone.slice(0,4).join("、")}。${emp?`スタメン${emp}枠が空き。`:""}`,`合同到期成为自由球员: ${gone.slice(0,4).join("、")}。${emp?`首发空缺${emp}个。`:""}`)]:[])
       .concat([L(`이적시장은 1/17까지. 다른 구단도 영입 중이니 빈 자리부터 채우세요.`,`Transfer window open until 1/17. Other clubs are signing too, so fill gaps first.`,`移籍市場は1/17まで。他クラブも動いているので空き枠から埋めましょう。`,`转会窗口开放至1/17，其他俱乐部也在签人，先补空位。`),
         L(`12/10~13 레드불 홈그라운드: 작년 성적 상위 10팀만 초청됩니다.`,`Red Bull Home Ground (12/10-13): only last season's top 10 teams are invited.`,`12/10~13 レッドブル・ホームグラウンド: 昨年成績上位10チームのみ招待。`,`红牛主场赛(12/10~13): 仅邀请去年成绩前10的队伍。`),
@@ -10003,7 +10019,7 @@ function renderSlots(){ let el=$("#slotBar"); if(!el){ el=document.createElement
     return `<div class="slot ${SLOT===n?"on":""}" onclick="pickSlot(${n})"><div class="sn">SLOT ${n}</div><div class="si">${slotLine(n)}</div><div class="sb">${m?`<button class="sbtn" onclick="event.stopPropagation();loadSlot(${n})">이어하기</button><button class="sbtn red" onclick="event.stopPropagation();delSlot(${n})">삭제</button>`:""}</div></div>`; }).join("")}</div>`; }
 function pickSlot(n){ SLOT=n; renderSlots(); }
 function toSelect(noSave){ try{ document.body.classList.remove("ev-ms","ev-ch"); window._bgK=null; }catch(e){} try{ if(typeof AUTO!=="undefined"&&AUTO){ AUTO=null; try{ autoFxClose(); }catch(x){} } }catch(e){} try{ if(typeof MX!=="undefined"&&MX){ if(MX.raf){ cancelAnimationFrame(MX.raf); MX.raf=null; } MX.R=null; MX.paused=true; } const mt=document.getElementById("mt"); if(mt) mt.classList.remove("on"); }catch(e){} if(!noSave) save(); else { try{ if(_saveT){ clearTimeout(_saveT); _saveT=null; } }catch(e){} } G=null; try{ closeM(); }catch(e){} closeSettings(); closeSheet&&closeSheet(); $("#lobby").style.display="none"; $("#select").style.display="block"; document.title="VCT MANAGE"; renderSlots(); document.body.classList.remove("pm"); try{ modeOpen(); }catch(e){ console.error(e); } }
-function startGame(k,clean){ const m=slotMeta(SLOT); const go=()=>{ modeHide(); if(CUST_APPLIED&&!(CUST_PENDING&&CUST_PENDING.key===k)) custReset(); newGame(k); if(clean) cleanStart(); closeM(); enterLobby(); save(); setTimeout(()=>tutStart(),600); };
+function startGame(k,clean){ const m=slotMeta(SLOT); const go=()=>{ modeHide(); if(CUST_APPLIED&&!(CUST_PENDING&&CUST_PENDING.key===k)) custReset(); newGame(k); if(clean) cleanStart(); try{ hcInstall(k); }catch(e){ console.error(e); } closeM(); enterLobby(); save(); setTimeout(()=>tutStart(),600); };
   if(clean&&!m) return confirmBox("상호 합의 해지 후 시작",`${esc(T(k).name)} 선수단 전원과 상호 합의로 계약을 해지합니다. 위약금은 없고, 선수들은 FA 시장으로 나갑니다. 빈 로스터로 처음부터 영입해야 합니다.`,"해지하고 시작",go);
   if(m) confirmBox(`슬롯 ${SLOT} 덮어쓰기`,`슬롯 ${SLOT}에 ${esc(m.name)} (${m.yr} WEEK ${m.week}) 진행이 있습니다. 새 게임으로 덮어쓸까요? 다른 슬롯을 고르려면 취소하세요.`,"새 게임 시작",go); else go(); }
 /* ================= TRANSFER WINDOW / SALARY CAP / RFA ================= */
@@ -10192,7 +10208,7 @@ function takeJob(k){ const t=T(k), old=G.team;
     closeM(); closeSheet&&closeSheet(); renderAll(); save(); toast(`${t.name} 단장 취임`); }); }
 /* ================= TUTORIAL (about 1 minute) ================= */
 const TUT=[
- {sel:null,pre:"closeSheet",t:["단장 취임을 환영합니다","Welcome, General Manager","GM就任おめでとうございます","欢迎上任，经理"],d:["화면 구성, 첫 경기 준비, 알아두면 좋은 기능 순서로 안내합니다. 약 6분 걸리고, 설정에서 다시 볼 수 있습니다.","Three parts: the screen, preparing for your first match, and useful extras. About 6 minutes; replay it from Settings.","画面、初戦の準備、便利な機能の順に案内します。約4分、設定から再表示できます。","依次介绍界面、首战准备和实用功能，约4分钟，可在设置中重看。"]},
+ {sel:null,pre:"closeSheet",t:["감독 취임을 환영합니다","Welcome, Head Coach","監督就任おめでとうございます","欢迎上任，主教练"],d:["화면 구성, 첫 경기 준비, 알아두면 좋은 기능 순서로 안내합니다. 약 6분 걸리고, 설정에서 다시 볼 수 있습니다.","Three parts: the screen, preparing for your first match, and useful extras. About 6 minutes; replay it from Settings.","画面、初戦の準備、便利な機能の順に案内します。約4分、設定から再表示できます。","依次介绍界面、首战准备和实用功能，约4分钟，可在设置中重看。"]},
  {sel:"#tDday",pre:"closeSheet",t:["1부 | D-day","Part 1 | D-day","1部 | D-day","第1部 | D-day"],d:["다음 공식 경기까지 남은 날입니다. 0이 되면 그날이 경기일입니다.","Days until the next official match. At 0, today is match day.","次の公式戦までの日数。0なら今日が試合日です。","距离下场正式比赛的天数，为0即比赛日。"]},
  {sel:"#tFat",pre:"closeSheet",t:["1부 | 팀 피로","Part 1 | Team fatigue","1部 | チーム疲労","第1部 | 团队疲劳"],d:["주전 평균 피로입니다. 초록은 괜찮고, 빨강이면 쉬게 하세요. 누르면 선수단 화면이 열립니다.","Average fatigue of the starters. Green is fine; red means rest. Click to open the squad.","スタメンの平均疲労。緑は良好、赤なら休ませましょう。押すと選手団画面へ。","首发平均疲劳。绿色正常，红色需休息。点击打开阵容。"]},
  {sel:"#tMoney",pre:"closeSheet",t:["1부 | 자금","Part 1 | Money","1部 | 資金","第1部 | 资金"],d:["잔액과 주간 수입입니다. 매주 월요일에 연봉, 스폰서, 시설비가 정산됩니다.","Balance and weekly income. Salaries, sponsors and facilities settle every Monday.","残高と週間収入。毎週月曜に年俸、スポンサー、施設費が精算されます。","余额与每周收入。每周一结算薪资、赞助和设施费用。"]},
@@ -11697,7 +11713,7 @@ function openSettings(){
     <div class="setopt">
       <div class="big" style="cursor:default;display:block"><span>저장 슬롯 (현재 슬롯 ${slotLab(SLOT)})<small>진행할 때마다 현재 슬롯에 자동 저장됩니다. 다른 슬롯에 저장하면 그 슬롯이 현재 슬롯이 됩니다.</small></span>
         <div class="slots st">${[1,2,3].map(n=>`<div class="slot ${SLOT===n?"on":""}"><div class="sn">SLOT ${slotLab(n)}${SLOT===n?" | 현재":""}</div><div class="si">${slotLine(n)}</div><div class="sb"><button class="sbtn" onclick="saveTo(${n})">${SLOT===n?"저장":"여기에 저장"}</button>${n!==SLOT&&slotMeta(n)?`<button class="sbtn" onclick="loadSlot(${n})">불러오기</button>`:""}${slotMeta(n)?`<button class="sbtn red" onclick="delSlot(${n})">삭제</button>`:""}</div></div>`).join("")}</div></div>
-      ${!G.gmRetired?`<button class="big danger" onclick="gmRetireSelf()"><span>${L("단장 은퇴하기","Retire as GM","GMを引退する","经理退休")}<small>${L("단장직에서 은퇴합니다. 단장으로서의 커리어(구단, 우승, 수상 경력, 트로피)가 엔딩 크레딧으로 나오고 이 슬롯의 운영은 끝납니다. 되돌릴 수 없습니다.","Retire from the GM job. Your GM career (clubs, titles, awards, trophies) rolls as ending credits and this slot ends. Cannot be undone.","GMを引退します。GMとしてのキャリア（球団、優勝、受賞歴、トロフィー）がエンディングで流れ、このスロットの運営は終わります。元に戻せません。","从经理职位退休。经理生涯（俱乐部、冠军、获奖、奖杯）将作为片尾字幕播放，此存档结束。无法撤销。")}</small></span><span class="osw neg">RETIRE</span></button>`:""}
+      ${!G.gmRetired?`<button class="big danger" onclick="gmRetireSelf()"><span>${L("감독 은퇴하기","Retire as head coach","監督を引退する","主教练退休")}<small>${L("감독직에서 은퇴합니다. 감독으로서의 커리어(구단, 우승, 수상 경력, 트로피)가 엔딩 크레딧으로 나오고 이 슬롯의 운영은 끝납니다. 되돌릴 수 없습니다.","Retire from the head coach job. Your head coach career (clubs, titles, awards, trophies) rolls as ending credits and this slot ends. Cannot be undone.","監督を引退します。監督としてのキャリア（球団、優勝、受賞歴、トロフィー）がエンディングで流れ、このスロットの運営は終わります。元に戻せません。","从主教练职位退休。主教练生涯（俱乐部、冠军、获奖、奖杯）将作为片尾字幕播放，此存档结束。无法撤销。")}</small></span><span class="osw neg">RETIRE</span></button>`:""}
       
       <button class="big" onclick="xfOpen()"><span>${L("다른 기기로 옮기기 (코드)","Move to another device (code)","別の端末へ移す (コード)","转移到其他设备 (代码)")}<small>${L("진행을 코드로 만들어 다른 기기에서 붙여넣으면 그대로 이어서 플레이합니다. 다른 기기의 코드도 여기서 불러옵니다.","Turn this save into a code and paste it on another device to keep playing. You can also load a code here.","進行をコードにして別の端末で貼り付けると続きから遊べます。別の端末のコードもここで読み込めます。","把进度生成代码，在另一台设备粘贴即可继续。也可在此读取其他设备的代码。")}</small></span><span class="osw">CODE</span></button>
       <button class="big" onclick="toSelect()"><span>${L("처음 화면으로","Back to title","タイトルへ","返回标题")}<small>${L("현재 진행을 저장하고 모드 선택 화면으로 나갑니다. 다른 슬롯에서 새 게임을 시작할 수 있습니다.","Save and go to the mode screen. You can start a new game in another slot.","進行を保存してモード選択画面へ移動します。別のスロットで新しいゲームを始められます。","保存进度并返回模式选择界面。可在其他存档开始新游戏。")}</small></span><span class="osw">EXIT</span></button>
@@ -12429,7 +12445,7 @@ function advancePhase(){
   
   { const nx=PHASES[(G.sea.pi+1)%PHASES.length]; if(nx&&nx.type==="off"){ const ex=G.roster.filter(r=>(r.years||1)<=1).map(r=>P(r.id).name); if(ex.length) L.push(L_(`이번 시즌이 끝나면 ${ex.join(", ")} 선수의 계약이 끝나 FA가 됩니다. 붙잡으려면 선수단 탭에서 재계약하세요.`,`When this season ends, ${ex.join(", ")} will be out of contract and become free agents. Re-sign them in the Squad tab to keep them.`,`今シーズン終了で${ex.join("、")}の契約が切れFAになります。残すなら選手団タブで再契約してください。`,`本赛季结束后${ex.join("、")}合同到期成为自由球员。想留下请在阵容页续约。`)); } }
   try{ aiGrowPass(); }catch(e){ console.error(e); }
-  if(G.sea.pi===0){ try{ roleShift(L); }catch(e){ console.error(e); } G.sea.yr++; L.push(`${G.sea.yr} 시즌이 시작됐습니다.`); try{ rotateMaps(L); }catch(e){ console.error(e); } if((G.jobs||[]).length){ G.jobs=[]; L.push("단장 제의 기간이 끝났습니다."); } }
+  if(G.sea.pi===0){ try{ roleShift(L); }catch(e){ console.error(e); } G.sea.yr++; L.push(`${G.sea.yr} 시즌이 시작됐습니다.`); try{ rotateMaps(L); }catch(e){ console.error(e); } if((G.jobs||[]).length){ G.jobs=[]; L.push("감독 제의 기간이 끝났습니다."); } }
   try{ const nk=PHASES[G.sea.pi].k; if(v27()&&["KO","S1","S2"].includes(nk)) L.push(...oqRun(nk)); }catch(e){ console.error(e); }
   try{ if(PHASES[G.sea.pi].type==="off") G.gmIv={yr:G.sea.yr,q:0,a:[]}; }catch(e){}
   const out=L.concat(startPhase(false));
@@ -15388,7 +15404,7 @@ function spicyLines(tag,text,ref,pn,tn,R){ const pick=a=>a[Math.floor(R()*a.leng
   if(tag==="RESULT"||tag==="STANDINGS") out.push(`밴픽 누가 짰냐 ㅋㅋㅋ 상대 맵 그대로 줬네`,`피스톨 따이는 순간 꺼버림`,`심판 아니고 에임이 문제였음`,`이게 경기냐?? 환불해라`,`결승에서 보자 ㅋㅋ 아 못 올라오지 참`);
   if(tag==="TRANSFER"||tag==="TRADE"||tag==="RUMOR"||tag==="RELEASE") out.push(`이 영입 망하면 단장 책임져라`,`돈 썼으면 우승해라 ㅋㅋ`,`팬들은 진작 말했다 이 선수 데려오라고`,`이적시장 승자는 우리 팀임 ㅇㅇ 반박 시 니 말 틀림`,`이게 영입이면 나도 프로 하겠다`);
   if(tag==="INCIDENT") out.push(`이건 선 넘었지`,`사과문 복붙 수준 ㅋㅋ`,`팬들 다 떠난다 진짜`);
-  if(tag==="MY CLUB") out.push(`단장 일 좀 해라 진짜`,`이번 시즌 못 하면 트럭 보낸다`,`우리 단장님 천재 아님? ㅋㅋ`);
+  if(tag==="MY CLUB") out.push(`감독 일 좀 해라 진짜`,`이번 시즌 못 하면 트럭 보낸다`,`우리 감독님 천재 아님? ㅋㅋ`);
   if(tag==="OFFBEAT"||tag==="FANS"||tag==="STREAM") out.push(`이런 기사가 제일 재밌음 ㅋㅋㅋ`,`경기는 못 해도 예능은 1등`,`클립 따러 갑니다`);
   return out; }
 function newsComments2(tag,text,pn,tn){
@@ -15651,7 +15667,7 @@ function newsComments(tag,text,ref){
     PREVIEW:[`이번 경기 무조건 이김`,`상대 에이스만 막으면 됨`,`밴픽 뭐 할지 궁금`,`직관 갑니다`,`스코어 예측 2:1`],
     ROOKIE:[`이런 애 어디서 나옴`,`스카우트 빨리 보내라`,`랭크에서 만났는데 진짜 잘함`,`다음 시즌 주전감`],
     FANS:[`티켓팅 실패 ㅠ`,`굿즈 디자인 괜찮다`,`팬미팅 후기 올라오나요`],
-    "MY CLUB":[`단장님 일 잘하네`,`예산 좀 써라 ㅋㅋ`,`이번 시즌 목표는 국제전`,`팀 합 올라가는 게 보인다`],
+    "MY CLUB":[`감독님 일 잘하네`,`예산 좀 써라 ㅋㅋ`,`이번 시즌 목표는 국제전`,`팀 합 올라가는 게 보인다`],
     MEDICAL:[`무리하지 말자`,`빨리 회복하길`,`출전엔 문제 없다니 다행`],
     OFFBEAT:[`ㅋㅋㅋㅋ 팀 분위기 좋네`,`이런 소식 좋음`,`요리 영상 올려줘요`]
   };
@@ -17005,7 +17021,7 @@ function gmEndOpen(){ if(document.getElementById("pmCred")) return; try{ closeM(
   const intl=tro.filter(t=>["M1","M2","CH"].includes(t.kind)).length, ch=tro.filter(t=>t.kind==="CH").length;
   const sec=(h,body)=>`<div class="pcSec"><div class="pcH">${h}</div>${body}</div>`;
   const hon=tro.map(t=>({t:t.kind==="CH"?"Champions":(t.kind==="M1"||t.kind==="M2")?"Masters":(t.name||""),y:t.yr}));
-  const credits=`<div class="pcName" style="font-size:clamp(34px,8vw,76px)">${L("단장으로서의 커리어","CAREER AS GM","GMとしてのキャリア","作为经理的生涯")}</div><div class="pcSub">${y0} - ${y1} | ${y1-y0+1}${L("시즌"," seasons"," シーズン","个赛季")} | GENERAL MANAGER</div>
+  const credits=`<div class="pcName" style="font-size:clamp(34px,8vw,76px)">${L("감독으로서의 커리어","CAREER AS HEAD COACH","監督としてのキャリア","作为主教练的生涯")}</div><div class="pcSub">${y0} - ${y1} | ${y1-y0+1}${L("시즌"," seasons"," シーズン","个赛季")} | GENERAL MANAGER</div>
     ${sec(L("이끈 구단","CLUBS","率いた球団","执掌俱乐部"),ten.map(x=>`<div><b>${x.y0}${x.y1!==x.y0?" - "+x.y1:""}</b> ${esc(tn(x.k))}</div>`).join("")||"<div>-</div>")}
     ${sec(L("시즌 기록","SEASONS","シーズン","赛季"),seas.length?seas.map(s=>`<div><b>${s.y}</b> ${esc(tn(s.k))}${s.s?` <span class="pcDim">| ${esc(s.s)}</span>`:""}</div>`).join(""):`<div class="pcDim">-</div>`)}
     ${sec(L("우승","HONOURS","栄誉","荣誉"),tro.length?tro.map(t=>`<div><b>${t.yr}</b> ${esc(t.name||"")}${t.event?` <span class="pcDim">${esc(t.event)}</span>`:""} <span class="pcDim">(${esc(tn(t.team))})</span></div>`).join(""):`<div class="pcDim">${L("우승 없이 마친 커리어","No titles","タイトルなし","无冠军")}</div>`)}
@@ -17021,8 +17037,8 @@ function gmEndOpen(){ if(document.getElementById("pmCred")) return; try{ closeM(
     <div class="pcBtns"><button class="ghost" onclick="credSkip()">${L("건너뛰기","Skip","スキップ","跳过")}</button><button class="ghost" onclick="credReplay()">${L("다시 보기","Replay","もう一度見る","重播")}</button><button class="go" onclick="credClose()">${L("처음 화면으로","Back to start","最初へ","回到开头")}</button></div>`;
   document.body.appendChild(el); document.documentElement.classList.add("ovlock"); credRun(); }
 function gmRetireSelf(){ if(G.gmRetired) return; const yr=G.sea?G.sea.yr:2027; gmTenSync(); const y0=(G.gmTen&&G.gmTen[0]&&G.gmTen[0].y0)||G.yr0||yr;
-  confirmBox(L("단장 은퇴","Retire as GM","GM引退","经理退休"),L(`<b>정말 단장직에서 은퇴하시겠습니까? 이 슬롯에서는 더 이상 구단을 운영할 수 없습니다.</b><br><span class="mute" style="font-size:12px">${esc(T(G.team).name)} | ${y0} - ${yr} | 트로피 ${(G.trophies||[]).length}개</span>`,`<b>Retire as GM? You can no longer run a club in this slot.</b><br><span class="mute" style="font-size:12px">${esc(T(G.team).name)} | ${y0} - ${yr}</span>`,`<b>本当にGMを引退しますか？ このスロットではもう球団を運営できません。</b><br><span class="mute" style="font-size:12px">${esc(T(G.team).name)} | ${y0} - ${yr}</span>`,`<b>确定要退休吗？此存档将无法再经营俱乐部。</b><br><span class="mute" style="font-size:12px">${esc(T(G.team).name)} | ${y0} - ${yr}</span>`),L("은퇴하기","Retire","引退","退休"),()=>{
-    try{ closeSettings(); }catch(e){} G.gmRetired={yr,team:G.team}; try{ G.log.push(`단장 은퇴: ${T(G.team).name}`); txNews(`${T(G.team).name} 단장, 은퇴 발표`); }catch(e){} save(true); gmEndOpen(); }); }
+  confirmBox(L("감독 은퇴","Retire as head coach","監督引退","主教练退休"),L(`<b>정말 감독직에서 은퇴하시겠습니까? 이 슬롯에서는 더 이상 구단을 운영할 수 없습니다.</b><br><span class="mute" style="font-size:12px">${esc(T(G.team).name)} | ${y0} - ${yr} | 트로피 ${(G.trophies||[]).length}개</span>`,`<b>Retire as head coach? You can no longer run a club in this slot.</b><br><span class="mute" style="font-size:12px">${esc(T(G.team).name)} | ${y0} - ${yr}</span>`,`<b>本当に監督を引退しますか？ このスロットではもう球団を運営できません。</b><br><span class="mute" style="font-size:12px">${esc(T(G.team).name)} | ${y0} - ${yr}</span>`,`<b>确定要退休吗？此存档将无法再经营俱乐部。</b><br><span class="mute" style="font-size:12px">${esc(T(G.team).name)} | ${y0} - ${yr}</span>`),L("은퇴하기","Retire","引退","退休"),()=>{
+    try{ closeSettings(); }catch(e){} G.gmRetired={yr,team:G.team}; try{ G.log.push(`감독 은퇴: ${T(G.team).name}`); txNews(`${T(G.team).name} 감독, 은퇴 발표`); }catch(e){} save(true); gmEndOpen(); }); }
 (function(){ const a0=window.advance0; if(typeof a0==="function"&&!a0._gm){ const f=function(){ if(G&&G.gmRetired) return gmEndOpen(); return a0.apply(this,arguments); }; f._gm=1; window.advance0=f; advance0=f; } })();
 
 /* ==== SAVE TRANSFER: copy a save to another device with a code ====
@@ -17445,7 +17461,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.2.20 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/06 16:57";
+const APP_VER="VCT MANAGE v1.2.21 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/06 17:27";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
@@ -17828,6 +17844,165 @@ document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closes
 .sfxN{flex:1 1 120px}.sfxS{font-size:11px;padding:1px 8px;border-radius:10px;border:1px solid #3f3f46;color:#9ca3af}
 .sfxS.mine{border-color:#3ddba4;color:#3ddba4}.sfxS.ov{border-color:#38bdf8;color:#38bdf8}
 .sfxF{position:relative;overflow:hidden;cursor:pointer}.sfxF input{position:absolute;inset:0;opacity:0;cursor:pointer}`; document.head.appendChild(st); })();
+/* ================= v1.3 「답답해서 내가하겠다」: you are the HEAD COACH, the front office owns money =================
+   - every new game seats you (G.co.me) as the club's head coach; the old head coach goes to the FA coach market
+   - signings and facility upgrades need front-office approval; sponsors are run by the front office
+   - board trust decides your job: ultimatum mid-season, sacked at season end -> must pick a new club from offers
+   - "FA로 시작하기": start without a club and choose between offers (mostly Challengers clubs) */
+const HC_BG={
+  pro:{n:()=>L("전 프로선수","Ex-pro player"),d:()=>L("선수 시절 이름값으로 선수단 장악이 빠르고 경기 운영에 강합니다. 처음부터 VCT 팀 제의가 올 확률이 높습니다.","Big name with players and strong in-game calls. More likely to get VCT offers."),s:{tac:60,read:70,mind:66,grow:56},phil:"aggr",st:"loose",fame:10,c:"#FF4655"},
+  ana:{n:()=>L("분석가 출신","Ex-analyst"),d:()=>L("상대 분석과 경기 준비가 뛰어납니다. 맵 숙련과 밴픽에서 이점을 봅니다.","Superb scouting and prep. Edge in map mastery and veto."),s:{tac:72,read:63,mind:58,grow:61},phil:"strat",st:"set",fame:4,c:"#a9b4ff"},
+  aca:{n:()=>L("아카데미 코치 출신","Ex-academy coach"),d:()=>L("어린 선수를 키우는 데 특화됐습니다. 훈련 경험치가 많이 붙고 선수 관리가 좋습니다.","Built to develop young players. More training XP, good player care."),s:{tac:59,read:58,mind:68,grow:74},phil:"youth",st:"dev",fame:2,c:"#00F5D4"}};
+const HC_NATS=["한국","일본","중국","미국","브라질","스페인","프랑스","튀르키예","필리핀","태국","러시아","영국"];
+let HC_NEW=null; try{ HC_NEW=JSON.parse(localStorage.getItem("vctmgr_hc")||"null"); }catch(e){}
+function hcDef(){ if(!HC_NEW||!HC_BG[HC_NEW.bg]) HC_NEW={n:"",bg:"ana",nat:"한국"}; return HC_NEW; }
+function hcSaveDef(){ try{ localStorage.setItem("vctmgr_hc",JSON.stringify(hcDef())); }catch(e){} }
+function isHC(){ return !!(G&&G.role==="hc"); }
+function RW(){ return isHC()?L("감독","head coach","監督","主教练"):L("단장","GM","GM","经理"); }
+function hcMe(){ return G&&G.co&&G.co.me||null; }
+function hcMake(){ const d=hcDef(), B=HC_BG[d.bg]; const s=Object.assign({},B.s); const ovr=Math.round((s.tac+s.read+s.mind+s.grow)/4);
+  return Object.assign({id:"me",me:true,n:(d.n||"").trim()||L("감독","Coach"),nat:d.nat||"한국",age:31,y:0,intl:0,car:[],tl:[],st:B.st,sty:B.st,phil:B.phil,bg:d.bg,cy:2,csal:120000,ovr,pot:Math.min(92,ovr+20)},s); }
+function hcInstall(k){ G.role="hc"; if(!G.co) return; G.coFA=(G.coFA||[]).filter(x=>x!=="me"); G.coTeam=G.coTeam||{};
+  const old=G.coTeam[k]; if(old&&old!=="me"&&!G.coFA.includes(old)) G.coFA.push(old);
+  if(!G.co.me) G.co.me=hcMake(); G.coTeam[k]="me"; G.ctr={}; G.hcOK={}; G.hcNo={};
+  try{ const B=HC_BG[G.co.me.bg]; if(B&&B.fame) addFame(B.fame); }catch(e){}
+  if(old&&G.co[old]){ G.log=G.log||[]; G.log.push(`${G.co[old].n} 감독 FA (신임 감독 ${G.co.me.n} 부임)`); } }
+/* ---- front office approval ---- */
+function hcTr(){ const b=coBoard(); return b?b.tr:50; }
+function hcSignChance(id){ const p=P(id), tr=hcTr(), ask=marketAsk(p), r=ask/Math.max(1,G.budget);
+  const st=starters(), avg=st.length?st.reduce((s,x)=>s+P(x.id).ovr,0)/st.length:60;
+  let c=0.5+(tr-50)/90-Math.max(0,r-0.12)*2.2+(G.roster.length<5?0.3:0)+(p.ovr>=avg+2?0.1:p.ovr<avg-4?-0.12:0);
+  return Math.max(0.05,Math.min(0.95,c)); }
+function hcSignOK(id){ return G.roster.some(r=>r.id===id)||!!(G.hcOK||{})[id]||(G.rfa&&G.rfa[id]); }
+function hcSignReq(id){ const p=P(id); G.hcNo=G.hcNo||{}; const wait=(G.hcNo[id]||0)-absNow();
+  if(wait>0) return toast(L(`프런트가 ${p.name} 영입 요청을 거절한 지 얼마 안 됐습니다. ${wait}일 뒤 다시 요청할 수 있습니다.`,`The front office just turned down ${p.name}. Ask again in ${wait} days.`));
+  const ch=hcSignChance(id), tr=Math.round(hcTr());
+  confirmBox(L("프런트에 영입 요청","Ask the front office"),L(`<b>${esc(p.name)}</b> (OVR ${p.ovr}) 영입을 프런트에 요청합니다.<br>예상 연봉 ${short(marketAsk(p))} · 구단 잔액 ${short(G.budget)} · 프런트 신뢰 ${tr}<br>승인 가능성 약 <b>${Math.round(ch*100)}%</b>. 승인되면 바로 협상을 시작하고, 거절되면 5일 동안 다시 요청할 수 없습니다.`,`Ask to sign <b>${esc(p.name)}</b>. Approval about <b>${Math.round(ch*100)}%</b>.`),L("요청","Ask"),()=>{
+    if(Math.random()<ch){ G.hcOK=G.hcOK||{}; G.hcOK[id]=1; save(); toast(L(`프런트 승인: ${p.name} 협상을 시작합니다.`,`Approved: negotiating with ${p.name}.`)); setTimeout(()=>openNego(id),50); }
+    else { G.hcNo[id]=absNow()+5; if(G.cob) G.cob.tr=Math.max(0,G.cob.tr-0.5); save(); closeM(); toast(L(`프런트가 ${p.name} 영입을 거절했습니다. ${ch<0.3?"예산이 부족하다는 이유입니다.":"지금 선수단으로 충분하다는 입장입니다."}`,`The front office said no to ${p.name}.`)); } }); }
+function hcFacChance(k){ const tr=hcTr(), c=upCost(k); return Math.max(0.05,Math.min(0.95,0.45+(tr-50)/80+(G.budget>c*5?0.2:G.budget>c*2.5?0:-0.25))); }
+/* ---- job security ---- */
+function hcBoardCheck(){ if(!isHC()) return; const b=G.cob; if(!b) return;
+  if(b.tr<12&&(b.w+b.l)>=6&&!G.hcUlt){ G.hcUlt=1; G.brief=(G.brief||[]).concat([L(`[최후통첩] 프런트 신뢰가 ${Math.round(b.tr)}까지 떨어졌습니다. 시즌이 끝날 때까지 신뢰 30 이상으로 회복하지 못하면 경질됩니다.`,`[Ultimatum] Board trust is ${Math.round(b.tr)}. Get it back to 30 by season's end or you are sacked.`)]);
+    try{ txNews(`${T(G.team).name}, ${hcMe().n} 감독에게 최후통첩`); }catch(e){} } }
+function hcSeasonEnd(L0){ const c=hcMe(); if(!c) return; const b=G.cob||coBoard(); c.cy=(c.cy==null?2:c.cy)-1;
+  const fire=(G.hcUlt&&b.tr<30)||b.tr<20||(c.cy<=0&&b.tr<32);
+  if(fire){ G.hcFired={from:G.team,yr:G.sea?G.sea.yr:2027,why:G.hcUlt?L("최후통첩 미달","failed the ultimatum"):c.cy<=0?L("재계약 불발","contract not renewed"):L("성적 부진","poor results")};
+    c.car=c.car||[]; L0.push(L(`[경질] ${T(G.team).name} 프런트가 ${c.n} 감독을 경질했습니다 (${G.hcFired.why}). 다른 구단 제의 중 하나를 골라야 합니다.`,`[Sacked] ${T(G.team).name} let you go. Pick a new club from the offers.`));
+    try{ txNews(`${T(G.team).name}, ${c.n} 감독 경질 (${G.hcFired.why})`); }catch(e){} }
+  else if(c.cy<=0){ c.cy=b.tr>=55?3:2; L0.push(L(`${T(G.team).name} 프런트와 ${c.cy}년 재계약했습니다.`,`Extended for ${c.cy} years.`)); }
+  G.hcUlt=0; }
+function hcJobOffers(LOG){ const fired=!!G.hcFired, mine=G.team, rt=gmRating();
+  const cands=DB.teams.filter(t=>t.key!==mine&&!t.t2&&!t.oqOnly&&!t.custom&&!GONE_T[t.key]&&rosterOf(t.key).length>=3).map(t=>[t.key,teamOvr(rosterOf(t.key))+(t.partner?4:0)+clubFame(t.key)*0.1]).sort((a,b)=>b[1]-a[1]);
+  let n=rt>=55?3:rt>=40?2:rt>=28?1:(Math.random()<0.4?1:0); if(fired) n=Math.max(3,n);
+  if(!n){ G.jobs=[]; return; }
+  const top=fired?0.55:Math.max(0,1-Math.min(1,rt/70))*0.7; const tier=Math.max(0,Math.min(cands.length-1,Math.round(top*cands.length)));
+  const pool=cands.slice(Math.max(0,tier-6),tier+12).sort(()=>Math.random()-0.5).slice(0,n);
+  G.jobs=pool.map(([k])=>{ const t=T(k); return {k,budget:startBudget(k),pitch:pick3([
+    L(`${t.name} 프런트가 "새 시즌 선수단을 맡아 달라"며 감독직을 제안했습니다.`,`${t.name} want you to take over the squad as head coach.`),
+    L(`${t.name}이 "당신의 경기 운영을 높이 평가한다"며 감독 자리를 제안했습니다.`,`${t.name} rate your in-game work and offer the head coach job.`),
+    L(`${t.name} 구단주가 직접 연락해 감독 부임을 요청했습니다.`,`The ${t.name} owner called you personally.`)])}; });
+  if(G.jobs.length){ (LOG||[]).push(fired?L(`[감독 제의] ${G.jobs.map(j=>T(j.k).name).join(", ")}에서 감독직을 제안했습니다. 하나를 골라야 다음 시즌을 시작할 수 있습니다.`,`[Offers] ${G.jobs.length} clubs want you. Pick one to continue.`)
+      :L(`[감독 제의] ${G.jobs.map(j=>T(j.k).name).join(", ")}에서 감독직을 제안했습니다. 구단/시설 탭 맨 위에서 확인하세요.`,`[Offers] ${G.jobs.length} clubs offered you their head coach job.`));
+    try{ txNews(`${hcMe().n} 감독, ${G.jobs.map(j=>T(j.k).name).join(", ")} 등에서 러브콜`); }catch(e){} G.jobShow=true; } }
+function hcJobRow(j){ const t=T(j.k); return `<div class="hcOff"><span class="hcOffLg">${logoImg(t)}</span><div class="hcOffTx"><b>${esc(t.name)}</b><small>VCT ${REG[t.region].n} · ${t.partner?L("파트너","Partner"):L("비파트너","Non-partner")} · ${L("팀","Team")} OVR ${teamOvr(rosterOf(j.k))} · ${L("예산","Budget")} ${short(j.budget)}</small><span class="mute">${esc(j.pitch)}</span></div>
+  <div class="hcOffB"><button class="sbtn" onclick="openClub('${j.k}')">${L("구단 보기","View")}</button><button class="go" onclick="hcTakeJob('${j.k}')">${L("부임","Accept")}</button></div></div>`; }
+function hcJobHTML(){ const J=G.jobs||[]; if(!J.length) return "";
+  return `<div class="hcJobs"><div class="hsLab">${L("감독 제의","Head coach offers")}${G.hcFired?` · <span style="color:var(--red)">${L("경질됨","Sacked")}</span>`:""}</div>${J.map(hcJobRow).join("")}
+    ${G.hcFired?"":`<div style="text-align:right;margin-top:6px"><button class="sbtn red" onclick="G.jobs=[];save();openSheet('club',true)">${L("모두 거절하고 잔류","Decline all and stay")}</button></div>`}</div>`; }
+function hcOpenJobs(){ let J=G.jobs||[]; if(G.hcFired&&!J.length){ hcJobOffers([]); J=G.jobs||[]; } if(!J.length) return; G.jobShow=false; save();
+  $("#md").style.setProperty("--c",G.hcFired?"#ff4655":"#f5c542");
+  $("#md").innerHTML=`${G.hcFired?"":`<button class="x" onclick="closeM()">x</button>`}<div class="hero"><div style="flex:1"><h2>${G.hcFired?L("경질됐습니다","You've been sacked"):L("감독 제의가 왔습니다","Head coach offers")}</h2>
+    <p class="mute" style="font-size:13px">${G.hcFired?L(`${T(G.hcFired.from).name} 프런트가 계약을 끝냈습니다 (${esc(G.hcFired.why)}). 아래 구단 중 하나에 부임해야 다음 시즌을 시작할 수 있습니다.`,`Pick a new club to continue.`):L(`${J.length}개 구단이 감독직을 제안했습니다. 옮기면 그 구단의 선수단과 예산으로 새 시즌을 시작합니다.`,`${J.length} clubs offered you their job.`)}</p></div></div>
+    <div style="padding:0 24px 20px">${hcJobHTML()}${G.hcFired?`<div style="text-align:right;margin-top:10px"><button class="sbtn red" onclick="closeM();gmRetireSelf()">${L("감독 은퇴하기","Retire")}</button></div>`:""}</div>`;
+  $("#ov").classList.add("on"); }
+function hcTakeJob(k){ const t=T(k), old=G.team, fired=!!G.hcFired;
+  confirmBox(L("감독 부임","Take the job"),L(`<b>${esc(t.name)}</b> 감독으로 부임합니다.<br>지금 선수단은 ${esc(T(old).name)}에 남고, ${esc(t.name)}의 선수단과 예산으로 새 시즌을 준비합니다. ${esc(t.name)}의 기존 감독은 FA로 나갑니다.`,`Become head coach of <b>${esc(t.name)}</b>.`),L("부임","Accept"),()=>{
+    snap("감독 이적");
+    G.rosters[old]=G.roster.map(r=>r.id); try{ sortRoster(old); }catch(e){}
+    const ids=(G.rosters[k]||t.roster).slice(0,MAXR); delete G.rosters[k];
+    G.roster=ids.map(id=>({id,cond:80,fat:15,salary:Math.round(marketAsk(P(id))*0.95/1000)*1000,years:1+hash(id+"y")%2}));
+    const fame=clubFame(k); G.team=k; G.myPh=null; G.phPts=null; G.budget=startBudget(k); G.fame=fame; G.fans=fame*14000+hash(k)%9000; G.fansBase=G.fans; G.fans0=G.fans;
+    G.fac=startFac(k,fame); G.synergy=45; G.maps=Object.fromEntries(ALL_MAPS.map(m=>[m,(DEF_POOL.includes(m)?40:25)+hash(k+m)%(DEF_POOL.includes(m)?35:20)])); G.comp={}; G.iglId=null;
+    G.tBlock={}; G.tOffers=[]; G.nego={}; G.pcs=[]; G.pcOff=[]; G.released=[]; G.sponsors=[]; fitSponsors(true); G.jobs=[]; G.lock={};
+    /* coaches: my old club hires a replacement, the new club's coach leaves */
+    try{ delete G.coTeam[old]; aiPickCoach(old,"me"); }catch(e){ console.error(e); }
+    const prev=G.coTeam[k]; if(prev&&prev!=="me"&&!G.coFA.includes(prev)) G.coFA.push(prev);
+    G.coTeam[k]="me"; G.ctr={}; G.hcOK={}; G.hcNo={}; G.hcUlt=0; G.hcFired=null; const me=hcMe(); if(me) me.cy=2; G.cob=null; coBoard();
+    G.log.push(`감독 이적: ${T(old).name} -> ${t.name}`); txNews(`${me?me.n:""} 감독, ${t.name} 신임 감독 선임`);
+    G.brief=[L(`${t.name} 감독으로 부임했습니다. 새 선수단을 확인하고 다음 시즌을 준비하세요. 시즌 목표: ${coGoalText(G.cob.goal)}.`,`You are now head coach of ${t.name}.`)]; G.bi=0;
+    closeM(); try{ closeSheet(); }catch(e){} renderAll(); save(); toast(L(`${t.name} 감독 부임`,`Head coach of ${t.name}`)); }); }
+/* ---- select screen: coach profile + FA start ---- */
+function hcBarRender(){ let el=$("#hcBar"); if(!el){ el=document.createElement("div"); el.id="hcBar"; const sb=$("#slotBar")||$("#tabs"); sb.parentNode.insertBefore(el,sb); }
+  const d=hcDef();
+  el.innerHTML=`<div class="hcBar"><div class="hcBarL"><div class="hsLab">${L("감독 프로필","Your head coach")}</div>
+      <div class="hcRow1"><input id="hcName" maxlength="14" placeholder="${L("감독 이름 (닉네임)","Coach name")}" value="${esc(d.n||"")}" oninput="hcDef().n=this.value;hcSaveDef()">
+        <select onchange="hcDef().nat=this.value;hcSaveDef()">${HC_NATS.map(n=>`<option value="${n}" ${d.nat===n?"selected":""}>${esc(natName(n))}</option>`).join("")}</select></div>
+      <div class="hcBgs">${Object.keys(HC_BG).map(k=>{ const B=HC_BG[k]; return `<button class="hcBg ${d.bg===k?"on":""}" style="--c:${B.c}" onclick="hcDef().bg='${k}';hcSaveDef();hcBarRender()"><b>${B.n()}</b><span>${B.d()}</span><em>${L("준비","Prep")} ${B.s.tac} · ${L("운영","Calls")} ${B.s.read} · ${L("관리","Care")} ${B.s.mind} · ${L("육성","Dev")} ${B.s.grow}</em></button>`; }).join("")}</div></div>
+    <div class="hcBarR"><button class="hcFA" onclick="hcFAStart()"><b>${L("FA로 시작하기","Start as a free agent")}</b><span>${L("팀 없이 시작해 구단 제의를 받습니다. 대부분 챌린저스 팀이고, 출신에 따라 VCT 팀 제의도 옵니다.","Start without a club and pick from offers, mostly Challengers clubs.")}</span></button>
+      <p class="mute">${L("아래에서 구단을 직접 고르면 그 구단 감독으로 부임합니다.","Or pick a club below to coach it.")}</p></div></div>`; }
+let HC_FA=null;
+function hcFAStart(){ const d=hcDef(); if(!(d.n||"").trim()){ toast(L("감독 이름을 먼저 입력하세요.","Enter a coach name first.")); const i=$("#hcName"); if(i) i.focus(); return; }
+  if(!HC_FA){ const reg=(typeof NATREG!=="undefined"&&NATREG&&NATREG[d.nat])||EXTRA_REG[d.nat]||{"한국":"PA","일본":"PA","필리핀":"PA","태국":"PA","중국":"CN","미국":"AM","브라질":"AM","스페인":"EM","프랑스":"EM","튀르키예":"EM","러시아":"EM","영국":"EM"}[d.nat]||"PA";
+    const all=DB.teams.filter(t=>!GONE_T[t.key]&&!t.t2&&!t.custom&&!t.oqOnly&&(t.roster||[]).length>=4);
+    const t2=all.filter(t=>!t.partner), vct=all.filter(t=>t.partner);
+    const pickT2=t2.filter(t=>t.region===reg).sort(()=>Math.random()-0.5).slice(0,2).concat(t2.filter(t=>t.region!==reg).sort(()=>Math.random()-0.5).slice(0,1));
+    const pVct={pro:0.75,ana:0.45,aca:0.35}[d.bg]||0.4;
+    const weak=vct.map(t=>[t,teamOvr(rosterOf(t.key))]).sort((a,b)=>a[1]-b[1]).slice(0,6).map(x=>x[0]).sort(()=>Math.random()-0.5);
+    HC_FA=pickT2.slice(0,3).map(t=>t.key); if(Math.random()<pVct&&weak[0]) HC_FA.splice(0,0,weak[0].key); HC_FA=HC_FA.slice(0,4); }
+  const row=k=>{ const t=T(k); return `<div class="hcOff"><span class="hcOffLg">${logoImg(t)}</span><div class="hcOffTx"><b>${esc(t.name)}</b><small>${!t.partner?L("챌린저스","Challengers"):`VCT ${REG[t.region].n}`} · ${REG[t.region]?REG[t.region].n:""} · ${L("팀","Team")} OVR ${teamOvr(rosterOf(k))}</small><span class="mute">${!t.partner?L("Road to VCT를 통과해 리그 진출을 노리는 팀입니다.","Aims to reach the league via Road to VCT."):L("리그 하위권 팀이 새 감독을 찾고 있습니다.","A bottom-table VCT club needs a coach.")}</span></div><div class="hcOffB"><button class="go" onclick="closeM();startGame('${k}')">${L("부임","Accept")}</button></div></div>`; };
+  $("#md").style.setProperty("--c","#f5c542");
+  $("#md").innerHTML=`<button class="x" onclick="closeM()">x</button><div class="hero"><div style="flex:1"><h2>${L("감독 제의","Offers")}</h2><p class="mute" style="font-size:13px">${L(`FA 감독 ${esc(d.n)}(${HC_BG[d.bg].n()})에게 ${HC_FA.length}개 구단이 연락해 왔습니다.`,`${HC_FA.length} clubs reached out.`)}</p></div></div>
+    <div style="padding:0 24px 20px"><div class="hcJobs">${HC_FA.map(row).join("")}</div><div style="text-align:right;margin-top:10px"><button class="sbtn" onclick="HC_FA=null;hcFAStart()">${L("다른 제의 기다리기","Wait for other offers")}</button></div></div>`;
+  $("#ov").classList.add("on"); }
+/* ---- wrappers: route GM-only powers through the front office ---- */
+(function(){
+  const _openNego=openNego; openNego=function(id){ if(isHC()&&!hcSignOK(id)) return hcSignReq(id); return _openNego.apply(this,arguments); };
+  const _upgrade=upgrade; upgrade=function(k){ if(!isHC()) return _upgrade.apply(this,arguments); facFix(); if(G.fac[k]>=FAC_MAX) return toast("이미 최대 레벨입니다.");
+    G.hcFacNo=G.hcFacNo||{}; const w=(G.hcFacNo[k]||0)-absNow(); if(w>0) return toast(L(`프런트가 최근 이 시설 투자를 거절했습니다. ${w}일 뒤 다시 요청하세요.`,`Rejected recently. Try again in ${w} days.`));
+    const ch=hcFacChance(k), c=upCost(k);
+    confirmBox(L("시설 투자 요청","Ask for investment"),L(`비용 ${short(c)}은(는) 구단 예산에서 나갑니다. 프런트 승인 가능성 약 <b>${Math.round(ch*100)}%</b>.`,`Cost ${short(c)}. Approval about ${Math.round(ch*100)}%.`),L("요청","Ask"),()=>{
+      if(Math.random()<ch){ closeM(); _upgrade(k); } else { G.hcFacNo[k]=absNow()+14; save(); closeM(); toast(L("프런트가 시설 투자를 미뤘습니다. 2주 뒤 다시 요청할 수 있습니다.","The board postponed it.")); } }); };
+  const _spSign=spSign; spSign=function(){ if(isHC()) return toast(L("스폰서 계약은 프런트가 관리합니다. 빈 자리는 프런트가 알아서 채웁니다.","Sponsors are run by the front office.")); return _spSign.apply(this,arguments); };
+  const _spFire=spFire; spFire=function(){ if(isHC()) return toast(L("스폰서 계약은 프런트가 관리합니다.","Sponsors are run by the front office.")); return _spFire.apply(this,arguments); };
+  const _spw=sponsorWeek; sponsorWeek=function(b){ if(isHC()) try{ fitSponsors(true); }catch(e){} return _spw.apply(this,arguments); };
+  const _cbm=coBoardMatch; coBoardMatch=function(){ const r=_cbm.apply(this,arguments); try{ hcBoardCheck(); }catch(e){} return r; };
+  const _ccs=coContractSeason; coContractSeason=function(L0){ if(isHC()) return hcSeasonEnd(L0); return _ccs.apply(this,arguments); };
+  const _mci=myCoachIncident; myCoachIncident=function(){ if(isHC()) return; return _mci.apply(this,arguments); };
+  const _jo=jobOffers; jobOffers=function(LOG){ if(isHC()) return hcJobOffers(LOG); return _jo.apply(this,arguments); };
+  const _jh=jobHTML; jobHTML=function(){ if(isHC()) return hcJobHTML(); return _jh.apply(this,arguments); };
+  const _oj=openJobs; openJobs=function(){ if(isHC()) return hcOpenJobs(); return _oj.apply(this,arguments); };
+  const _tj=takeJob; takeJob=function(k){ if(isHC()) return hcTakeJob(k); return _tj.apply(this,arguments); };
+  const blk=()=>toast(L("감독은 본인입니다. 수석 코치 보직은 코치진에서 관리하세요.","You are the head coach."));
+  const _hc=hireCoach; hireCoach=function(){ if(isHC()) return blk(); return _hc.apply(this,arguments); };
+  const _fc=fireCoach; fireCoach=function(){ if(isHC()) return blk(); return _fc.apply(this,arguments); };
+  const _cdm=coDemoteModal; coDemoteModal=function(){ if(isHC()) return blk(); return _cdm.apply(this,arguments); };
+  const _acp=acPromote; acPromote=function(){ if(isHC()) return blk(); return _acp.apply(this,arguments); };
+  const _adv=advance; advance=function(){ if(isHC()&&G.hcFired){ hcOpenJobs(); return; } return _adv.apply(this,arguments); };
+  const _ms=modeManager; modeManager=function(){ const r=_ms.apply(this,arguments); try{ HC_FA=null; hcBarRender(); }catch(e){ console.error(e); } return r; };
+  const _sg=startGame; startGame=function(k,clean){ const d=hcDef(); if(!(d.n||"").trim()){ toast(L("위쪽 감독 프로필에 이름을 먼저 입력하세요.","Enter your coach name at the top first.")); const i=$("#hcName"); if(i){ i.focus(); i.scrollIntoView({block:"center"}); } return; } return _sg.apply(this,arguments); };
+  const _ch=coachHTML; coachHTML=function(){ let h=_ch.apply(this,arguments); if(!isHC()) return h;
+    h=h.replace(/<button class="sbtn" onclick="coDemoteModal\(\)">[^<]*<\/button><button class="sbtn red" onclick="fireCoach\(\)">[^<]*<\/button>/,`<span class="tag" style="color:var(--mint);border-color:var(--mint)!important">${L("나","YOU")}</span>`);
+    const i=h.indexOf('<div class="sub" style="margin-top:18px">'); if(i>0) h=h.slice(0,i);
+    const b=G.cob||coBoard(); h=h.replace('<div class="sub">감독</div>',`<div class="sub">${L("감독 (나)","Head coach (you)")}</div>${G.hcUlt?`<div class="diffbox" style="border-color:var(--red);margin-bottom:10px"><b style="color:var(--red)">${L("최후통첩","Ultimatum")}</b> ${L(`시즌이 끝날 때 프런트 신뢰 30 미만이면 경질됩니다. 지금 ${Math.round(b.tr)}.`,`Board trust under 30 at season end means the sack. Now ${Math.round(b.tr)}.`)}</div>`:""}`);
+    return h; };
+  const _oct=openCoTerms; openCoTerms=function(){ if(isHC()) return blk(); return _oct.apply(this,arguments); };
+})();
+(function(){ const st=document.createElement("style"); st.textContent=`
+.hcBar{display:grid;grid-template-columns:1fr 300px;gap:14px;margin:14px 0 8px;padding:16px;background:rgba(20,25,36,.9);border:1px solid #232b3b;border-radius:16px}
+@media(max-width:900px){.hcBar{grid-template-columns:1fr}}
+.hcRow1{display:flex;gap:8px;margin:8px 0 10px}.hcRow1 input{flex:1;min-width:0;height:40px;padding:0 12px;font-size:15px;font-weight:700}.hcRow1 select{height:40px;padding:0 10px}
+.hcBgs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}@media(max-width:700px){.hcBgs{grid-template-columns:1fr}}
+.hcBg{text-align:left;padding:10px 12px;border-radius:12px;background:#0f141e;border:1px solid #232b3b;color:#dbe3ee;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.hcBg b{font-size:14px;color:var(--c)}.hcBg span{font-size:12px;color:#aab3c0;line-height:1.45}.hcBg em{font-style:normal;font-size:11px;color:#8a94a3}
+.hcBg.on{border-color:var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 16%,transparent),#0f141e)}
+.hcBarR{display:flex;flex-direction:column;gap:8px;justify-content:center}.hcBarR p{font-size:12px;margin:0;text-align:center}
+.hcFA{text-align:left;padding:16px;border-radius:14px;border:1px solid rgba(245,197,66,.55);background:linear-gradient(180deg,rgba(245,197,66,.16),rgba(245,197,66,.04));color:#fff;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.hcFA b{font-size:18px;color:#f5c542}.hcFA span{font-size:12.5px;color:#d9dde4;line-height:1.5}.hcFA:hover{border-color:#f5c542}
+.hcJobs{display:flex;flex-direction:column;gap:8px}
+.hcOff{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#141a25;border:1px solid #232b3b}
+.hcOffLg img{width:40px;height:40px;object-fit:contain}.hcOffTx{flex:1;display:flex;flex-direction:column;gap:2px;font-size:12.5px;min-width:0}.hcOffTx b{font-size:15px}.hcOffTx small{color:#aab3c0}
+.hcOffB{display:flex;gap:6px}.hcOffB .go{padding:8px 16px;color:#fff;font-weight:800;cursor:pointer}`; document.head.appendChild(st); })();
 </script>
 <script>/* offline play: cache the game after the first visit */
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){ window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){}); }); }</script>
