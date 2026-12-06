@@ -10676,6 +10676,55 @@ function itrainHTML(){ const I=TRAIN_INT[trainPlan().int]; const set=G.roster.fi
 (function(){ const st=document.createElement("style"); st.textContent=`.itlegend{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;margin:6px 0 10px}.itlegend span{font-size:11.5px;color:var(--mute);border-left:3px solid var(--c);padding:3px 8px;background:rgba(255,255,255,.03)}.itlegend b{color:#eee;margin-right:4px}.itlegend em{font-style:normal;color:#aaa;margin-left:4px}
 .fxb.on{background:#f59e0b!important;color:#111!important;border-color:#f59e0b!important;font-weight:800}.pvtrain{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pvtrain select{background:#111;color:#eee;border:1px solid #333;padding:5px 6px;font-size:13px}
 .itbl select{background:#111;color:#eee;border:1px solid #333;padding:3px 5px;font-size:12px;margin:1px 2px}`; document.head.appendChild(st); })();
+function trainCenterHTML(){ const tp=trainPlan(), cur=curTrain(), I=TRAIN_INT[tp.int], fp=trainFatPreview(), T=TRAIN[cur];
+  const modes=[["auto",L("자동","Auto"),"#e5e7eb"]].concat(Object.keys(TRAIN).map(k=>[k,TRAIN[k].n,TRAIN[k].c]));
+  const team=`<div class="tcCard"><div class="tcHd"><span class="tcK">${L("팀 훈련","TEAM")}</span><span class="mute">${L("매 훈련 날 팀 전체가 진행","Whole team on training days")}</span></div>
+    <div class="tcNext" style="--c:${T.c}"><small>${L("다음 훈련","Next")}${tp.mode==="auto"?" · "+L("자동 선택","auto"):""}</small><b>${T.n}</b><span>${T.d}</span>
+      <em class="${fp>0?"neg":"pos"}">${L("피로","Fatigue")} ${fp>0?"+":""}${fp}${T.focus&&T.focus.length?` · ${T.focus.map(a=>ATTR[a]).join(", ")}`:""}</em></div>
+    <div class="tcLbl">${L("프로그램","Program")}</div>
+    <div class="tcChips">${modes.map(([k,n,c])=>`<button class="tcChip ${tp.mode===k?"on":""}" style="--c:${c}" title="${k==="auto"?L("피로, 팀 합, 사기, 약점을 보고 매번 알아서 고릅니다","Picks each time"):esc(TRAIN[k].d)}" onclick="setTrain('${k}')">${n}</button>`).join("")}</div>
+    <div class="tcLbl">${L("강도","Intensity")}</div>
+    <div class="tcSeg">${Object.keys(TRAIN_INT).map(k=>`<button class="${tp.int===k?"on":""}" onclick="setTrainInt('${k}')"><b>${TRAIN_INT[k].n}</b><small>${L("성장","XP")} x${TRAIN_INT[k].xp} · ${L("피로","Fat")} x${TRAIN_INT[k].fat}</small></button>`).join("")}</div>
+    <p class="tcNote">${L("피로 70 이상이면 성장 효율 -25%, 85 이상이면 -50%.","Fatigue 70+: -25% growth, 85+: -50%.")}</p></div>`;
+  const rows=G.roster.map(r=>{ const p=P(r.id), o=itp(r.id), T1=ITRAIN[o.k]||ITRAIN.none; const ags=(p.prof||[]).map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);
+    return `<div class="tcRow" style="--c:${T1.c}"><div class="tcNm">${ricon(p.role,14)} <b>${plink(r.id)}</b></div><div class="tcFat">${fatBadge(r.fat)}</div>
+      <div class="tcSel"><select onchange="setITrain('${esc(r.id)}',this.value)" title="${esc(T1.d)}">${Object.keys(ITRAIN).map(k=>`<option value="${k}" ${o.k===k?"selected":""}>${ITRAIN[k].n}</option>`).join("")}</select>
+      ${o.k==="agent"?`<select onchange="setIAg('${esc(r.id)}',this.value)">${ags.map(([v,i])=>`<option value="${i}" ${o.ag===i?"selected":""}>${agNm(DB.agents[i])} ${v}</option>`).join("")}</select>`:""}</div>
+      <button class="tcFx ${o.fx?"on":""}" title="${L(`경험치 4~5배, 훈련 날마다 피로 +${FX_FAT} (한 명만)`,`XP x4-5, +${FX_FAT} fatigue (one player)`)}" onclick="setIFx('${esc(r.id)}',${!o.fx});openSheet('squad',true)">${o.fx?L("집중 ON","FOCUS"):L("집중","Focus")}</button></div>`; }).join("");
+  const set=G.roster.filter(r=>itp(r.id).k!=="none").length;
+  const ind=`<div class="tcCard"><div class="tcHd"><span class="tcK">${L("개인 훈련","INDIVIDUAL")}</span><span class="mute">${set?L(`${set}명 진행 중`,`${set} active`):L("설정 없음","None set")} · ${L(`팀 훈련 강도(${I.n}) 적용`,`intensity ${I.n}`)}</span></div>
+    <div class="tcRows">${rows}</div>
+    <div class="tcAll"><span>${L("전체 적용","Apply all")}</span>${Object.keys(ITRAIN).filter(k=>k!=="agent").map(k=>`<button style="--c:${ITRAIN[k].c}" title="${esc(ITRAIN[k].d)}" onclick="setITrainAll('${k}')">${ITRAIN[k].n}</button>`).join("")}</div>
+    <p class="tcNote">${L("개인 훈련은 팀 훈련에 더해져 피로가 쌓입니다. 부상 선수는 건너뜁니다. 항목에 마우스를 올리면 설명이 보입니다.","Stacks on team training fatigue. Hover for details.")}</p></div>`;
+  return `<div class="tcWrap">${team}${ind}</div>`; }
+(function(){ const st=document.createElement("style"); st.textContent=`
+.tcWrap{display:grid;grid-template-columns:minmax(300px,1fr) minmax(380px,1.35fr);gap:12px;margin:4px 0 16px}
+@media(max-width:900px){.tcWrap{grid-template-columns:1fr}}
+.tcCard{background:var(--s2,#141a25);border:1px solid var(--bd,#232b3b);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.tcHd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.tcHd .mute{font-size:12.5px}
+.tcK{font-size:16px;font-weight:800;letter-spacing:.04em;color:#fff}
+.tcNext{border-radius:12px;padding:12px 14px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 18%,transparent),transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);display:flex;flex-direction:column;gap:3px}
+.tcNext small{font-size:11.5px;color:var(--gray)}.tcNext b{font-size:20px;color:var(--c)}.tcNext span{font-size:13px;color:#cfd6e0}.tcNext em{font-style:normal;font-size:12.5px;font-weight:700}
+.tcNext em.neg{color:#fca5a5}.tcNext em.pos{color:var(--mint)}
+.tcLbl{font-size:12px;color:var(--gray);margin-top:4px;font-weight:700}
+.tcChips{display:flex;flex-wrap:wrap;gap:6px}
+.tcChip{padding:7px 12px;border-radius:999px;background:#0d121b;border:1px solid var(--bd,#232b3b);color:#dbe3ee;font-size:13px;font-weight:600;cursor:pointer}
+.tcChip:hover{border-color:var(--c)}.tcChip.on{background:var(--c);border-color:var(--c);color:#0b0f16;font-weight:800}
+.tcSeg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#0d121b;border:1px solid var(--bd,#232b3b);border-radius:12px;padding:4px}
+.tcSeg button{background:transparent;border:0;border-radius:9px;padding:7px 4px;color:#cfd6e0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tcSeg button b{font-size:14px}.tcSeg button small{font-size:10.5px;color:var(--gray)}
+.tcSeg button.on{background:var(--red);color:#fff}.tcSeg button.on small{color:#ffe1e4}
+.tcNote{font-size:12px;color:var(--gray);margin:2px 0 0}
+.tcRows{display:flex;flex-direction:column;gap:5px}
+.tcRow{display:grid;grid-template-columns:minmax(120px,1fr) 120px minmax(130px,1.2fr) 70px;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;background:#0f141e;border:1px solid var(--bd,#232b3b);box-shadow:inset 3px 0 0 var(--c)}
+.tcNm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.tcSel{display:flex;gap:4px;flex-wrap:wrap}.tcSel select{padding:5px 8px!important;font-size:12.5px;flex:1;min-width:0;border-left:3px solid var(--c)!important}
+.tcFx{padding:6px 0;border-radius:999px;background:#0d121b;border:1px solid var(--bd,#232b3b);color:#cfd6e0;font-size:12px;font-weight:700;cursor:pointer}
+.tcFx.on{background:#f59e0b;border-color:#f59e0b;color:#111}
+.tcAll{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.tcAll span{font-size:12px;color:var(--gray);font-weight:700;margin-right:2px}
+.tcAll button{padding:5px 10px;border-radius:999px;background:transparent;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);color:var(--c);font-size:12px;font-weight:700;cursor:pointer}
+.tcAll button:hover{background:color-mix(in srgb,var(--c) 15%,transparent)}
+@media(max-width:600px){.tcRow{grid-template-columns:1fr 70px}.tcFat{display:none}.tcSel{grid-column:1/-1}}`; document.head.appendChild(st); })();
 function fatState(f){ return f>=85?{t:"탈진",c:"var(--red)"}:f>=70?{t:"과로",c:"#f97316"}:f>=45?{t:"피곤",c:"#f5c542"}:{t:"양호",c:"var(--mint)"}; }
 function fatBadge(f){ f=Math.round(f||0); const s=fatState(f); return `<span class="fatb" style="--fc:${s.c}"><i style="width:${f}%"></i><b>${f}</b><em>${s.t}</em></span>`; }
 let trOpen=false;
@@ -11063,7 +11112,7 @@ function openGuide(){ $("#md").style.setProperty("--c","var(--red)");
 #coachTip .ctip:hover{border-color:#555}#coachTip .ctip b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#coachTip .gdl{flex:none}`; document.head.appendChild(s); })();
 
 function squadHTML(){ 
-  const trainBox=guideHTML(true)+trainHTML()+itrainHTML();
+  const trainBox=guideHTML(true)+trainCenterHTML();
   const rows=G.roster.map((r,i)=>{ const p=P(r.id),s=p.s;
     return `<tr data-tip="${esc(statTip(r.id))}"><td>${i<5?'<span class="st-tag" style="color:var(--mint);border-color:var(--mint)">주전</span>':'<span class="st-tag">벤치</span>'}</td>
       <td style="white-space:nowrap">${ricon(p.role,14)} <b>${plink(r.id)}</b>${injTag(r)}${i<5&&iglOf(starters().map(x=>x.id),G.team)===r.id?' <span class="iglb">IGL</span>':""}</td><td style="white-space:nowrap">${ROLE[p.role].k}</td><td class="num">${p.ovr}</td><td class="num lk" onclick="openPlayer('${esc(r.id)}')" style="color:${scoutInfo(r.id)?"#93B4FF":"#666"}">${potText(r.id)}</td><td class="num" title="IGL ${iglFitLabel(iglVal(p))}" style="color:${iglVal(p)>=66?"var(--mint)":""}">${p.A.iq??"-"}</td><td class="num">${(G.apps||{})[r.id]||0}</td>
@@ -11072,7 +11121,7 @@ function squadHTML(){
   const ig=iglOf(starters().map(x=>x.id),G.team);
   return trainBox+acSquadHTML()+vetLineHTML()+commLineHTML()+`<p class="mute" style="font-size:13px;margin-bottom:6px">IGL: <b>${ig?esc(P(ig).name):"-"}</b>${G.iglId&&ig===G.iglId?"":" (지정 안 함, 자동 선택)"}. IGL의 판단력(IGL 적합도)이 경기 중 팀 전체 판단과 전술 읽기에 영향을 줍니다. 주전 중에서 IGL 버튼으로 바꿀 수 있습니다.</p><details class="help"><summary>도움말: 로스터, 성장, 멘탈 코칭, 사기</summary><p class="mute" style="font-size:12.5px;margin:6px 0 4px">로스터 최대 ${MAXR}명(주전 5 + 벤치 5), 위 5명이 주전입니다. 주전으로 공식 경기, 스크림을 뛰면 경험치가 쌓이고 포텐셜에 가까워질수록 성장이 느려집니다. 포텐셜(POT)은 스카우터 리포트로만 확인할 수 있습니다. 멘탈 코칭은 534만원로 사기 +12, 컨디션 +10, 피로 -10 (4일 안에 같은 선수를 다시 코칭하면 사기 +5). 사기는 최근 경기력에 따라 오르내리고, 낮아지면 자연 회복이 거의 없어서 코칭이 필요합니다. 주전 사기가 높으면 팀 전체 전력이 오르고, 35 아래로 떨어지면 갈등, 스크림 거부 같은 사건이 생깁니다. 방출 시 남은 연봉의 30%를 위약금으로 냅니다.</p></details>
   <table class="tbl"><tr><th></th><th>선수</th><th>포지션</th><th>OVR</th><th>POT</th><th title="IGL 적합도">판단력</th><th>출전</th><th>사기</th><th>컨디</th><th>피로</th><th>XP</th><th>계약</th><th></th></tr>${rows||'<tr><td colspan="13" class="mute">선수가 없습니다.</td></tr>'}</table>
-  ${G.released.length?`<p class="mute" style="font-size:13px;margin-top:14px">시즌 종료 후 FA로 나간 선수: ${G.released.map(plink).join(", ")}</p>`:""}${compHTML()}`;
+  ${G.released.length?`<p class="mute" style="font-size:13px;margin-top:14px">시즌 종료 후 FA로 나간 선수: ${G.released.map(plink).join(", ")}</p>`:""}`;
 }
 function swapStarter(i){
   if(i>=5&&isOut(G.roster[i])) return toast(L("부상 중인 선수는 주전으로 올릴 수 없습니다.","Injured players cannot start.","負傷中の選手はスタメンにできません。","伤病中的选手不能首发。"));
@@ -17396,7 +17445,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.2.19 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/06 16:53";
+const APP_VER="VCT MANAGE v1.2.20 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/06 16:57";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
