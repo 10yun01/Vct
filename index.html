@@ -6920,6 +6920,26 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 #select .tcard,#select .slot,#select .rtab,#select .seg,#select .lgDesc,#select [class*="card"]{border-radius:14px!important}
 #select .seg button:first-child{border-radius:9px 0 0 9px}#select .seg button:last-child{border-radius:0 9px 9px 0}
 #select .slot.on,#select .slot.sel{box-shadow:0 0 0 3px rgba(255,70,85,.15)}
+.mpBoard{display:flex;flex-direction:column;gap:6px;margin:8px 0 16px}
+.mpRow{display:grid;grid-template-columns:minmax(190px,240px) 1fr 44px;align-items:center;gap:16px;padding:9px 16px;background:var(--s2,#141a25);border:1px solid var(--bd,#232b3b);border-radius:12px;cursor:pointer;transition:.12s}
+.mpRow:hover{border-color:#3a4558}
+.mpRow.on{border-color:var(--red);background:linear-gradient(90deg,rgba(255,70,85,.14),rgba(255,70,85,.03))}
+.mpL{display:flex;align-items:center;gap:10px}.mpL b{font-size:15px;color:#fff;min-width:74px}
+.mpSt{font-size:11.5px;padding:2px 9px;border:1px solid;border-radius:999px;font-weight:700;white-space:nowrap}
+.mpRow.on .mpSt{background:var(--red)}
+.mpBar{position:relative;height:8px;background:#0b0f16;border-radius:99px;overflow:hidden}
+.mpBar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+.mpBar u{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.22)}
+.mpV{font-family:Oswald,sans-serif;font-size:20px;text-align:right;font-weight:600}
+.mpAuto{grid-template-columns:1fr auto;border-style:dashed;margin-bottom:4px}
+.mpAuto.on{border-style:solid;border-color:var(--mint);background:linear-gradient(90deg,rgba(52,211,153,.14),rgba(52,211,153,.03))}
+.mpAuto .mpL div{display:flex;flex-direction:column}.mpAuto small{color:var(--gray);font-size:12px}
+.mpIco{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#0b0f16;border:1px solid var(--bd,#232b3b);font-size:17px}
+.mpAuto.on .mpIco{color:var(--mint);border-color:var(--mint)}
+.mpR{display:flex;align-items:center;gap:8px}.mpR select{padding:5px 8px;font-size:12.5px}
+.mpSw{min-width:52px;text-align:center;padding:5px 0;border-radius:999px;font-weight:800;font-size:12px;background:#0b0f16;border:1px solid var(--bd,#232b3b);color:var(--gray)}
+.mpAuto.on .mpSw{background:var(--mint);color:#06281c;border-color:var(--mint)}
+@media(max-width:700px){.mpRow{grid-template-columns:1fr 40px;gap:6px 10px}.mpRow .mpBar{grid-column:1/-1;grid-row:2}.mpAuto{grid-template-columns:1fr}.mpR{flex-wrap:wrap}}
 </style>
 </head>
 <body class="ui-tab">
@@ -8796,13 +8816,21 @@ function amSet(k,v){ const a=amG(); a[k]=v; if(k==="on"&&v){ const m=amPick(); i
 function amQuick(){ const a=amG(); a.on=!a.on; if(a.on){ const m=amPick(); if(m) G.scrimMap=m; } save(); amPaint(); renderAll();
   toast(a.on?L(`자동 맵 연습 켬: 오늘 ${G.scrimMap} 연습. 방식은 전술 탭에서 바꿀 수 있습니다.`,`Auto map practice ON: ${G.scrimMap} today.`):L("자동 맵 연습 끔","Auto map practice OFF")); }
 function amPaint(){ try{ const b=$("#asBtn"); if(!b) return; const on=!!(G&&G.autoMap&&G.autoMap.on); b.textContent=on?L("자동 맵 연습 ON","Auto map ON"):L("자동 맵 연습 OFF","Auto map OFF"); b.style.borderColor=on?"#3ddba4":""; b.style.color=on?"#3ddba4":""; }catch(e){} }
-function autoMapHTML(){ const a=amG();
-  return `<div class="asBox ${a.on?"on":""}"><div class="asHead"><div><b>${L("맵 숙련 자동 관리","Auto map practice")}</b><span class="mute">${L(`매일 아침 숙련도를 보고 연습할 맵을 알아서 고릅니다. 지금 연습 맵: ${scrimMap()}`,`Picks the practice map every morning. Now: ${scrimMap()}`)}</span></div>
-    <button class="asTog" onclick="amSet('on',${!a.on})">${a.on?"ON":"OFF"}</button></div>
-    <div class="asGrid">
-      <label>${L("고르는 방식","Mode")}<select onchange="amSet('mode',this.value)">${[["weak",L("가장 낮은 맵부터","Weakest first")],["next",L("다음 경기 대비 (우리 주력 2개 빼고 약한 맵)","Next match: shore up weak maps")],["rot",L("맵풀 순서대로 돌리기","Rotate the pool")]].map(([v,n])=>`<option value="${v}" ${a.mode===v?"selected":""}>${n}</option>`).join("")}</select></label>
-      <label>${L("목표 숙련","Target")}<select onchange="amSet('cap',+this.value)">${[60,70,80,90].map(n=>`<option value="${n}" ${a.cap===n?"selected":""}>${L(`${n} 미만인 맵 우선`,`maps under ${n}`)}</option>`).join("")}</select></label>
-    </div><p class="mute" style="font-size:12.5px;margin:8px 0 0">${L("스크림과 택틱 훈련을 할 때 이 맵 숙련이 오릅니다. 직접 맵 카드를 누르면 자동 관리가 꺼집니다.","Scrims and tactic drills raise the chosen map. Picking a map by hand turns this off.")}</p></div>`; }
+function autoMapHTML(){ return ""; }
+function mapBoardHTML(){ const a=amG(), cur=scrimMap();
+  const modes=[["weak",L("낮은 맵부터","Weakest")],["next",L("다음 경기 대비","Next match")],["rot",L("순서대로","Rotate")]];
+  const auto=`<div class="mpRow mpAuto ${a.on?"on":""}" onclick="if(event.target.closest('select'))return;amSet('on',${!a.on})">
+    <div class="mpL"><span class="mpIco">⟳</span><div><b>${L("자동","Auto")}</b><small>${a.on?L(`오늘 ${cur} 연습`,`Today: ${cur}`):L("눌러서 켜기","Tap to turn on")}</small></div></div>
+    <div class="mpR"><select onclick="event.stopPropagation()" onchange="amSet('mode',this.value)">${modes.map(([v,n])=>`<option value="${v}" ${a.mode===v?"selected":""}>${n}</option>`).join("")}</select>
+    <select onclick="event.stopPropagation()" onchange="amSet('cap',+this.value)">${[60,70,80,90].map(n=>`<option value="${n}" ${a.cap===n?"selected":""}>${L(`목표 ${n}`,`Goal ${n}`)}</option>`).join("")}</select>
+    <span class="mpSw">${a.on?"ON":"OFF"}</span></div></div>`;
+  const rows=MAPS.map(m=>{ const v=G.maps[m]||0, c=v>=70?'var(--mint)':v>=50?'#f5c542':'var(--red)';
+    const st=m===cur?L("연습 중","Practicing"):v>=70?L("픽 우선","Pick"):v<45?L("밴 추천","Ban"):L("상황별","Flex");
+    return `<div class="mpRow ${m===cur?"on":""}" onclick="setScrimMap('${m}')">
+      <div class="mpL"><b>${m}</b><span class="mpSt" style="color:${m===cur?'#fff':c};border-color:${m===cur?'var(--red)':c}">${st}</span></div>
+      <div class="mpBar"><i style="width:${v}%;background:${c}"></i><u style="left:50%"></u><u style="left:70%"></u></div>
+      <span class="mpV" style="color:${c}">${v}</span></div>`; }).join("");
+  return `<div class="mpBoard">${auto}${rows}</div>`; }
 function asG(){ G.autoScrim=G.autoScrim||{on:false,n:2,mode:"xp",fat:70,floor:300000000/KRW_RATE}; return G.autoScrim; }
 function autoScrimDay(){ return null; const a=asG(); if(!a.on||!G.sea||G.roster.length<5) return null;
   const st=starters(); if(!st.length) return null; const fat=st.reduce((t,r)=>t+(r.fat||0),0)/st.length;
@@ -10181,8 +10209,8 @@ const TUT=[
  {sel:"#shBody details.fold",pre:"openSheet('squad')",t:["2부 | 3. 훈련","Part 2 | 3. Training","2部 | 3. 練習","第2部 | 3. 训练"],d:["훈련 날에 오를 능력치를 고릅니다. 처음엔 '자동 훈련'이면 충분합니다.","Choose which stats grow on training days. 'Auto' is enough at first.","練習日に伸ばす能力を選びます。最初は「自動」で十分です。","选择训练日提升的能力。起初用“自动”就够了。"]},
  {sel:"#shBody details.fold",pre:"openSheet('squad')",t:["2부 | 4. 훈련 강도와 피로","Part 2 | 4. Intensity and fatigue","2部 | 4. 強度と疲労","第2部 | 4. 强度与疲劳"],d:["강하게 하면 빨리 크지만 피로도 빨리 쌓입니다. 피로 70부터 성장이 줄고, 80 이상이 2주를 넘기면 부상이 생길 수 있습니다.","Hard grows faster but tires faster. Growth drops from 70 fatigue; 80+ for over two weeks can cause injuries.","強めは早く伸びますが疲れも早い。疲労70から成長が鈍り、80以上が2週間を超えると負傷の恐れ。","高强度成长快但更累。疲劳70起成长变慢，80以上超过两周可能受伤。"]},
  {sel:"#shBody table.tbl",pre:"openSheet('squad')",t:["2부 | 5. 주전과 IGL","Part 2 | 5. Starters and IGL","2部 | 5. スタメンとIGL","第2部 | 5. 首发与IGL"],d:["'주전으로/후보로'로 라인업을 바꿉니다. IGL은 판단력이 높은 선수가 좋습니다.","Swap lineups with the starter/bench buttons. Pick an IGL with high consistency and experience.","スタメン/控えボタンで入れ替え。IGLは安定感と経験が高い選手が向いています。","用首发/替补按钮调整阵容。IGL宜选稳定性和经验高的选手。"]},
- {sel:"#shBody .mpgrid",pre:"openSheet('tactic')",t:["2부 | 6. 스크림 맵","Part 2 | 6. Scrim map","2部 | 6. スクリムマップ","第2部 | 6. 训练赛地图"],d:["카드를 누르면 그 맵이 스크림 맵이 됩니다. 스크림과 택틱 훈련이 이 맵 숙련을 올립니다.","Click a card to make it the scrim map. Scrims and tactic training raise its mastery.","カードを押すとスクリムマップになります。スクリムと戦術練習がその熟練を上げます。","点击卡片设为训练赛地图，训练赛和战术训练会提升其熟练。"]},
- {sel:"#shBody .mpgrid",pre:"openSheet('tactic')",t:["2부 | 7. 어떤 맵을 고를까","Part 2 | 7. Which map","2部 | 7. どのマップを","第2部 | 7. 选哪张图"],d:["빨간 맵(약한 맵)부터 올리세요. 상대는 우리가 약한 맵을 노립니다. 숙련 12마다 그 맵 경기력이 1 달라집니다.","Raise red (weak) maps first; opponents target them. Every 12 mastery points is worth 1 point of strength there.","赤(弱い)マップから上げましょう。相手はそこを狙います。熟練12ごとに戦力が1変わります。","先练红色(弱)地图，对手会针对它们。熟练每12点该图战力差1。"]},
+ {sel:"#shBody .mpBoard",pre:"openSheet('tactic')",t:["2부 | 6. 스크림 맵","Part 2 | 6. Scrim map","2部 | 6. スクリムマップ","第2部 | 6. 训练赛地图"],d:["카드를 누르면 그 맵이 스크림 맵이 됩니다. 스크림과 택틱 훈련이 이 맵 숙련을 올립니다.","Click a card to make it the scrim map. Scrims and tactic training raise its mastery.","カードを押すとスクリムマップになります。スクリムと戦術練習がその熟練を上げます。","点击卡片设为训练赛地图，训练赛和战术训练会提升其熟练。"]},
+ {sel:"#shBody .mpBoard",pre:"openSheet('tactic')",t:["2부 | 7. 어떤 맵을 고를까","Part 2 | 7. Which map","2部 | 7. どのマップを","第2部 | 7. 选哪张图"],d:["빨간 맵(약한 맵)부터 올리세요. 상대는 우리가 약한 맵을 노립니다. 숙련 12마다 그 맵 경기력이 1 달라집니다.","Raise red (weak) maps first; opponents target them. Every 12 mastery points is worth 1 point of strength there.","赤(弱い)マップから上げましょう。相手はそこを狙います。熟練12ごとに戦力が1変わります。","先练红色(弱)地图，对手会针对它们。熟练每12点该图战力差1。"]},
  {sel:"#tacLib",pre:"openSheet('tactic');setTimeout(()=>{const d=$('#tacLib');if(d)d.scrollIntoView({block:'start'});},60)",t:["2부 | 7-1. 택틱 노트","Part 2 | 7-1. Tactic book","2部 | 7-1. タクティクノート","第2部 | 7-1. 战术笔记"],d:["'새 택틱 만들기'로 공격/수비 택틱을 A~Z에 저장합니다. '연습'을 누른 택틱(최대 5개)은 스크림마다 숙련도가 오릅니다. 택틱에 쓰인 요원을 선수가 잘 다룰수록 더 빨리 오릅니다.","Save attack/defense tactics in A-Z with 'New tactic'. Tactics marked 'Practice' (up to 5) gain mastery every scrim, faster when players are good on the agents used.","「新規タクティク」で攻撃/守備のタクティクをA~Zに保存します。「練習」にした戦術(最大5つ)はスクリムのたびに熟練度が上がり、使うエージェントが得意なほど早く上がります。","用新建战术把攻防战术存到A~Z。标记练习的战术(最多5个)每次训练赛都会提升熟练度，选手越擅长所用特工提升越快。"]},
  {sel:"#shBody .filters2",pre:"openSheet('market')",t:["2부 | 8. 선수 찾기","Part 2 | 8. Finding players","2部 | 8. 選手探し","第2部 | 8. 寻找选手"],d:["권역, 국적, 포지션, OVR로 거릅니다. 구분에서 'VCT 구단 소속 선수'를 고르면 다른 팀 선수도 보입니다.","Filter by region, nationality, role and OVR. Choose 'VCT club players' to see players on other teams.","地域、国籍、ポジション、OVRで絞り込み。区分で「VCTクラブ所属」を選ぶと他チームの選手も見られます。","按赛区、国籍、位置、OVR筛选。选择“VCT俱乐部选手”可查看他队选手。"]},
  {sel:"#shBody table.tbl",pre:"openSheet('market')",t:["2부 | 9. 협상","Part 2 | 9. Negotiation","2部 | 9. 交渉","第2部 | 9. 谈判"],d:["'협상'을 누르면 면담 후 연봉과 계약 기간을 제시합니다. 희망 연봉보다 너무 낮으면 거절당하고 며칠간 다시 못 만납니다.","'Negotiate' opens an interview, then you offer salary and years. Lowballing gets a refusal and a cooldown.","「交渉」で面談後に年俸と期間を提示します。希望より低すぎると断られ、数日再交渉できません。","点“谈判”面谈后报价薪资和年限。出价过低会被拒并冷却几天。"]},
@@ -10210,7 +10238,7 @@ const TUT=[
  {sel:"#shBody",pre:"openSheet('squad')",t:["3부 | 멘탈 코칭", "Part 3 | Mental coaching", "3部 | メンタルコーチング", "第3部 | 心理辅导"],d:["멘탈 코칭은 비싸지만 사기와 피로를 한 번에 회복합니다. 사기 85, 피로 0, 컨디션 95 이상이 됩니다. 7일 안에 다시 쓰면 비용이 더 비싸집니다.", "Mental coaching is expensive but resets morale to 85, fatigue to 0 and condition to 95+. Using it again within 7 days costs more.", "高価ですが士気と疲労を一度に回復します。7日以内の再使用は割高です。", "费用高，但一次性恢复士气和疲劳。7天内再用更贵。"]},
  {sel:"#shBody .filters2",pre:"openSheet('market')",t:["3부 | 용병 규정과 신예", "Part 3 | Import rule and rookies", "3部 | 外国籍枠と新人", "第3部 | 外援规定与新人"],d:["용병은 2명까지입니다. 러시아 선수는 퍼시픽과 EMEA 모두에서 자국 선수로 인정됩니다. 신예는 매 오프시즌 90~120명, 스테이지 2 시작 때 30~45명이 나옵니다. 24세까지 계약이 없으면 은퇴하고, 그 닉네임은 몇 년 뒤 새 신예가 다시 씁니다. 은퇴한 선수는 10년 뒤 비슷한 이름의 신예로 돌아오기도 합니다.", "Up to 2 imports. Russians count as local in Pacific and EMEA. 90-120 rookies arrive each offseason and 30-45 at Stage 2. Unsigned rookies retire at 24 and their handles come back on new rookies later. Retired players can return ten years on as rookies with a similar name.", "外国籍は2名まで。ロシア人はパシフィックとEMEAで自国扱い。新人は毎オフ90~120名、ステージ2開始時に30~45名。", "外援最多2名。俄罗斯选手在太平洋和EMEA算本土。每个休赛期90~120名新人，第二阶段开始时30~45名。"]},
  {sel:null,pre:"closeSheet",t:["3부 | 시즌 성적과 커리어", "Part 3 | Season stats and career", "3部 | シーズン成績と経歴", "第3部 | 赛季数据与履历"],d:["선수를 누르면 시즌 성적 표가 나옵니다. 시즌마다 팀, 맵 수, 승패, K/D/A, ACS, Rating을 볼 수 있습니다. 우승 기록은 커리어의 소속 기간 줄 끝에 쉼표로 이어 붙습니다.", "Click a player for a season stats table: club, maps, W-L, K/D/A, ACS and rating per season. Titles are added to the club stint line in the career, comma separated.", "選手を押すとシーズン成績表が出ます。優勝は経歴の所属期間の行に続けて表示されます。", "点击选手可看赛季数据。冠军会以逗号接在履历对应效力期间的行末。"]},
- {sel:"#shBody .mpgrid",pre:"openSheet('tactic')",t:["3부 | 맵 로테이션과 숙련도", "Part 3 | Map rotation and mastery", "3部 | マップローテと熟練度", "第3部 | 地图轮换与熟练度"],d:["맵 풀은 매년 초에 2개, 스테이지 2 시작 때 1개가 바뀝니다. 맵 숙련도는 시간이 지나면 조금씩 떨어지고, 풀에서 빠진 맵은 더 빨리 떨어집니다. 새로 들어온 맵은 스크림으로 미리 올려 두세요.", "The map pool swaps 2 maps at the start of each year and 1 more at Stage 2. Map mastery slowly decays, faster for maps out of the pool. Scrim newly added maps early.", "マッププールは毎年初めに2枚、ステージ2開始時に1枚入れ替わります。熟練度は時間とともに下がります。", "地图池每年初换2张，第二阶段开始再换1张。熟练度会随时间下降。"]},
+ {sel:"#shBody .mpBoard",pre:"openSheet('tactic')",t:["3부 | 맵 로테이션과 숙련도", "Part 3 | Map rotation and mastery", "3部 | マップローテと熟練度", "第3部 | 地图轮换与熟练度"],d:["맵 풀은 매년 초에 2개, 스테이지 2 시작 때 1개가 바뀝니다. 맵 숙련도는 시간이 지나면 조금씩 떨어지고, 풀에서 빠진 맵은 더 빨리 떨어집니다. 새로 들어온 맵은 스크림으로 미리 올려 두세요.", "The map pool swaps 2 maps at the start of each year and 1 more at Stage 2. Map mastery slowly decays, faster for maps out of the pool. Scrim newly added maps early.", "マッププールは毎年初めに2枚、ステージ2開始時に1枚入れ替わります。熟練度は時間とともに下がります。", "地图池每年初换2张，第二阶段开始再换1张。熟练度会随时间下降。"]},
  {sel:null,pre:"closeSheet",t:["3부 | 자동 택틱", "Part 3 | Auto tactics", "3部 | オートタクティク", "第3部 | 自动战术"],d:["경기 중 작전 창의 '자동 택틱'은 감독이 지형, 상대 조합, 스카우팅을 보고 여러 방향을 짭니다. 화면에는 방향마다 예상 성공 확률만 나옵니다. 감독 능력이 좋을수록 방향이 많고 실수가 적습니다.", "In the in-match plan window, Auto tactics lets the coach draft several directions from the map, the enemy comp and scouting. Only the expected success chance is shown. A better coach offers more options with fewer mistakes.", "試合中の作戦画面の自動タクティクは、予想成功率だけを表示します。", "比赛中战术窗口的自动战术只显示预计成功率。"]},
  {sel:null,pre:"closeSheet",t:["3부 | 국제전", "Part 3 | International events", "3部 | 国際大会", "第3部 | 国际赛"],d:["마스터스는 12팀(스위스 스테이지 후 더블 엘리미네이션), 챔피언스는 16팀(GSL 조별 후 더블 엘리미네이션)으로 2026 실제 포맷을 따릅니다. 국제전은 1~2일 간격으로 빠르게 진행됩니다. 리그 화면에서 2부 리그 순위와 경기 기록도 볼 수 있습니다.", "Masters runs 12 teams (Swiss then double elimination) and Champions 16 teams (GSL groups then double elimination), following the real 2026 formats, with matches 1-2 days apart. The league screen also shows tier-2 standings and results.", "マスターズは12チーム、チャンピオンズは16チームで2026年の実際の形式に従います。", "大师赛12队、冠军赛16队，按2026年实际赛制进行。"]},
  {sel:null,pre:"closeSheet",t:["3부 | 전시장", "Part 3 | Trophy room", "3部 | トロフィールーム", "第3部 | 奖杯室"],d:["우승하면 트로피가 전시장에 놓입니다. 트로피를 꾹 누르면 3D로 돌려 볼 수 있습니다. 스테이지 트로피는 해마다 모양과 색이 바뀌고, 트로피가 많아지면 여러 줄로 쌓입니다.", "Titles put a trophy in the room. Hold a trophy to spin it in 3D. Stage trophies change shape and colour every year, and the shelf wraps into rows as it fills.", "優勝するとトロフィーが飾られます。長押しで3D表示。ステージ杯は毎年デザインが変わります。", "夺冠后奖杯会放进奖杯室，长按可3D查看，阶段赛奖杯每年设计不同。"]},
@@ -11581,8 +11609,8 @@ function ivSummaryHTML(){
 
 /* ---------- other sheets ---------- */
 function tacticHTML(){
-  return `${tiHTML()}<div class="sub">맵 숙련도 <span class="mute" style="font-size:11px;font-weight:400">눌러서 스크림 맵 지정 (숙련 12마다 그 맵 경기력 +-1)</span></div>${autoMapHTML()}
-    <div class="mpgrid">${MAPS.map(m=>{ const v=G.maps[m], c=v>=70?'var(--mint)':v>=50?'#f5c542':'var(--red)'; return `<div class="mcell ${m===scrimMap()?"on":""}" onclick="setScrimMap('${m}')"><div class="mtop"><b>${m}</b><span class="osw" style="color:${c}">${v}</span></div><div class="bar" style="height:5px"><i style="width:${v}%;background:${c}"></i></div><small class="mute">${m===scrimMap()?"스크림 맵":v>=70?"픽 우선":v<45?"밴 추천":"상황별"}</small></div>`; }).join("")}</div>
+  return `${tiHTML()}<div class="sub">맵 숙련도 <span class="mute" style="font-size:11px;font-weight:400">맵을 누르면 직접 지정, 자동을 켜면 매일 알아서 고릅니다 (숙련 12마다 경기력 ±1)</span></div>
+    ${mapBoardHTML()}
     <div class="trow2"><div style="flex:1"><div class="sub">팀 합 ${G.synergy} / 100</div><div class="bar" style="height:6px"><i style="width:${G.synergy}%;background:var(--mint)"></i></div></div>
       <button class="sbtn" onclick="drill()">팀 합 집중 훈련 (+3, 피로 +12, 356만원)</button></div>
     <div class="sub" style="margin-top:14px">주전 포지션 구성</div>
@@ -17368,7 +17396,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.2.18 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/06 16:50";
+const APP_VER="VCT MANAGE v1.2.19 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/06 16:53";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
