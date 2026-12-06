@@ -6832,7 +6832,7 @@ body{font-size:15px;line-height:1.6;letter-spacing:.005em}
 :root{--navy:#080B12;--red:#FF4655;--mint:#34D399;--blue:#60A5FA;--text:#EEF2F7;--gray:#9AA4B2;--line:rgba(148,163,184,.16);
   --glass:rgba(16,20,29,.92);--glass2:rgba(20,25,36,.96);--s1:#0F131C;--s2:#141A25;--s3:#1A2130;--bd:#232B3B;--gold:#F5C542;--r:14px}
 html,body{background:#080B12}
-body{background:radial-gradient(1200px 700px at 50% -10%,rgba(255,70,85,.10),transparent 60%),radial-gradient(900px 600px at 100% 100%,rgba(96,165,250,.06),transparent 60%),#080B12!important;color:var(--text)}
+body{background:radial-gradient(1200px 700px at 50% -10%,color-mix(in srgb,var(--red) 10%,transparent),transparent 60%),radial-gradient(900px 600px at 100% 100%,rgba(96,165,250,.06),transparent 60%),#080B12!important;color:var(--text)}
 #bg,#bgimg{opacity:.08!important;filter:saturate(.4) blur(2px)}
 /* kill the cut corners everywhere: rounded cards instead */
 .cut{clip-path:none!important;-webkit-clip-path:none!important}
@@ -6864,22 +6864,22 @@ body{background:radial-gradient(1200px 700px at 50% -10%,rgba(255,70,85,.10),tra
 .spbar{border-radius:99px;overflow:hidden;background:#0b0f16!important}.spbar i{border-radius:99px}
 #fac>div,.fac>div{border-radius:10px!important;background:var(--s2)!important;border:1px solid var(--bd)!important}
 #cal>div,.cal>div{border-radius:10px!important;background:var(--s2)!important;border:1px solid var(--bd)!important}
-#cal>div.today,.cal>div.today{border-color:var(--red)!important;background:rgba(255,70,85,.08)!important}
+#cal>div.today,.cal>div.today{border-color:var(--red)!important;background:color-mix(in srgb,var(--red) 8%,transparent)!important}
 .btn2,.btn3{border-radius:10px!important}
-.btn2{background:var(--red)!important;border:0!important;box-shadow:0 6px 18px rgba(255,70,85,.25)}
+.btn2{background:var(--red)!important;border:0!important;box-shadow:0 6px 18px color-mix(in srgb,var(--red) 25%,transparent)}
 .btn3{background:var(--s2)!important;border:1px solid var(--bd)!important;color:var(--text)!important}
 /* ---- brief + main action ---- */
 #brief{border-radius:var(--r)!important;border-left:0!important;background:rgba(15,19,28,.92)!important;box-shadow:0 10px 40px rgba(0,0,0,.4),inset 3px 0 0 var(--mint)}
 #brief .who{border-radius:12px!important;background:rgba(52,211,153,.08)!important;border:1px solid rgba(52,211,153,.3)!important}
 #brief .nav button{border-radius:8px!important;background:var(--s2)!important;border:1px solid var(--bd)!important}
-#goBtn{border-radius:16px!important;background:linear-gradient(180deg,#ff5a68,#e23345)!important;box-shadow:0 12px 34px rgba(255,70,85,.35),inset 0 1px 0 rgba(255,255,255,.25)!important;letter-spacing:.04em}
+#goBtn{border-radius:16px!important;background:linear-gradient(180deg,color-mix(in srgb,var(--red) 82%,#fff),var(--red))!important;box-shadow:0 12px 34px color-mix(in srgb,var(--red) 35%,transparent),inset 0 1px 0 rgba(255,255,255,.25)!important;letter-spacing:.04em}
 #goBtn:hover{filter:brightness(1.06);transform:translateY(-1px)}
 #autoBtn,#asBtn,#skipBtn{border-radius:999px!important;background:rgba(15,19,28,.9)!important;border:1px solid var(--bd)!important;padding:6px 14px!important}
 /* ---- dock: floating pill ---- */
 #dock{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
 #dock .dk{border-radius:14px!important;background:rgba(15,19,28,.92)!important;border:1px solid var(--bd)!important;backdrop-filter:blur(12px);transition:.15s}
 #dock .dk:hover{border-color:#3a4558!important;transform:translateY(-2px)}
-#dock .dk.on{background:linear-gradient(180deg,rgba(255,70,85,.22),rgba(255,70,85,.08))!important;border-color:rgba(255,70,85,.7)!important;box-shadow:0 8px 24px rgba(255,70,85,.2)}
+#dock .dk.on{background:linear-gradient(180deg,color-mix(in srgb,var(--red) 22%,transparent),color-mix(in srgb,var(--red) 8%,transparent))!important;border-color:color-mix(in srgb,var(--red) 70%,transparent)!important;box-shadow:0 8px 24px color-mix(in srgb,var(--red) 20%,transparent)}
 #dock .dk small{opacity:.7}
 /* ---- sheet (tab pages) ---- */
 #sheet{border-radius:18px!important;overflow:hidden}
@@ -6896,9 +6896,9 @@ body{background:radial-gradient(1200px 700px at 50% -10%,rgba(255,70,85,.10),tra
 /* ---- shared controls ---- */
 .sbtn{border-radius:9px!important;background:var(--s2)!important;border:1px solid #2e3a50!important;color:#DCE6F3!important;transition:.15s}
 .sbtn:hover{border-color:var(--blue)!important;color:#fff!important;background:#18202e!important}
-.sbtn.red,.sbtn.danger{border-color:rgba(255,70,85,.55)!important;color:#ff8d97!important}
-.sbtn.on{background:rgba(255,70,85,.16)!important;border-color:var(--red)!important;color:#fff!important}
-.go{border-radius:12px!important;background:linear-gradient(180deg,#ff5a68,#e23345)!important;border:0!important;box-shadow:0 8px 22px rgba(255,70,85,.3)}
+.sbtn.red,.sbtn.danger{border-color:color-mix(in srgb,var(--red) 55%,transparent)!important;color:color-mix(in srgb,var(--red) 70%,#fff)!important}
+.sbtn.on{background:color-mix(in srgb,var(--red) 16%,transparent)!important;border-color:var(--red)!important;color:#fff!important}
+.go{border-radius:12px!important;background:linear-gradient(180deg,color-mix(in srgb,var(--red) 82%,#fff),var(--red))!important;border:0!important;box-shadow:0 8px 22px color-mix(in srgb,var(--red) 30%,transparent)}
 .ghost{border-radius:12px!important}
 .big{border-radius:14px!important;background:var(--s2)!important;border:1px solid var(--bd)!important}
 .big:hover{border-color:#3a4558!important}
@@ -6919,11 +6919,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 #md{border-left:1px solid var(--bd)!important}
 #select .tcard,#select .slot,#select .rtab,#select .seg,#select .lgDesc,#select [class*="card"]{border-radius:14px!important}
 #select .seg button:first-child{border-radius:9px 0 0 9px}#select .seg button:last-child{border-radius:0 9px 9px 0}
-#select .slot.on,#select .slot.sel{box-shadow:0 0 0 3px rgba(255,70,85,.15)}
+#select .slot.on,#select .slot.sel{box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 15%,transparent)}
 .mpBoard{display:flex;flex-direction:column;gap:6px;margin:8px 0 16px}
 .mpRow{display:grid;grid-template-columns:minmax(190px,240px) 1fr 44px;align-items:center;gap:16px;padding:9px 16px;background:var(--s2,#141a25);border:1px solid var(--bd,#232b3b);border-radius:12px;cursor:pointer;transition:.12s}
 .mpRow:hover{border-color:#3a4558}
-.mpRow.on{border-color:var(--red);background:linear-gradient(90deg,rgba(255,70,85,.14),rgba(255,70,85,.03))}
+.mpRow.on{border-color:var(--red);background:linear-gradient(90deg,color-mix(in srgb,var(--red) 14%,transparent),color-mix(in srgb,var(--red) 3%,transparent))}
 .mpL{display:flex;align-items:center;gap:10px}.mpL b{font-size:15px;color:#fff;min-width:74px}
 .mpSt{font-size:11.5px;padding:2px 9px;border:1px solid;border-radius:999px;font-weight:700;white-space:nowrap}
 .mpRow.on .mpSt{background:var(--red)}
@@ -6954,6 +6954,15 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 #tName{font-size:22px!important;color:#fff!important;text-shadow:0 2px 10px rgba(0,0,0,.6)}
 @media(min-width:1200px){#brief{left:340px!important;right:auto!important;transform:none!important;width:calc(100% - 960px)!important;max-width:640px!important;min-width:300px!important}}
 #brief .txt,#brief p,#brief .msg{font-size:15px!important;line-height:1.55!important;color:#F1F4F8!important}
+/* event themes follow the new skin: Masters violet, Champions gold */
+body.ev-ms{--bd:#3a2d58;--s1:#140f22;--s2:#1b1530;--s3:#231b3c}
+body.ev-ch{--bd:#4a3c1f;--s1:#16120a;--s2:#1e1910;--s3:#282013}
+body.ev-ms .glass{background:rgba(22,16,38,.9)!important}body.ev-ch .glass{background:rgba(26,21,11,.9)!important}
+body.ev-ms #top,body.ev-ms #ticker{background:rgba(18,13,32,.9)!important}body.ev-ch #top,body.ev-ch #ticker{background:rgba(22,18,9,.9)!important}
+body.ev-ms .tbl th{background:#1c1532!important}body.ev-ch .tbl th{background:#211b0e!important}
+body.ev-ms .tbl,body.ev-ch .tbl{background:var(--s1)}
+body.ev-ch #goBtn,body.ev-ch .go,body.ev-ch .btn2{color:#1a1206!important}
+body.ev-ch #goBtn small,body.ev-ch #goBtn span{color:#2a1d08!important}
 </style>
 </head>
 <body class="ui-tab">
@@ -17461,7 +17470,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.2.21 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/06 17:27";
+const APP_VER="VCT MANAGE v1.2.22 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/06 17:32";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
