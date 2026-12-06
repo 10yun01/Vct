@@ -6827,7 +6827,101 @@ body{font-size:15px;line-height:1.6;letter-spacing:.005em}
 .asGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:10px}
 .asGrid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:#AEB7C2}
 .asGrid select{background:#14161b;color:#eee;border:1px solid #333;border-radius:5px;padding:7px 8px;font-size:13.5px}
-</style></head>
+</style><style id="ui2skin">
+/* ===== v1.2.18 NEW UI: clean broadcast dashboard (rounded cards, one accent, quiet surfaces) ===== */
+:root{--navy:#080B12;--red:#FF4655;--mint:#34D399;--blue:#60A5FA;--text:#EEF2F7;--gray:#9AA4B2;--line:rgba(148,163,184,.16);
+  --glass:rgba(16,20,29,.92);--glass2:rgba(20,25,36,.96);--s1:#0F131C;--s2:#141A25;--s3:#1A2130;--bd:#232B3B;--gold:#F5C542;--r:14px}
+html,body{background:#080B12}
+body{background:radial-gradient(1200px 700px at 50% -10%,rgba(255,70,85,.10),transparent 60%),radial-gradient(900px 600px at 100% 100%,rgba(96,165,250,.06),transparent 60%),#080B12!important;color:var(--text)}
+#bg,#bgimg{opacity:.08!important;filter:saturate(.4) blur(2px)}
+/* kill the cut corners everywhere: rounded cards instead */
+.cut{clip-path:none!important;-webkit-clip-path:none!important}
+.glass{background:rgba(15,19,28,.88)!important;border:1px solid var(--bd)!important;backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);box-shadow:0 10px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.04)}
+/* ---- top bar ---- */
+#top{border:0!important;border-bottom:1px solid var(--bd)!important;background:rgba(10,13,20,.86)!important;border-radius:0!important}
+#top .emb{border-radius:12px!important;border-width:1px!important;background:#0d1119}
+#tName{font-family:Oswald,'Noto Sans KR',sans-serif!important;letter-spacing:.02em}
+#top .chip{border-radius:999px!important;background:var(--s2)!important;border:1px solid var(--bd)!important;padding:4px 12px!important}
+#top .season{background:var(--s2);border:1px solid var(--bd);border-radius:999px;padding:4px 16px}
+#top .dday{border-radius:999px!important;background:rgba(245,197,66,.08)!important;border:1px solid rgba(245,197,66,.45)!important}
+#top .calbtn,#top .ibtn{border-radius:10px!important;background:var(--s2)!important;border:1px solid var(--bd)!important}
+#top .ibtn:hover,#top .calbtn:hover{border-color:#3a4558!important}
+#tFat{border-radius:12px!important;background:var(--s2)!important;border:1px solid var(--bd)!important;overflow:hidden}
+#ticker{background:rgba(10,13,20,.9)!important;border-bottom:1px solid var(--bd)!important}
+#ticker .lab{border-radius:0 999px 999px 0;background:var(--red)!important}
+/* ---- side panels ---- */
+.panel{border-radius:var(--r)!important;overflow:hidden}
+.panel .ph{border-bottom:1px solid var(--bd)!important;background:rgba(255,255,255,.015)}
+.panel .ph h4{font-family:Oswald,sans-serif!important;letter-spacing:.14em;font-size:13px!important;color:#cfd6e0}
+.panel .ph h4:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--red);margin-right:8px;vertical-align:middle;box-shadow:0 0 8px var(--red)}
+.panel .ph,.panel .ph h4{border-left:0!important}
+.tog{border-radius:8px!important;background:var(--s2)!important;border:1px solid var(--bd)!important}
+.pc{border-radius:12px!important;background:linear-gradient(180deg,var(--s2),var(--s1))!important;border:1px solid var(--bd)!important;transition:border-color .15s,transform .15s}
+.pc:hover{border-color:#3a4558!important;transform:translateY(-1px)}
+.pc .ovr{font-family:Oswald,sans-serif}
+.fattag{border-radius:999px!important}
+.spn{border-radius:10px!important;background:var(--s2)!important;border:1px solid var(--bd)!important}
+.spbar{border-radius:99px;overflow:hidden;background:#0b0f16!important}.spbar i{border-radius:99px}
+#fac>div,.fac>div{border-radius:10px!important;background:var(--s2)!important;border:1px solid var(--bd)!important}
+#cal>div,.cal>div{border-radius:10px!important;background:var(--s2)!important;border:1px solid var(--bd)!important}
+#cal>div.today,.cal>div.today{border-color:var(--red)!important;background:rgba(255,70,85,.08)!important}
+.btn2,.btn3{border-radius:10px!important}
+.btn2{background:var(--red)!important;border:0!important;box-shadow:0 6px 18px rgba(255,70,85,.25)}
+.btn3{background:var(--s2)!important;border:1px solid var(--bd)!important;color:var(--text)!important}
+/* ---- brief + main action ---- */
+#brief{border-radius:var(--r)!important;border-left:0!important;background:rgba(15,19,28,.92)!important;box-shadow:0 10px 40px rgba(0,0,0,.4),inset 3px 0 0 var(--mint)}
+#brief .who{border-radius:12px!important;background:rgba(52,211,153,.08)!important;border:1px solid rgba(52,211,153,.3)!important}
+#brief .nav button{border-radius:8px!important;background:var(--s2)!important;border:1px solid var(--bd)!important}
+#goBtn{border-radius:16px!important;background:linear-gradient(180deg,#ff5a68,#e23345)!important;box-shadow:0 12px 34px rgba(255,70,85,.35),inset 0 1px 0 rgba(255,255,255,.25)!important;letter-spacing:.04em}
+#goBtn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+#autoBtn,#asBtn,#skipBtn{border-radius:999px!important;background:rgba(15,19,28,.9)!important;border:1px solid var(--bd)!important;padding:6px 14px!important}
+/* ---- dock: floating pill ---- */
+#dock{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+#dock .dk{border-radius:14px!important;background:rgba(15,19,28,.92)!important;border:1px solid var(--bd)!important;backdrop-filter:blur(12px);transition:.15s}
+#dock .dk:hover{border-color:#3a4558!important;transform:translateY(-2px)}
+#dock .dk.on{background:linear-gradient(180deg,rgba(255,70,85,.22),rgba(255,70,85,.08))!important;border-color:rgba(255,70,85,.7)!important;box-shadow:0 8px 24px rgba(255,70,85,.2)}
+#dock .dk small{opacity:.7}
+/* ---- sheet (tab pages) ---- */
+#sheet{border-radius:18px!important;overflow:hidden}
+#sheet .sh,#sheet>header,#sheet .shH{border-bottom:1px solid var(--bd)!important}
+#sheet h3,#sheet .sht{font-family:Oswald,'Noto Sans KR',sans-serif!important;letter-spacing:.06em}
+#shBody{padding:18px 22px!important}
+#shBody .gc,#shBody .diffbox,#shBody .card2,#shBody details,#shBody .box{border-radius:12px!important}
+#shBody .gc{background:var(--s2)!important;border:1px solid var(--bd)!important}
+.x{border-radius:10px!important;background:var(--s2)!important;border:1px solid var(--bd)!important}
+/* ---- modal ---- */
+#ov{background:rgba(4,6,10,.66)!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#md{border-radius:18px!important;background:linear-gradient(180deg,#121722,#0E121A)!important;border:1px solid var(--bd)!important;box-shadow:0 30px 80px rgba(0,0,0,.6)!important;border-top:3px solid var(--c,var(--red))!important}
+#md .hero{border-radius:14px}
+/* ---- shared controls ---- */
+.sbtn{border-radius:9px!important;background:var(--s2)!important;border:1px solid #2e3a50!important;color:#DCE6F3!important;transition:.15s}
+.sbtn:hover{border-color:var(--blue)!important;color:#fff!important;background:#18202e!important}
+.sbtn.red,.sbtn.danger{border-color:rgba(255,70,85,.55)!important;color:#ff8d97!important}
+.sbtn.on{background:rgba(255,70,85,.16)!important;border-color:var(--red)!important;color:#fff!important}
+.go{border-radius:12px!important;background:linear-gradient(180deg,#ff5a68,#e23345)!important;border:0!important;box-shadow:0 8px 22px rgba(255,70,85,.3)}
+.ghost{border-radius:12px!important}
+.big{border-radius:14px!important;background:var(--s2)!important;border:1px solid var(--bd)!important}
+.big:hover{border-color:#3a4558!important}
+.tag{border-radius:999px!important;background:var(--s2)!important;border:1px solid var(--bd)!important}
+input,select,textarea{border-radius:10px!important;background:#0d121b!important;border:1px solid var(--bd)!important;color:var(--text)!important}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!important;box-shadow:0 0 0 3px rgba(96,165,250,.15)}
+/* tables in rounded frames */
+.tbl{border-collapse:separate!important;border-spacing:0;border:1px solid var(--bd);border-radius:12px;overflow:hidden;background:var(--s1)}
+.tbl th{background:#121826!important;border-bottom:1px solid var(--bd)!important}
+.tbl tr:last-child td{border-bottom:0!important}
+.sub{display:flex;align-items:center;gap:8px}
+.sub:before{content:"";width:3px;height:14px;border-radius:2px;background:var(--red);flex:none}
+.sub[style*="justify-content"]:before{display:none}
+/* scrollbars */
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#273042;border-radius:10px;border:2px solid transparent;background-clip:padding-box}::-webkit-scrollbar-track{background:transparent}
+/* bracket cards follow the new radius */
+.bkCard{border-radius:8px!important}
+#md{border-left:1px solid var(--bd)!important}
+#select .tcard,#select .slot,#select .rtab,#select .seg,#select .lgDesc,#select [class*="card"]{border-radius:14px!important}
+#select .seg button:first-child{border-radius:9px 0 0 9px}#select .seg button:last-child{border-radius:0 9px 9px 0}
+#select .slot.on,#select .slot.sel{box-shadow:0 0 0 3px rgba(255,70,85,.15)}
+</style>
+</head>
 <body class="ui-tab">
 <div id="noJsNote" style="position:relative;z-index:9999;margin:12px;padding:14px 16px;border:1px solid #ff4655;border-radius:10px;background:#1a0f12;color:#fff;font:600 15px/1.6 -apple-system,system-ui,sans-serif">이 화면에서는 게임이 실행되지 않습니다. 앱의 파일 미리보기 창은 게임 코드를 실행하지 않습니다.<br>PC: 파일을 내려받아 크롬, 엣지, 사파리로 여세요.<br>아이패드, 아이폰: 웹앱 패키지(VCT_MANAGE_webapp.zip)의 사용법.txt대로 홈 화면에 추가해서 플레이하세요.</div>
 <script>(function(){var n=document.getElementById("noJsNote");if(n)n.parentNode.removeChild(n);})();</script>
@@ -17274,7 +17368,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.2.17 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/06 16:41";
+const APP_VER="VCT MANAGE v1.2.18 「저는 해외에 나가서 당당하게 영어로 얘기합니다」 · 12/06 16:50";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
