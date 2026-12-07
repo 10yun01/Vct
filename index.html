@@ -9558,7 +9558,11 @@ function v27Grid(){ return DB.teams.some(t=>t.n27); }
 function renderGrid(){ if(cur==="CL"&&!v27Grid()) cur="AM";
   const card=t=>{
     const flag = t.key==="loud"?`<span class="flag champ">WORLD CHAMP</span>`:CHAMPS.includes(t.key)?`<span class="flag cq">CHAMPS</span>`:!t.partner?`<span class="flag cq" style="border-color:#f5c542;color:#f5c542">${esc(t.cl?trText(t.cl):L("Road to VCT","ROAD TO VCT","オープン予選","公开预选"))}</span>`:"";
-    return `<button class="card" style="--c:var(--${t.region})" data-k="${t.key}">${flag}<div class="logo">${logoImg(t)}</div><div class="nm">${t.name}</div>${diffHTML(t)}<div class="cinfo">${(()=>{ try{ const r=t.roster||[]; return `${L("팀","Team")} OVR <b>${teamOvr(r)}</b> · ${L(`선수 ${r.length}명`,`${r.length} players`)}`; }catch(e){ return ""; } })()}</div><div class="cfaces">${(t.roster||[]).slice().sort((a,b)=>(P(b).ovr||0)-(P(a).ovr||0)).slice(0,5).map(n=>{ const p=P(n); return `<span class="cf" title="${esc(p.name)} (${p.ovr})" onclick="event.stopPropagation();openPlayer('${esc(n)}')">${avatar(avKey(p),regColor(p),p.nat)}<i>${esc(p.name)}</i></span>`; }).join("")}</div>${(()=>{ const c=coOf(t.key); return c?`<div class="cocard"><span>감독 <b>${esc(c.n)}</b></span><span style="color:${coPhilObj(c).c}">${coPhilName(c)}</span></div>`:`<div class="cocard mute">감독 공석</div>`; })()}</button>`;
+    return `<button class="card" style="--c:var(--${t.region})" data-k="${t.key}">${flag}<div class="logo">${logoImg(t)}</div><div class="nm">${t.name}</div>${diffHTML(t)}<div class="cinfo">${(()=>{ try{ const r=t.roster||[]; return `${L("팀","Team")} OVR <b>${teamOvr(r)}</b> · ${L(`선수 ${r.length}명`,`${r.length} players`)}`; }catch(e){ return ""; } })()}</div><div class="cbody"><div class="cfaces">${(t.roster||[]).slice().sort((a,b)=>(P(b).ovr||0)-(P(a).ovr||0)).slice(0,5).map(n=>{ const p=P(n); return `<span class="cf" title="${esc(p.name)} (${p.ovr})" onclick="event.stopPropagation();openPlayer('${esc(n)}')">${avatar(avKey(p),regColor(p),p.nat)}<i>${esc(p.name)}</i></span>`; }).join("")}</div>${(()=>{ const c=coOf(t.key); if(!c) return `<div class="ccoach mute">${L("감독 공석","No coach")}</div>`;
+      let st=null; try{ st=mkCoachStats(c); }catch(e){} const ph=coPhoto(c)||(c.from&&P(c.from)?pixAvatar(avKey(P(c.from)),P(c.from).nat):null), pc=coPhilObj(c).c;
+      const bar=(n,v)=>`<div class="ccS"><span>${n}</span><div><i style="width:${Math.max(0,Math.min(100,(v-40)/50*100))}%;background:${pc}"></i></div><b>${v}</b></div>`;
+      return `<div class="ccoach" onclick="event.stopPropagation();openCoach('${esc(c.id)}')"><div class="ccH">${ph?`<img src="${ph}" alt="">`:`<span class="ccI">${esc(String(c.n).slice(0,2).toUpperCase())}</span>`}<div><small>${L("감독","Coach")}</small><b>${esc(c.n)}</b><em style="color:${pc}">${coPhilName(c)}</em></div></div>
+        ${st?bar(L("준비","Prep"),st.tac)+bar(L("운영","Calls"),st.read)+bar(L("관리","Care"),st.mind)+bar(L("육성","Dev"),st.grow):""}</div>`; })()}</div></button>`;
   };
   const open=DB.teams.filter(t=>!t.t2&&!t.custom&&!t.oqOnly&&!t.partner);
   if(cur==="CL"&&v27Grid()){ $("#grid").innerHTML=["AM","EM","PA","CN"].map(r=>{ const ts=open.filter(t=>t.region===r).sort((a,b)=>String(a.cl||"").localeCompare(String(b.cl||""))); return ts.length?`<div style="grid-column:1/-1;margin:14px 0 2px;font-family:Anton,Oswald,sans-serif;font-size:18px;letter-spacing:.04em;color:var(--${r})">${REG[r].n}</div>`+ts.map(card).join(""):""; }).join(""); }
@@ -17473,7 +17477,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.3.1 「답답해서 내가하겠다」 · 12/07 17:42";
+const APP_VER="VCT MANAGE v1.3.2 「답답해서 내가하겠다」 · 12/07 20:26";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
@@ -18067,8 +18071,17 @@ function hcFAStart(){ const d=hcDef(); if(!(d.n||"").trim()){ toast(L("감독 �
 .hcSE button{height:30px;border-radius:8px;background:#141a25;border:1px solid #2e3a50;color:#fff;font-size:16px;cursor:pointer}.hcSE button:disabled{opacity:.3;cursor:default}
 .hcStBar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--gray)}.hcStBar b{color:var(--mint);font-size:14px}.hcStBar div{display:flex;gap:6px}
 .hcHint{font-size:12px;text-align:center;margin:0}
-#select .wrap.hcSplit .grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))!important}
-#select .wrap.hcSplit .card .cfaces{display:none}
+#select .wrap.hcSplit .grid{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))!important}
+#select .wrap.hcSplit .card .cfaces{display:flex}
+#select .wrap.hcSplit .card .logo{width:42%!important}
+#select .card .cbody{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08);align-items:start}
+#select .card .cbody .cfaces{margin:0!important;min-height:0!important;justify-content:flex-start;gap:4px 2px}
+#select .card .cbody .cfaces .cf{width:46px}
+#select .card .ccoach{display:flex;flex-direction:column;gap:4px;text-align:left;padding:8px;border-radius:10px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.07);cursor:pointer;min-width:0}
+#select .card .ccoach:hover{border-color:rgba(255,255,255,.2)}
+#select .card .ccH{display:flex;gap:8px;align-items:center;margin-bottom:2px}#select .card .ccH img,#select .card .ccI{width:38px;height:38px;border-radius:8px;object-fit:cover;flex:none;background:#1a2130;display:grid;place-items:center;font-weight:800;font-size:13px}
+#select .card .ccH div{display:flex;flex-direction:column;min-width:0}#select .card .ccH small{font-size:10px;color:var(--gray)}#select .card .ccH b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#select .card .ccH em{font-style:normal;font-size:11px;font-weight:700}
+#select .card .ccS{display:grid;grid-template-columns:28px 1fr 20px;gap:5px;align-items:center;font-size:10.5px;color:var(--gray)}#select .card .ccS div{height:4px;border-radius:9px;background:#0b0f16;overflow:hidden}#select .card .ccS i{display:block;height:100%}#select .card .ccS b{color:#fff;font-size:11px;text-align:right}
 #select .card .cinfo{font-size:12.5px;color:#aab3c0;margin-top:8px}#select .card .cinfo b{color:#fff;font-family:Oswald,sans-serif;font-size:15px}
 #select .wrap.hcSplit .card .cocard{margin-top:10px}
 #select .wrap.hcSplit #slotBar{grid-template-columns:repeat(3,1fr)}
