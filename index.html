@@ -9558,7 +9558,7 @@ function v27Grid(){ return DB.teams.some(t=>t.n27); }
 function renderGrid(){ if(cur==="CL"&&!v27Grid()) cur="AM";
   const card=t=>{
     const flag = t.key==="loud"?`<span class="flag champ">WORLD CHAMP</span>`:CHAMPS.includes(t.key)?`<span class="flag cq">CHAMPS</span>`:!t.partner?`<span class="flag cq" style="border-color:#f5c542;color:#f5c542">${esc(t.cl?trText(t.cl):L("Road to VCT","ROAD TO VCT","オープン予選","公开预选"))}</span>`:"";
-    return `<button class="card" style="--c:var(--${t.region})" data-k="${t.key}">${flag}<div class="logo">${logoImg(t)}</div><div class="nm">${t.name}</div>${diffHTML(t)}<div class="cfaces">${(t.roster||[]).slice().sort((a,b)=>(P(b).ovr||0)-(P(a).ovr||0)).slice(0,5).map(n=>{ const p=P(n); return `<span class="cf" title="${esc(p.name)} (${p.ovr})" onclick="event.stopPropagation();openPlayer('${esc(n)}')">${avatar(avKey(p),regColor(p),p.nat)}<i>${esc(p.name)}</i></span>`; }).join("")}</div>${(()=>{ const c=coOf(t.key); return c?`<div class="cocard"><span>감독 <b>${esc(c.n)}</b></span><span style="color:${coPhilObj(c).c}">${coPhilName(c)}</span></div>`:`<div class="cocard mute">감독 공석</div>`; })()}</button>`;
+    return `<button class="card" style="--c:var(--${t.region})" data-k="${t.key}">${flag}<div class="logo">${logoImg(t)}</div><div class="nm">${t.name}</div>${diffHTML(t)}<div class="cinfo">${(()=>{ try{ const r=t.roster||[]; return `${L("팀","Team")} OVR <b>${teamOvr(r)}</b> · ${L(`선수 ${r.length}명`,`${r.length} players`)}`; }catch(e){ return ""; } })()}</div><div class="cfaces">${(t.roster||[]).slice().sort((a,b)=>(P(b).ovr||0)-(P(a).ovr||0)).slice(0,5).map(n=>{ const p=P(n); return `<span class="cf" title="${esc(p.name)} (${p.ovr})" onclick="event.stopPropagation();openPlayer('${esc(n)}')">${avatar(avKey(p),regColor(p),p.nat)}<i>${esc(p.name)}</i></span>`; }).join("")}</div>${(()=>{ const c=coOf(t.key); return c?`<div class="cocard"><span>감독 <b>${esc(c.n)}</b></span><span style="color:${coPhilObj(c).c}">${coPhilName(c)}</span></div>`:`<div class="cocard mute">감독 공석</div>`; })()}</button>`;
   };
   const open=DB.teams.filter(t=>!t.t2&&!t.custom&&!t.oqOnly&&!t.partner);
   if(cur==="CL"&&v27Grid()){ $("#grid").innerHTML=["AM","EM","PA","CN"].map(r=>{ const ts=open.filter(t=>t.region===r).sort((a,b)=>String(a.cl||"").localeCompare(String(b.cl||""))); return ts.length?`<div style="grid-column:1/-1;margin:14px 0 2px;font-family:Anton,Oswald,sans-serif;font-size:18px;letter-spacing:.04em;color:var(--${r})">${REG[r].n}</div>`+ts.map(card).join(""):""; }).join(""); }
@@ -17473,7 +17473,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.3 「답답해서 내가하겠다」 · 12/07 17:27";
+const APP_VER="VCT MANAGE v1.3.1 「답답해서 내가하겠다」 · 12/07 17:42";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
@@ -17872,7 +17872,7 @@ function hcSaveDef(){ try{ localStorage.setItem("vctmgr_hc",JSON.stringify(hcDef
 function isHC(){ return !!(G&&G.role==="hc"); }
 function RW(){ return isHC()?L("감독","head coach","監督","主教练"):L("단장","GM","GM","经理"); }
 function hcMe(){ return G&&G.co&&G.co.me||null; }
-function hcMake(){ const d=hcDef(), B=HC_BG[d.bg]; const s=Object.assign({},B.s); const ovr=Math.round((s.tac+s.read+s.mind+s.grow)/4);
+function hcMake(){ const d=hcDef(), B=HC_BG[d.bg]; const s=Object.assign({},B.s,hcStOK(d.st)?d.st:{}); const ovr=Math.round((s.tac+s.read+s.mind+s.grow)/4);
   return Object.assign({id:"me",me:true,n:(d.n||"").trim()||L("감독","Coach"),nat:d.nat||"한국",age:31,y:0,intl:0,car:[],tl:[],st:B.st,sty:B.st,phil:B.phil,bg:d.bg,cy:2,csal:120000,ovr,pot:Math.min(92,ovr+20)},s); }
 function hcInstall(k){ G.role="hc"; if(!G.co) return; G.coFA=(G.coFA||[]).filter(x=>x!=="me"); G.coTeam=G.coTeam||{};
   const old=G.coTeam[k]; G.hcPrev=(old&&old!=="me"&&G.co[old])?old:null; G.coFA=G.coFA.filter(x=>x!==old);
@@ -17975,14 +17975,35 @@ function hcPrevRelease(){ const c=hcPrevC(); if(!c) return; G.coFA=G.coFA||[]; i
 .hcPrevR{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.hcPrevC{flex:1;min-width:180px;font-size:14px}
 .hcPrevB{display:flex;gap:6px;flex-wrap:wrap}`; document.head.appendChild(st); })();
 /* ---- select screen: coach profile + FA start ---- */
-function hcBarRender(){ let el=$("#hcBar"); if(!el){ el=document.createElement("div"); el.id="hcBar"; const sb=$("#slotBar")||$("#tabs"); sb.parentNode.insertBefore(el,sb); }
-  const d=hcDef();
-  el.innerHTML=`<div class="hcBar"><div class="hcBarL"><div class="hsLab">${L("감독 프로필","Your head coach")}</div>
-      <div class="hcRow1"><input id="hcName" maxlength="14" placeholder="${L("감독 이름 (닉네임)","Coach name")}" value="${esc(d.n||"")}" oninput="hcDef().n=this.value;hcSaveDef()">
-        <select onchange="hcDef().nat=this.value;hcSaveDef()">${HC_NATS.map(n=>`<option value="${n}" ${d.nat===n?"selected":""}>${esc(natName(n))}</option>`).join("")}</select></div>
-      <div class="hcBgs">${Object.keys(HC_BG).map(k=>{ const B=HC_BG[k]; return `<button class="hcBg ${d.bg===k?"on":""}" style="--c:${B.c}" onclick="hcDef().bg='${k}';hcSaveDef();hcBarRender()"><b>${B.n()}</b><span>${B.d()}</span><em>${L("준비","Prep")} ${B.s.tac} · ${L("운영","Calls")} ${B.s.read} · ${L("관리","Care")} ${B.s.mind} · ${L("육성","Dev")} ${B.s.grow}</em></button>`; }).join("")}</div></div>
-    <div class="hcBarR"><button class="hcFA" onclick="hcFAStart()"><b>${L("FA로 시작하기","Start as a free agent")}</b><span>${L("팀 없이 시작해 구단 제의를 받습니다. 대부분 챌린저스 팀이고, 출신에 따라 VCT 팀 제의도 옵니다.","Start without a club and pick from offers, mostly Challengers clubs.")}</span></button>
-      <p class="mute">${L("아래에서 구단을 직접 고르면 그 구단 감독으로 부임합니다.","Or pick a club below to coach it.")}</p></div></div>`; }
+const HC_POOL=256, HC_MIN=45, HC_MAX=80, HC_KEYS=["tac","read","mind","grow"];
+function hcStOK(st){ return !!st&&HC_KEYS.every(k=>typeof st[k]==="number")&&HC_KEYS.reduce((a,k)=>a+st[k],0)<=HC_POOL; }
+function hcSt(){ const d=hcDef(); if(!hcStOK(d.st)) d.st=Object.assign({},HC_BG[d.bg].s); return d.st; }
+function hcLeft(){ const st=hcSt(); return HC_POOL-HC_KEYS.reduce((a,k)=>a+st[k],0); }
+function hcAdj(k,v){ const st=hcSt(); const n=st[k]+v; if(n<HC_MIN||n>HC_MAX) return; if(v>0&&hcLeft()<v) return; st[k]=n; hcDef().mode="custom"; hcSaveDef(); hcBarRender(); }
+function hcRand(){ const st={}; HC_KEYS.forEach(k=>st[k]=HC_MIN); let left=HC_POOL-HC_MIN*4; let guard=0;
+  while(left>0&&guard++<5000){ const k=HC_KEYS[Math.floor(Math.random()*4)]; if(st[k]<HC_MAX){ const add=Math.min(left,HC_MAX-st[k],1+Math.floor(Math.random()*6)); st[k]+=add; left-=add; } }
+  hcDef().st=st; hcDef().mode="random"; hcSaveDef(); hcBarRender(); }
+function hcReset(){ const d=hcDef(); d.st=Object.assign({},HC_BG[d.bg].s); d.mode="base"; hcSaveDef(); hcBarRender(); }
+function hcSplitInit(){ const sel=$("#select"); if(!sel) return; const w=sel.querySelector(".wrap"); if(!w) return; w.classList.add("hcSplit");
+  let L0=$("#selL"); if(!L0){ L0=document.createElement("div"); L0.id="selL"; w.insertBefore(L0,w.firstChild); }
+  const hd=w.querySelector(".shead"); if(hd&&hd.parentNode!==L0) L0.appendChild(hd);
+  let el=$("#hcBar"); if(!el){ el=document.createElement("div"); el.id="hcBar"; } if(el.parentNode!==L0) L0.appendChild(el); return el; }
+function hcBarRender(){ const el=hcSplitInit(); if(!el) return; const d=hcDef(), st=hcSt(), left=hcLeft(), B=HC_BG[d.bg];
+  const NM={tac:L("경기 준비","Prep"),read:L("경기 운영","In-game"),mind:L("선수 관리","Player care"),grow:L("육성","Development")};
+  const DS={tac:L("맵 숙련, 밴픽, 전술 효과","Maps, veto, tactics"),read:L("타임아웃, 하프타임, 역전","Timeouts, comebacks"),mind:L("사기, 면담 성공률","Morale, talks"),grow:L("훈련 경험치, 유망주","Training XP, prospects")};
+  const ovr=Math.round(HC_KEYS.reduce((a,k)=>a+st[k],0)/4);
+  el.innerHTML=`<div class="hcPanel">
+    <div class="hsLab">${L("감독 프로필","Your head coach")}</div>
+    <div class="hcRow1"><input id="hcName" maxlength="14" placeholder="${L("감독 이름 (닉네임)","Coach name")}" value="${esc(d.n||"")}" oninput="hcDef().n=this.value;hcSaveDef()">
+      <select onchange="hcDef().nat=this.value;hcSaveDef()">${HC_NATS.map(n=>`<option value="${n}" ${d.nat===n?"selected":""}>${esc(natName(n))}</option>`).join("")}</select></div>
+    <div class="hcSubL">${L("출신","Background")}</div>
+    <div class="hcBgs">${Object.keys(HC_BG).map(k=>{ const b=HC_BG[k]; return `<button class="hcBg ${d.bg===k?"on":""}" style="--c:${b.c}" onclick="hcDef().bg='${k}';hcDef().st=Object.assign({},HC_BG['${k}'].s);hcDef().mode='base';hcSaveDef();hcBarRender()"><b>${b.n()}</b><span>${b.d()}</span></button>`; }).join("")}</div>
+    <div class="hcSubL" style="display:flex;justify-content:space-between;align-items:center">${L("능력치","Stats")} <span class="hcOvr">OVR ${ovr}</span></div>
+    <div class="hcStEd">${HC_KEYS.map(k=>`<div class="hcSE"><div><b>${NM[k]}</b><small>${DS[k]}</small></div><button onclick="hcAdj('${k}',-1)" ${st[k]<=HC_MIN?"disabled":""}>−</button><div class="glBar"><i style="width:${(st[k]-40)/45*100}%;background:${B.c}"></i></div><span>${st[k]}</span><button onclick="hcAdj('${k}',1)" ${st[k]>=HC_MAX||left<=0?"disabled":""}>+</button></div>`).join("")}</div>
+    <div class="hcStBar"><span>${L(`남은 포인트 <b>${left}</b>`,`Points left <b>${left}</b>`)} · ${L(`각 ${HC_MIN}~${HC_MAX}`,`each ${HC_MIN}-${HC_MAX}`)}</span>
+      <div><button class="sbtn ${d.mode!=="custom"&&d.mode!=="random"?"on":""}" onclick="hcReset()">${L("출신 기본값","Default")}</button><button class="sbtn ${d.mode==="random"?"on":""}" onclick="hcRand()">${L("랜덤","Random")}</button></div></div>
+    <button class="hcFA" onclick="hcFAStart()"><b>${L("FA로 시작하기","Start as a free agent")}</b><span>${L("팀 없이 시작해 구단 제의를 받습니다. 대부분 챌린저스 팀이고, 출신에 따라 VCT 팀 제의도 옵니다.","Start without a club and pick from offers.")}</span></button>
+    <p class="mute hcHint">${L("또는 구단을 직접 고르면 그 구단 감독으로 부임합니다.","Or pick a club on the right.")}</p></div>`; }
 let HC_FA=null;
 function hcFAStart(){ const d=hcDef(); if(!(d.n||"").trim()){ toast(L("감독 이름을 먼저 입력하세요.","Enter a coach name first.")); const i=$("#hcName"); if(i) i.focus(); return; }
   if(!HC_FA){ const reg=(typeof NATREG!=="undefined"&&NATREG&&NATREG[d.nat])||EXTRA_REG[d.nat]||{"한국":"PA","일본":"PA","필리핀":"PA","태국":"PA","중국":"CN","미국":"AM","브라질":"AM","스페인":"EM","프랑스":"EM","튀르키예":"EM","러시아":"EM","영국":"EM"}[d.nat]||"PA";
@@ -18033,6 +18054,25 @@ function hcFAStart(){ const d=hcDef(); if(!(d.n||"").trim()){ toast(L("감독 �
   const _oct=openCoTerms; openCoTerms=function(){ if(isHC()) return blk(); return _oct.apply(this,arguments); };
 })();
 (function(){ const st=document.createElement("style"); st.textContent=`
+#select .wrap.hcSplit{display:grid;grid-template-columns:minmax(360px,1fr) minmax(0,1fr);column-gap:28px;max-width:1800px;align-items:start}
+#select .wrap.hcSplit>*{grid-column:2}
+#select .wrap.hcSplit>#selL{grid-column:1;grid-row:1/span 40;position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto;padding-right:4px}
+#selL .shead{margin-bottom:14px!important}#selL .brand h1{font-size:clamp(30px,3.2vw,48px)!important}#selL .stamp{display:none}
+.hcPanel{display:flex;flex-direction:column;gap:10px;padding:18px;background:rgba(20,25,36,.9);border:1px solid #232b3b;border-radius:18px}
+.hcSubL{font-size:12.5px;font-weight:800;color:var(--gray);margin-top:4px}.hcOvr{font-family:Oswald,sans-serif;font-size:16px;color:#fff}
+.hcPanel .hcBgs{grid-template-columns:1fr}.hcPanel .hcBg{flex-direction:row;align-items:baseline;gap:10px}.hcPanel .hcBg b{white-space:nowrap;min-width:110px}
+.hcStEd{display:flex;flex-direction:column;gap:6px}
+.hcSE{display:grid;grid-template-columns:minmax(120px,1.1fr) 30px 1fr 34px 30px;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:#0f141e;border:1px solid #232b3b}
+.hcSE b{display:block;font-size:13.5px}.hcSE small{font-size:11px;color:var(--gray)}.hcSE>span{font-family:Oswald,sans-serif;font-size:18px;text-align:center}
+.hcSE button{height:30px;border-radius:8px;background:#141a25;border:1px solid #2e3a50;color:#fff;font-size:16px;cursor:pointer}.hcSE button:disabled{opacity:.3;cursor:default}
+.hcStBar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--gray)}.hcStBar b{color:var(--mint);font-size:14px}.hcStBar div{display:flex;gap:6px}
+.hcHint{font-size:12px;text-align:center;margin:0}
+#select .wrap.hcSplit .grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))!important}
+#select .wrap.hcSplit .card .cfaces{display:none}
+#select .card .cinfo{font-size:12.5px;color:#aab3c0;margin-top:8px}#select .card .cinfo b{color:#fff;font-family:Oswald,sans-serif;font-size:15px}
+#select .wrap.hcSplit .card .cocard{margin-top:10px}
+#select .wrap.hcSplit #slotBar{grid-template-columns:repeat(3,1fr)}
+@media(max-width:900px){#select .wrap.hcSplit{grid-template-columns:1fr}#select .wrap.hcSplit>*,#select .wrap.hcSplit>#selL{grid-column:1;grid-row:auto;position:static;max-height:none}}
 .hcBar{display:grid;grid-template-columns:1fr 300px;gap:14px;margin:14px 0 8px;padding:16px;background:rgba(20,25,36,.9);border:1px solid #232b3b;border-radius:16px}
 @media(max-width:900px){.hcBar{grid-template-columns:1fr}}
 .hcRow1{display:flex;gap:8px;margin:8px 0 10px}.hcRow1 input{flex:1;min-width:0;height:40px;padding:0 12px;font-size:15px;font-weight:700}.hcRow1 select{height:40px;padding:0 10px}
