@@ -7306,11 +7306,11 @@ function startI18n(){
 function setLang(l){ try{ localStorage.setItem("vctmgr_lang",l); sessionStorage.setItem("vct_noSplash","1"); }catch(e){} location.reload(); }
 /* ===== difficulty ===== */
 const DIFFS={
- basic:{ask:1,ai:0,cap:1,bud:1,aiCap:1,grow:1,n:["기본","Standard","スタンダード","标准"],
+ basic:{ask:1,ai:1,cap:1,bud:1,aiCap:1,grow:1,n:["기본","Standard","スタンダード","标准"],
    d:["기본 모드입니다. 다소 쉽게 느껴질 수 있습니다.","The standard mode. It may feel a little easy.","基本モードです。やや簡単に感じるかもしれません。","基础模式，可能会觉得有些简单。"]},
- chal:{ask:1.18,ai:1.5,cap:1,bud:1,aiCap:1,grow:1,n:["도전자","Challenger","チャレンジャー","挑战者"],
+ chal:{ask:1.18,ai:2.5,cap:1,bud:1,aiCap:1,grow:1,n:["도전자","Challenger","チャレンジャー","挑战者"],
    d:["약간 어려워집니다. 선수를 영입할 때 써야 하는 돈이 증가하고, 상대 AI의 수준이 약간 증가합니다.","A bit harder. Signing players costs more and opponent AI gets slightly stronger.","やや難しくなります。選手獲得にかかる費用が増え、相手AIのレベルが少し上がります。","稍有难度。签约选手花费增加，对手AI水平略有提升。"]},
- rebuild:{ask:1,ai:0,cap:0.68,bud:0.58,aiCap:1,grow:1,freePot:true,n:["리빌딩","Rebuild","リビルド","重建"],
+ rebuild:{ask:1,ai:1,cap:0.68,bud:0.58,aiCap:1,grow:1,freePot:true,n:["리빌딩","Rebuild","リビルド","重建"],
    d:["포텐셜을 초급 스카우터 없이 무제한으로 볼 수 있지만 선수 영입 예산이 30% 이상 감소하고, 종합적인 예산이 40% 이상 감소합니다. 상대 AI 수준은 기본과 같습니다.","See every player's potential (basic scout level) for free, but the signing budget drops by 30%+ and the overall budget by 40%+. Opponent AI is the same as Standard.","初級スカウトなしでポテンシャルを無制限に見られますが、獲得予算が30%以上、全体予算が40%以上減ります。相手AIは基本と同じです。","无需初级球探即可无限查看潜力，但引援预算减少30%以上，总预算减少40%以上。对手AI与标准相同。"]},
  hard:{ask:1.1,ai:4,cap:0.58,bud:0.48,aiCap:1.2,grow:0.6,allFA:true,n:["하드","Hard","ハード","困难"],
    d:["기존에 있는 모든 선수가 FA로 풀리고 시작하며, 선수 영입 예산이 40% 이상 감소하고, 종합적인 예산이 50% 이상 감소합니다. 상대 AI 수준은 도전자보다 크게 어려워집니다. 다른 팀들의 영입 예산이 20%씩 증가합니다. 유망주들의 성장 효율이 40% 내외로 감소합니다.","Every existing player starts as a free agent. Signing budget -40%+, overall budget -50%+. Opponent AI is much stronger than Challenger. Other clubs get +20% signing budget. Prospect growth about -40%.","既存の全選手がFAになって始まります。獲得予算40%以上、全体予算50%以上減少。相手AIはチャレンジャーより大幅に強くなります。他チームの獲得予算は20%増加。若手の成長効率は約40%減少します。","所有现有选手以自由球员身份开局。引援预算减少40%以上，总预算减少50%以上。对手AI比挑战者强很多。其他队伍引援预算增加20%。新秀成长效率降低约40%。"]},
@@ -11027,7 +11027,7 @@ function myPower(){
   const base=st.reduce((s,r)=>s+P(r.id).ovr*(0.75+r.cond/400)-r.fat*0.05,0)+(5-st.length)*55;
   const roles=new Set(st.map(r=>P(r.id).role)); const balance=(roles.has("controller")?1:0)+(roles.has("initiator")?1:0)+(roles.has("duelist")?1:0)+(roles.has("sentinel")?1:0)+(roles.has("flex")?1:0);
   const mapAvg=MAPS.reduce((a,m)=>a+(G.maps[m]||0),0)/MAPS.length;
-  return base/5 + moraleBonus() + coPow(G.team) + pcPow() + acPow() + G.synergy*0.08 + mapAvg*0.05 + Math.min(4,balance)*0.8 - 3 + commMod(st.map(r=>r.id),G.team) + iglBonus(st.map(r=>r.id),G.team)*0.8 + vetMod(st.map(r=>r.id),bigLv(null));
+  return base/5 + moraleBonus()*0.4 + coPow(G.team) + pcPow() + acPow() + (2+(G.synergy-50)*0.04) + (1.5+(mapAvg-60)*0.04) + Math.min(4,balance)*0.8 - 3 - dynPen(G.team)*0.6 + commMod(st.map(r=>r.id),G.team) + iglBonus(st.map(r=>r.id),G.team)*0.8 + vetMod(st.map(r=>r.id),bigLv(null));
 }
 function playMatch(){ benchInjured(); if(!lineupOK()){ const need=emergNeed(); toast(need>0?L(`출전 가능한 선수가 ${need}명 부족해 경기를 진행할 수 없습니다. FA를 긴급 영입하세요.`,`Not enough available players (${need} short). Sign free agents to play.`,`出場可能な選手が${need}人足りず試合を進められません。FAを緊急獲得してください。`,`可出场选手不足${need}人，无法比赛。请紧急签下自由球员。`):L("부상 선수가 주전에 있어 경기를 진행할 수 없습니다. 로스터를 조정하세요.","An injured player is in the starting five. Adjust the roster.","負傷中の選手がスタメンにいるため試合を進められません。","首发中有伤员，无法比赛，请调整阵容。")); renderAll(); return; } openMatch(); }
 
@@ -12036,7 +12036,9 @@ const PHASES=[
   {k:"CH",n:"Champions",type:"intl",prize:1000000},
   {k:"OFF",n:"오프시즌",type:"off"}
 ];
-function tStr(k){ return k===G.team ? myPower() : vetMod(rosterOf(k),bigLv(null))+DF().ai-dynPen(k)+teamOvr(rosterOf(k))+commMod(rosterOf(k),k)+iglBonus(rosterOf(k),k)*0.8+(G.co?coPow(k):0); }
+/* v1.3.7 balance: AI clubs get the same synergy / map-mastery baseline the player gets, so a managed team is no longer +20 over everyone */
+function aiSoft(k){ let mv=60; try{ mv=MAPS.reduce((a,m)=>a+aiMap(k,m),0)/MAPS.length; }catch(e){} return 2+(65-50)*0.04+1.5+(mv-60)*0.04; }
+function tStr(k){ return k===G.team ? myPower() : aiSoft(k)+vetMod(rosterOf(k),bigLv(null))+DF().ai-dynPen(k)+teamOvr(rosterOf(k))+commMod(rosterOf(k),k)+iglBonus(rosterOf(k),k)*0.8+(G.co?coPow(k):0); }
 function regionTeams(r){ return DB.teams.filter(t=>t.region===r&&!t.t2&&oqIn(t)).map(t=>t.key); }
 function oqIn(t){ if(t.gone) return false; if(!v27()) return !t.oqOnly||!t.n27; if(t.partner) return true; const q=G&&G.oq&&G.oq[t.region]; return q?q.includes(t.key):!t.oqOnly; }
 /* ================= MATCH LOG, FIXTURES, BOX SCORES ================= */
@@ -12718,7 +12720,7 @@ function aiPref(k,m){ return 40+hash(k+m)%45; }
 /* AI veto vs us: ban our best maps, pick our weakest ones (scouting) */
 function aiVetoScore(k,m){ return aiPref(k,m)*0.5+aiMap(k,m)*0.8+(G&&G.maps?(60-(G.maps[m]||50))*0.6:0); }
 /* AI difficulty: opponents scout us, peak in playoffs/internationals, keep improving through the season and push harder against a dominant team */
-var AI_K={base:1.2,gap:0.15,gapCap:1.0};
+var AI_K={base:2.2,gap:0.25,gapCap:2.0};
 var AI_FLAT=1.8, AUTO_PEN=0.8;
 const AUTO_PEN_D={basic:0.3,chal:0.8,rebuild:0.8,hard:0.8,imp:2.6};   // extra AI edge on auto-simulated maps, by difficulty
 function autoPen(){ const k=(G&&G.diff)||"basic"; return AUTO_PEN_D[k]!=null?AUTO_PEN_D[k]:AUTO_PEN; }                       // AI flat edge, extra edge while a map is auto-simulated (skip)
@@ -12741,7 +12743,7 @@ function predWin(ok,st,maps){ const bo=(st&&st.bo)||3; const pool=maps&&maps.len
 function aiEdge(){ if(!MX||!G) return 0; const p0=curPhase(); let v=AI_K.base;
   if(MX.st&&MX.st.po) v+=0.8; if(p0&&p0.type==="intl") v+=1.2; if(MX.final) v+=0.6;
   const PI=G.sea?G.sea.pi||0:0; v+=Math.min(1.4,PI*0.22); v+=Math.min(2.4,Math.max(0,(G.sea?G.sea.yr:2027)-(G.yr0||2027))*0.5);
-  const yr=G.sea?G.sea.yr:2027, recent=(G.trophies||[]).filter(t=>t.yr>=yr-1&&!t.real).length; v+=Math.min(1.6,recent*0.4);
+  const yr=G.sea?G.sea.yr:2027, recent=(G.trophies||[]).filter(t=>t.yr>=yr-1&&!t.real).length; v+=Math.min(2.5,recent*0.5);
   try{ const gap=myPower()-tStr(MX.o); if(gap>0) v+=Math.min(AI_K.gapCap,gap*AI_K.gap); }catch(e){}
   return v; }
 const VETO3=[["ban","A"],["ban","B"],["pick","A"],["side","B",0],["pick","B"],["side","A",1],["ban","A"],["ban","B"],["decider"],["coin",2]];
@@ -13278,7 +13280,7 @@ function teamMod(team){
   const _ids=team==="me"?starters().map(r=>r.id):rosterOf(MX.o), _sk=MX.streak[team==="me"?0:1]*0.5, _vi=vetInfo(_ids);
   let v=(G.co?coachMod(team):0)+buffSum(team)+Math.min(2,Math.max(-2,_sk<0?_sk*(1-Math.min(0.6,_vi.vets*0.2)):_sk))+vetMod(_ids,bigLv(MX.st)+(MX.final?0.3:0));
   if(team==="me"){ const st=starters(); const ac=st.length?st.reduce((s,r)=>s+r.cond,0)/st.length:70, af=st.length?st.reduce((s,r)=>s+r.fat,0)/st.length:30;
-    v+=(G.synergy-50)/12+(G.maps[MX.map]-50)/12+(ac-75)/15-af/30+commMod(starters().map(r=>r.id),G.team)*0.85+iglBonus(starters().map(r=>r.id),G.team); }
+    v+=(G.synergy-60)/16+(G.maps[MX.map]-55)/14+(ac-75)/15-af/30+commMod(starters().map(r=>r.id),G.team)*0.85+iglBonus(starters().map(r=>r.id),G.team); }
   else v+=(MX.oform||0)-dynPen(MX.o)*0.8+(aiMap(MX.o,MX.map)-55)/12+AI_FLAT+(MX.skip?autoPen():0)+aiEdge()+commMod(rosterOf(MX.o),MX.o)*0.85+iglBonus(rosterOf(MX.o),MX.o);
   return v;
 }
@@ -15822,7 +15824,9 @@ function autoMatch(){
   const fx=G.sea.fx; if(!fx) return false; const o=T(fx.opp), st={po:fx.po,label:fx.label,bo:fx.bo};
   const pw=predWin(o.key,st), pWin=pw.live;
   MX={o:o.key,st,maps:[],mi:0,series:[0,0],pWin,pAuto:pw.auto,oform:matchForm(o.key),me:mkSide(starters().map(r=>r.id),"me"),op:mkSide(rosterOf(o.key),"op"),speed:2,maplog:[],manual:{atk:null,def:null}};
-  const pool=[...MAPS].sort((a,b)=>(G.maps[b]-G.maps[a])+(Math.random()-0.5)*30);
+  let pool=[...MAPS].sort((a,b)=>(G.maps[b]-G.maps[a])+(Math.random()-0.5)*30);
+  /* the opponent bans the map where we out-practise them the most (most of the time) */
+  if(Math.random()<0.65&&pool.length>fx.bo){ const ban=MAPS.slice().sort((a,b)=>(G.maps[b]-aiMap(o.key,b))-(G.maps[a]-aiMap(o.key,a)))[0]; pool=pool.filter(m=>m!==ban); }
   MX.maps=pool.slice(0,fx.bo); MX.meAtkArr=MX.maps.map(()=>Math.random()<0.5); MX.weA=Math.random()<0.5;
   quickSeries(); return true;
 }
@@ -17497,7 +17501,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.3.6 「답답해서 내가하겠다」 · 12/07 22:44";
+const APP_VER="VCT MANAGE v1.3.7 「답답해서 내가하겠다」 · 12/07 23:10";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
