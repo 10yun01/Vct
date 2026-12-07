@@ -17496,7 +17496,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.3.4 「답답해서 내가하겠다」 · 12/07 20:45";
+const APP_VER="VCT MANAGE v1.3.5 「답답해서 내가하겠다」 · 12/07 21:00";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
@@ -18069,7 +18069,7 @@ function hcFAStart(){ const d=hcDef(); if(!(d.n||"").trim()){ toast(L("감독 �
   const _sg=startGame; startGame=function(k,clean){ const d=hcDef(); if(!(d.n||"").trim()){ toast(L("위쪽 감독 프로필에 이름을 먼저 입력하세요.","Enter your coach name at the top first.")); const i=$("#hcName"); if(i){ i.focus(); i.scrollIntoView({block:"center"}); } return; } return _sg.apply(this,arguments); };
   const _ch=coachHTML; coachHTML=function(){ let h=_ch.apply(this,arguments); if(!isHC()) return h;
     h=h.replace(/<button class="sbtn" onclick="coDemoteModal\(\)">[^<]*<\/button><button class="sbtn red" onclick="fireCoach\(\)">[^<]*<\/button>/,`<span class="tag" style="color:var(--mint);border-color:var(--mint)!important">${L("나","YOU")}</span>`);
-    const i=h.indexOf('<div class="sub" style="margin-top:18px">'); if(i>0) h=h.slice(0,i);
+    const faL=L("FA 감독 시장","FA coach market","FA監督市場","自由教练市场"), fi=h.indexOf('<div class="sub" style="margin-top:18px">'+faL); if(fi>0) h=h.slice(0,fi);
     const b=G.cob||coBoard(); h=h.replace('<div class="sub">감독</div>',`${hcPrevHTML()}<div class="sub">${L("감독 (나)","Head coach (you)")}</div>${G.hcUlt?`<div class="diffbox" style="border-color:var(--red);margin-bottom:10px"><b style="color:var(--red)">${L("최후통첩","Ultimatum")}</b> ${L(`시즌이 끝날 때 프런트 신뢰 30 미만이면 경질됩니다. 지금 ${Math.round(b.tr)}.`,`Board trust under 30 at season end means the sack. Now ${Math.round(b.tr)}.`)}</div>`:""}`);
     return h; };
   const _cof=coOrphanFA; coOrphanFA=function(){ const r=_cof.apply(this,arguments); if(G&&G.hcPrev&&G.coFA) G.coFA=G.coFA.filter(x=>x!==G.hcPrev); return r; };
