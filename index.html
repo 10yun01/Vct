@@ -7482,7 +7482,7 @@ function t2HomeLg(k){ const o=t2Base().m[k]; return o&&o.t2?o.lg:null; }
 /* a club dropping back into our own Challengers league takes the spot of the weakest club there */
 function t2Rejoin(k){ const t=T(k); if(!G||!G.t2mem||!t||!t.t2||t.lg!==G.t2lg||G.t2mem.includes(k)) return; if(G.t2mem.length>=8){ const w=G.t2mem.filter(x=>x!==G.team&&!t2Acad(x)).sort((a,b)=>tStr(a)-tStr(b))[0]; if(w) G.t2mem=G.t2mem.filter(x=>x!==w); } G.t2mem=G.t2mem.concat([k]); }
 function t2Apply(){ if(!G) return; t2Reset(); t2Cat(); if(G.t2lg&&T2C[G.t2lg]) t2Add(T2C[G.t2lg].teams.map(t=>t.key)); if(G.t2asc) t2Add(G.t2asc); if(G.t2up) t2Add(G.t2up);
-  (G.t2up||[]).forEach(k=>{ const t=T(k); if(t){ t.t2=false; t.partner=false; } }); (G.t2down||[]).forEach(([k,lg])=>{ const t=T(k); if(t){ t.t2=true; t.lg=lg; } }); }
+  (G.t2up||[]).forEach(k=>{ const t=T(k); if(t){ t.t2=false; t.partner=false; } }); (G.t2down||[]).forEach(([k,lg])=>{ const t=T(k); if(t){ t.t2=true; t.lg=lg; } }); Object.entries(G.frP||{}).forEach(([k,v])=>{ const t=T(k); if(t) t.partner=!!v; }); }
 function myLeagueTeams(){ return regionTeams(T(G.team).region); }
 /* the Ascension field: our league's top two from the last split plus the best clubs of the other Challengers leagues in our region */
 /* promotion: winning Ascension lifts us into our region's VCT league; the weakest non-partner club there drops to our Challengers league */
@@ -11918,8 +11918,9 @@ function ewName(){ return L("e스포츠 월드컵","Esports World Cup","eスポ�
 /* v1.2 prize ladder: Masters (350k) < EWC (600k) < Champions (1M) */
 const EW_PRIZE={1:600000,2:300000,3:150000,5:75000,9:30000};
 const EW_GUEST=["Paris","Berlin","Seoul","Tokyo","Los Angeles","London","Singapore","Shanghai","São Paulo","Dubai"];
-function ewCity(yr){ G.ewCity=G.ewCity||{}; if(!G.ewCity[yr]){ const prev=G.ewCity[yr-1]; let c="Riyadh";
-    if(Math.random()>=0.5){ const pool=EW_GUEST.filter(x=>x!==prev); c=pool[Math.floor(Math.random()*pool.length)]; } G.ewCity[yr]=c; } return G.ewCity[yr]; }
+function ewCity(yr){ G.ewCity=G.ewCity||{}; if(!G.ewCity[yr]){ const busy=recentCities(yr); try{ ["M1","M2","CH"].forEach(k=>{ const x=evCity(k,yr); if(x) busy.add(x); }); }catch(e){}
+    let pool=["Riyadh"].concat(EW_GUEST).filter((x,i,a)=>a.indexOf(x)===i&&!busy.has(x)); if(!pool.length) pool=EW_GUEST.slice();
+    const c=pool.includes("Riyadh")&&Math.random()<0.5?"Riyadh":pool[Math.floor(Math.random()*pool.length)]; G.ewCity[yr]=c; } return G.ewCity[yr]; }
 function ewCityKo(c){ return ({Riyadh:"리야드",Paris:"파리",Berlin:"베를린",Seoul:"서울",Tokyo:"도쿄","Los Angeles":"LA",London:"런던",Singapore:"싱가포르",Shanghai:"상하이","São Paulo":"상파울루",Dubai:"두바이"})[c]||c; }
 function ewFull(k){ return (k===G.team?G.roster.length:rosterOf(k).length)>=5; }
 function ewPts(k){ let v=0; try{ v=cpOf(k)||0; }catch(e){} return v+tStr(k)*0.001; }
@@ -12174,11 +12175,13 @@ const CITY_FIX={2027:{M1:"Seoul",M2:"Valencia",CH:"Austin"}};
 const CH_ROT=["PA","EM","CN","AM"];
 const CH_CITIES=[["Tokyo","PA"],["Seoul","PA"],["Singapore","PA"],["Sydney","PA"],["Bangkok","PA"],["Hong Kong","PA"],["Shanghai","CN"],["Beijing","CN"],["Paris","EM"],["London","EM"],["Berlin","EM"],["Madrid","EM"],["Istanbul","EM"],["Dubai","EM"],["Los Angeles","AM"],["New York","AM"],["São Paulo","AM"],["Mexico City","AM"],["Toronto","AM"],["Chicago","AM"]];
 const M_CITIES=[["Osaka","PA"],["Busan","PA"],["Jakarta","PA"],["Manila","PA"],["Ho Chi Minh City","PA"],["Kuala Lumpur","PA"],["Taipei","PA"],["Melbourne","PA"],["Mumbai","PA"],["Auckland","PA"],["Chengdu","CN"],["Hangzhou","CN"],["Guangzhou","CN"],["Shenzhen","CN"],["Chongqing","CN"],["Xi'an","CN"],["Barcelona","EM"],["Lisbon","EM"],["Copenhagen","EM"],["Stockholm","EM"],["Amsterdam","EM"],["Milan","EM"],["Munich","EM"],["Prague","EM"],["Vienna","EM"],["Warsaw","EM"],["Reykjavík","EM"],["Valencia","EM"],["Riyadh","EM"],["Bogotá","AM"],["Buenos Aires","AM"],["Santiago","AM"],["Lima","AM"],["Vancouver","AM"],["Montreal","AM"],["Miami","AM"],["Seattle","AM"],["Rio de Janeiro","AM"],["Austin","AM"]];
+/* v1.3.17: a city that hosted Champions, a Masters or the EWC can host again only after 3 years (used in Y -> free again in Y+3) */
+function recentCities(yr){ const S=new Set(); for(let y=yr-2;y<yr;y++){ const c=(G.cities&&G.cities[y])||CITY_FIX[y]||{}; ["M1","M2","CH"].forEach(k=>{ if(c[k]&&typeof c[k]==="string") S.add(c[k]); }); if(G.ewCity&&G.ewCity[y]) S.add(G.ewCity[y]); } return S; }
 function evCity(k,yr){ if(!G||!G.sea) return null; yr=yr||G.sea.yr; if(CITY_FIX[yr]&&CITY_FIX[yr][k]) return CITY_FIX[yr][k]; G.cities=G.cities||{}; let c=G.cities[yr];
   /* v1.13 Pacific and China are both Asia: a year's three events go to three continents (Asia / Europe / Americas),
      and a Masters never follows another Masters on the same continent (last year's Masters 2 -> this year's Masters 1) */
   if(c&&(c.v||0)<5&&yr===G.sea.yr&&G.sea.pi>=1){ c.v=5; }
-  if(!c||(c.v||0)<5){ const prev=G.cities[yr-1]||CITY_FIX[yr-1]||{}, last=Object.values(prev), sh=a=>a.filter(x=>!last.includes(x[0])).sort(()=>Math.random()-.5);
+  if(!c||(c.v||0)<5){ const prev=G.cities[yr-1]||CITY_FIX[yr-1]||{}, last=[...recentCities(yr)], sh=a=>a.filter(x=>!last.includes(x[0])).sort(()=>Math.random()-.5);
     /* continent by city: Riot's EMEA has Middle East cities (Dubai, Riyadh) that are in Asia */
     const ME=["Dubai","Riyadh","Abu Dhabi","Doha","Jeddah"], cont=x=>ME.includes(x[0])?"AS":x[1]==="PA"||x[1]==="CN"?"AS":x[1]==="EM"?"EU":"AM", cityCont=n=>{ const x=M_CITIES.concat(CH_CITIES).find(y=>y[0]===n); return x?cont(x):null; };
     const chR=CH_ROT[(yr-2028+400)%4], ch=sh(CH_CITIES).find(x=>x[1]===chR)||sh(CH_CITIES)[0], cc=cont(ch), lastM=cityCont(prev.M2);
@@ -12597,8 +12600,39 @@ function endIntl(place){
   let PE=[]; try{ PE=postEvent(p0,null); }catch(e){ console.error(e); }
   return [`${p0.n} ${pl}. 상금 ${short(money)}.`].concat(trL).concat(PE);
 }
+/* v1.3.17 franchise review: every 2 years (after 2028, 2030, ...) Riot re-picks the 8 partners of each league.
+   Each league has country seats; the best candidates of that country (2-year results, fame, current strength, incumbency) take them. */
+const FR_SEATS={AM:{"북미":4,"브라질":2,"라틴 아메리카":2},EM:{"프랑스":3,"튀르키예":2,"유럽 기타":3},PA:{"한국":2,"일본":2,"동남아·남아시아":4},CN:{"중국":8}};
+const FR_CC={"100t":"북미",nrg:"북미",sen:"북미",g2:"북미",c9:"북미",envy:"북미",oq_flyquest:"북미",loud:"브라질",mibr:"브라질",fur:"브라질",kru:"라틴 아메리카",lev:"라틴 아메리카",bestia:"라틴 아메리카",oq_lyon:"라틴 아메리카",oq_shinden:"라틴 아메리카",
+  kc:"프랑스",vit:"프랑스",m8:"프랑스",oq_mandatory:"프랑스",oq_wipesports:"프랑스",bbl:"튀르키예",fut:"튀르키예",ef:"튀르키예",oq_galatasaraye:"튀르키예",
+  gen:"한국",t1:"한국",drx:"한국",ns:"한국",oq_mirgaming:"한국",varrel:"한국",zeta:"일본",cr:"일본",dfm:"일본"};
+function frGroupOfNat(reg,n){ if(reg==="CN") return "중국";
+  if(reg==="AM") return ["미국","캐나다"].includes(n)?"북미":n==="브라질"?"브라질":"라틴 아메리카";
+  if(reg==="EM") return n==="프랑스"?"프랑스":n==="튀르키예"?"튀르키예":"유럽 기타";
+  return n==="한국"?"한국":n==="일본"?"일본":"동남아·남아시아"; }
+function frGroup(k){ const t=T(k); if(!t) return null; if(FR_CC[k]) return FR_CC[k]; if(t.region==="CN") return "중국";
+  const ids=(k===G.team?G.roster.map(r=>r.id):rosterOf(k)); const cnt={}; ids.forEach(id=>{ const g=frGroupOfNat(t.region,P(id).nat); cnt[g]=(cnt[g]||0)+1; });
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0]; return top?top[0]:Object.keys(FR_SEATS[t.region])[0]; }
+function frScore(k){ const t=T(k), y=G.sea.yr; let w=0; [y,y-1].forEach(yy=>{ const g=G.gsRec&&G.gsRec[yy]&&G.gsRec[yy][k]; if(g) w+=g.w; });
+  let tro=0; try{ tro=(G.seaTitles&&G.seaTitles[k])||0; }catch(e){}
+  return w*2+tro*6+clubFame(k)*0.35+tStr(k)*0.5+(t.partner?10:0)+(k===G.team?(G.fame||50)*0.1:0); }
+function franchiseReview(L0){ const lines=[];
+  ["AM","EM","PA","CN"].forEach(reg=>{ const seats=FR_SEATS[reg]; const cands=DB.teams.filter(t=>t.region===reg&&!t.t2&&!t.custom&&!(typeof GONE_T!=="undefined"&&GONE_T[t.key])&&(t.key===G.team||rosterOf(t.key).length>=4));
+    const pick=new Set();
+    for(const grp in seats){ const list=cands.filter(t=>frGroup(t.key)===grp).sort((a,b)=>frScore(b.key)-frScore(a.key)); list.slice(0,seats[grp]).forEach(t=>pick.add(t.key)); }
+    /* a seat no club of that country can fill goes to the best remaining club of the league */
+    const need=8-pick.size; if(need>0) cands.filter(t=>!pick.has(t.key)).sort((a,b)=>frScore(b.key)-frScore(a.key)).slice(0,need).forEach(t=>pick.add(t.key));
+    const lost=[], won=[]; cands.forEach(t=>{ const was=!!t.partner, now=pick.has(t.key); G.frP=G.frP||{}; if(was&&!now){ t.partner=false; lost.push(t.key); G.frP[t.key]=false; } if(!was&&now){ t.partner=true; won.push(t.key); G.frP[t.key]=true; } });
+    if(lost.length||won.length) lines.push(`VCT ${REG[reg].n}: ${won.length?`신규 파트너 ${won.map(k=>T(k).name).join(", ")}`:""}${won.length&&lost.length?" / ":""}${lost.length?`파트너 탈락 ${lost.map(k=>T(k).name).join(", ")}`:""}`);
+    else lines.push(`VCT ${REG[reg].n}: 파트너 8팀 전원 유지`);
+    try{ if(won.length||lost.length) txNews(`[프랜차이즈 심사] VCT ${REG[reg].n}${won.length?` 신규: ${won.map(k=>T(k).name).join(", ")}`:""}${lost.length?` 탈락: ${lost.map(k=>T(k).name).join(", ")}`:""}`); }catch(e){}
+    if(lost.includes(G.team)) L0.push(L(`[프랜차이즈 심사] ${T(G.team).name}이(가) 파트너 자격을 잃었습니다. 다음 시즌은 Road to VCT로 리그 진출을 노려야 합니다.`,`[Franchise review] We lost our partner spot. Next season we go through Road to VCT.`));
+    if(won.includes(G.team)) L0.push(L(`[프랜차이즈 심사] ${T(G.team).name}이(가) VCT 파트너로 선정됐습니다! 다음 시즌부터 예선 없이 리그에 나갑니다.`,`[Franchise review] We are a VCT partner from next season!`)); });
+  L0.push(L(`[프랜차이즈 심사] ${G.sea.yr+1}~${G.sea.yr+2} 파트너가 정해졌습니다 (리그마다 국가별 자리). ${lines.join(" | ")}`,`[Franchise review] Partners for ${G.sea.yr+1}-${G.sea.yr+2}: ${lines.join(" | ")}`));
+  G.frHist=(G.frHist||[]).concat([{yr:G.sea.yr,lines}]); }
 function offseason(){
   const L=["오프시즌입니다. 계약 기간이 1년씩 줄었습니다."];
+  try{ if(G.sea&&G.sea.yr>=2028&&(G.sea.yr-2026)%2===0) franchiseReview(L); }catch(e){ console.error(e); }
   try{ t2Season(L); }catch(e){ console.error(e); }
   G.lastTitles=Object.assign({},G.seaTitles||{});
   try{ seasonCarRecord(); }catch(e){ console.error(e); }
@@ -14736,6 +14770,14 @@ function toggleDetail(btn){ const on=!btn.classList.contains("on"); btn.classLis
   if(on){ const ok=document.querySelector('.bxd[data-d="'+(MX.maplog.length-1)+'"]'); showDetail(ok?MX.maplog.length-1:"all"); } else document.querySelectorAll(".bxd").forEach(b=>b.style.display="none"); }
 /* growth from performance: smooth curves (tanh / logistic) around role-aware baselines */
 const PERF_BASE={duelist:{acs:235,kast:70,fkfd:1.15},initiator:{acs:200,kast:74,fkfd:0.95},controller:{acs:195,kast:74,fkfd:0.85},sentinel:{acs:190,kast:73,fkfd:0.8},flex:{acs:205,kast:73,fkfd:0.95}};
+/* v1.3.17 rookies: a debutant who plays well gets double match XP, but only in his debut quarter -
+   the first league stage he plays in, and separately the first international event he plays in */
+function isRookie(id){ const p=P(id); if(!p) return false; if(p.gen) return true; return (p.maps||0)<20&&!(p.evs||[]).length&&!(p.intl>0); }
+function rkCtx(){ let intl=false; try{ const ph=curPhase(); intl=ph.type==="intl"||ph.k==="EW"||ph.k==="CH"||/^M\d/.test(ph.k); }catch(e){} if(G.ewc&&G.ewc.live) intl=true; return {t:intl?"in":"lg",k:`${G.sea.yr}-${G.sea.pi}${G.ewc&&G.ewc.live?"-ew":""}`}; }
+function rookieMult(id,perf){ G.rkDeb=G.rkDeb||{}; const c=rkCtx(); let d=G.rkDeb[id];
+  if(!d){ if(!isRookie(id)) { G.rkDeb[id]={vet:1}; return 1; } d=G.rkDeb[id]={}; }
+  if(d.vet) return 1; if(!d[c.t]) d[c.t]=c.k;
+  return d[c.t]===c.k&&perf>0.15?2:1; }
 function perfGrowth(rf){ if(!MX) return []; const out=[]; const rows=seriesRows(MX.me);
   rows.forEach(r=>{ const rr=G.roster.find(x=>x.id===r.id); if(!rr||G.roster.indexOf(rr)>=5||!r.r) return;
     const p=P(r.id), b=PERF_BASE[p.role]||PERF_BASE.flex, gap=Math.max(0,potOf(r.id)-p.ovr), age=typeof ageOf==="function"?ageOf(r.id):23;
@@ -14743,7 +14785,9 @@ function perfGrowth(rf){ if(!MX) return []; const out=[]; const rows=seriesRows(
     const youth=age<=21?1.25:age<=24?1.1:age<=27?1:age<=29?0.8:0.6;
     const z={acs:Math.tanh((r.acs-b.acs)/45), kd:Math.tanh((r.kd-1)/0.35), hs:Math.tanh((r.hs-24)/8), kast:Math.tanh((r.kast-b.kast)/9), fk:Math.tanh(((r.fk+0.5)/(r.fd+0.5)-b.fkfd)/0.5)};
     const perf=(z.acs*0.35+z.kd*0.25+z.kast*0.2+z.fk*0.1+z.hs*0.1);
-    const xp=Math.round((45+38*perf+Math.sqrt(r.r)*1.5)*youth*(1+G.fac.lab*0.05)*rf);
+    const rk=rookieMult(r.id,perf);
+    const xp=Math.round((45+38*perf+Math.sqrt(r.r)*1.5)*youth*(1+G.fac.lab*0.05)*rf*rk);
+    if(rk>1) out.push(`${p.name} ${L("신인 활약 경험치 2배","rookie showing: double XP")}`);
     const ups=gainXP(r.id,Math.max(8,xp)); ups.forEach(u=>out.push(u));
     const map={fight:z.hs*0.25+z.kd*0.35+z.acs*0.2+z.fk*0.2,stab:z.kast,util:Math.tanh(((r.a/(r.r||1))-0.3)/0.15)};
     const ch=[]; for(const k in map){ const s=map[k]; if(s>0.25&&Math.random()<s*0.45*room*youth*rf){ addAttr(r.id,k,1); ch.push(`${ATTR[k]}+1`); }
@@ -17507,7 +17551,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.3.16 「답답해서 내가하겠다」 · 12/08 19:20";
+const APP_VER="VCT MANAGE v1.3.17 「답답해서 내가하겠다」 · 12/08 19:41";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
