@@ -8550,7 +8550,12 @@ function gainXP(id, xp, focus){
   while(d.xp>=100){
     d.xp-=100;
     const pool=ROLE_ATTR[p.role].concat(Object.keys(ATTR));
-    const k=focus&&focus.length&&Math.random()<0.75?focus[Math.floor(Math.random()*focus.length)]:pool[Math.floor(Math.random()*pool.length)];
+    /* v1.3.9: a player on an individual stat program (aim/util/iq/stab) channels most of ALL his training and match XP into that stat, so focus training on util/iq/stab actually shows up */
+    let ind=null; try{ if(G.roster&&G.roster.some(r=>r.id===id)&&typeof itp==="function"){ const T1=ITRAIN[itp(id).k]; if(T1&&T1.a&&T1.a.length) ind=T1.a; } }catch(e){}
+    const roll=Math.random();
+    /* focus training with no individual stat program: spread growth over all four stats, weaker ones first */
+    if(!ind&&window.__FXNOW&&roll<0.8){ const ks=["fight","util","stab","iq"], w=ks.map(x=>Math.max(1,99-(p.A[x]||0))**1.5), tot=w.reduce((a,b)=>a+b,0); let r0=Math.random()*tot, pick=ks[0]; for(let i=0;i<ks.length;i++){ r0-=w[i]; if(r0<=0){ pick=ks[i]; break; } } ind=[pick]; }
+    const k=ind&&roll<(window.__FXNOW?0.8:0.65)?ind[Math.floor(Math.random()*ind.length)]:focus&&focus.length&&Math.random()<0.75?focus[Math.floor(Math.random()*focus.length)]:pool[Math.floor(Math.random()*pool.length)];
     const add=1+(Math.random()<0.25?1:0);
     p.A[k]=Math.min(99,(p.A[k]||0)+add);
     if(!p.gen){ d.A[k]=(d.A[k]||0)+add; }
@@ -10688,9 +10693,9 @@ function runTraining(b,tr){
 /* v2.09 individual training: on team-training days each player can also work on one thing of his own */
 const ITRAIN={none:{n:"없음",d:"팀 훈련만 합니다.",fat:0,c:"#9ca3af"},
   aim:{n:"개인 에임",d:"데스매치, 에임 루틴. 교전력만 집중 성장.",a:["fight"],xp:12,fat:2,c:"#FF4655"},
-  util:{n:"라인업·유틸",d:"스킬 라인업과 연계 연습. 유틸리티 집중 성장.",a:["util"],xp:12,fat:1,c:"#22d3ee"},
-  iq:{n:"VOD·판단력",d:"자기 경기 리뷰와 상황 판단 연습. 판단력 집중 성장.",a:["iq"],xp:12,fat:1,c:"#c4b5fd"},
-  stab:{n:"멘탈·클러치",d:"클러치 시나리오와 멘탈 코칭. 안정력 집중 성장.",a:["stab"],xp:12,fat:1,c:"#f5c542"},
+  util:{n:"라인업·유틸",d:"스킬 라인업과 연계 연습. 유틸리티 집중 성장.",a:["util"],xp:16,fat:1,c:"#22d3ee"},
+  iq:{n:"VOD·판단력",d:"자기 경기 리뷰와 상황 판단 연습. 판단력 집중 성장.",a:["iq"],xp:16,fat:1,c:"#c4b5fd"},
+  stab:{n:"멘탈·클러치",d:"클러치 시나리오와 멘탈 코칭. 안정력 집중 성장.",a:["stab"],xp:16,fat:1,c:"#f5c542"},
   agent:{n:"요원 연습",d:"고른 요원 숙련을 올립니다. 새 요원을 익힐 때 좋습니다.",agent:1,fat:2,c:"#00F5D4"},
   rest:{n:"개인 휴식",d:"개인 일정을 비우고 쉽니다. 피로 -6, 컨디션 +2.",fat:-6,cond:2,c:"#22c55e"},
   eng:{n:"영어 회화",d:"원어민 강사와 영어 회화. 국제대회 적응과 인터뷰(명성)에 필요합니다. 하루 = 생활 언어 약 12일치.",lang:"영어",fat:1,c:"#60a5fa"},
@@ -17501,7 +17506,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.3.8 「답답해서 내가하겠다」 · 12/07 23:17";
+const APP_VER="VCT MANAGE v1.3.9 「답답해서 내가하겠다」 · 12/08 14:38";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
