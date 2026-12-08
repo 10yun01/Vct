@@ -8691,7 +8691,7 @@ function agePass(L){
     if(a>=25&&p.A&&hash(id+"iqa"+G.ageY)%100<35){ if(p.gen) p.A.iq=Math.min(95,(p.A.iq||40)+1); else { G.dev=G.dev||{}; const dq=G.dev[id]=G.dev[id]||{xp:0,pts:0,A:{},ovr:0}; dq.A.iq=(dq.A.iq||0)+1; } }
     // decline: differs per player
     const h=hash(id+"dec"+G.ageY)%100, slow=hash(id+"slow")%3;   // slow agers 0, normal 1, fast 2
-    let d=0; if(a>=25&&a<=26) d=h<15?1:0; else if(a<=28) d=(h<45?1:0)+(slow===2&&h<20?1:0); else if(a<=30) d=(h<75?1:0)+(h<30?1:0)+(slow===2&&h<50?1:0)-(slow===0&&h<50?1:0); else if(a>30) d=1+(h<60?1:0)+(slow===2&&h<70?1:0);
+    let d=0; if(a>=26&&a<=27) d=h<15?1:0; else if(a>=26&&a<=29) d=(h<45?1:0)+(slow===2&&h<20?1:0); else if(a>=26&&a<=31) d=(h<75?1:0)+(h<30?1:0)+(slow===2&&h<50?1:0)-(slow===0&&h<50?1:0); else if(a>31) d=1+(h<60?1:0)+(slow===2&&h<70?1:0);
     if(d>0){ G.dev=G.dev||{}; const dv=G.dev[id]=G.dev[id]||{xp:0,pts:0,A:{},ovr:0}; const ks=a>=29?["fight","stab"]:["fight"];
       if(!p.gen){ dv.ovr=(dv.ovr||0)-d; ks.forEach(k=>{ if(Math.random()<0.7) dv.A[k]=(dv.A[k]||0)-d; }); G.pot=G.pot||{}; if(G.pot[id]!=null) G.pot[id]=Math.max(40,G.pot[id]-d); }
       else { p.ovr=Math.max(40,p.ovr-d); ks.forEach(k=>{ if(p.A[k]!=null) p.A[k]=Math.max(20,p.A[k]-d); }); if(p.pot!=null) p.pot=Math.max(p.ovr,p.pot-d); }
@@ -8700,7 +8700,8 @@ function agePass(L){
     
     if(isKR(id)&&!milExempt(id)){ const py=proYears(id); const pr=py<7?0:py===7?0.5:1; if(Math.random()<pr){ mil.push(id); return; } }
     // ordinary retirement for veterans (rare)
-    if(a>=31){ const pr=a===31?0.06:a===32?0.15:a===33?0.3:0.5; if(Math.random()<pr*(p.ovr>=76?0.5:1)) old.push(id); }
+    /* v1.3.10: careers last longer; good players keep going */
+    if(a>=33){ const pr=a===33?0.05:a===34?0.12:a===35?0.25:a===36?0.4:0.55; if(Math.random()<pr*(p.ovr>=76?0.4:p.ovr>=70?0.65:1)) old.push(id); }
   });
   applyDev();
   try{ rookieClass(L); }catch(e){ console.error(e); }
@@ -17506,7 +17507,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.3.9 「답답해서 내가하겠다」 · 12/08 14:38";
+const APP_VER="VCT MANAGE v1.3.10 「답답해서 내가하겠다」 · 12/08 15:53";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
@@ -17930,7 +17931,9 @@ function hcFacChance(k){ const tr=hcTr(), c=upCost(k); return Math.max(0.05,Math
 function hcBoardCheck(){ if(!isHC()) return; const b=G.cob; if(!b) return;
   if(b.tr<12&&(b.w+b.l)>=6&&!G.hcUlt){ G.hcUlt=1; G.brief=(G.brief||[]).concat([L(`[최후통첩] 프런트 신뢰가 ${Math.round(b.tr)}까지 떨어졌습니다. 시즌이 끝날 때까지 신뢰 30 이상으로 회복하지 못하면 경질됩니다.`,`[Ultimatum] Board trust is ${Math.round(b.tr)}. Get it back to 30 by season's end or you are sacked.`)]);
     try{ txNews(`${T(G.team).name}, ${hcMe().n} 감독에게 최후통첩`); }catch(e){} } }
-function hcSeasonEnd(L0){ const c=hcMe(); if(!c) return; const b=G.cob||coBoard(); c.cy=(c.cy==null?2:c.cy)-1;
+function hcSeasonEnd(L0){ const c=hcMe(); if(!c) return; const b=G.cob||coBoard();
+  if(G.hcResignAt){ G.hcResignAt=0; G.hcUlt=0; G.hcFired={from:G.team,yr:G.sea?G.sea.yr:2027,why:L("자진 사임","resigned"),self:1}; L0.push(L(`[사임] ${c.n} 감독이 ${T(G.team).name}을(를) 떠납니다. 감독 제의 중 하나를 골라 새 시즌을 시작하세요.`,`You left ${T(G.team).name}. Pick a new club.`)); try{ txNews(`${c.n} 감독, ${T(G.team).name}과 작별 (자진 사임)`); }catch(e){} return; }
+  c.cy=(c.cy==null?2:c.cy)-1;
   const fire=(G.hcUlt&&b.tr<30)||b.tr<20||(c.cy<=0&&b.tr<32);
   if(fire){ G.hcFired={from:G.team,yr:G.sea?G.sea.yr:2027,why:G.hcUlt?L("최후통첩 미달","failed the ultimatum"):c.cy<=0?L("재계약 불발","contract not renewed"):L("성적 부진","poor results")};
     c.car=c.car||[]; L0.push(L(`[경질] ${T(G.team).name} 프런트가 ${c.n} 감독을 경질했습니다 (${G.hcFired.why}). 다른 구단 제의 중 하나를 골라야 합니다.`,`[Sacked] ${T(G.team).name} let you go. Pick a new club from the offers.`));
@@ -17941,7 +17944,7 @@ function hcJobOffers(LOG){ const fired=!!G.hcFired, mine=G.team, rt=gmRating();
   const cands=DB.teams.filter(t=>t.key!==mine&&!t.t2&&!t.oqOnly&&!t.custom&&!GONE_T[t.key]&&rosterOf(t.key).length>=3).map(t=>[t.key,teamOvr(rosterOf(t.key))+(t.partner?4:0)+clubFame(t.key)*0.1]).sort((a,b)=>b[1]-a[1]);
   let n=rt>=55?3:rt>=40?2:rt>=28?1:(Math.random()<0.4?1:0); if(fired) n=Math.max(3,n);
   if(!n){ G.jobs=[]; return; }
-  const top=fired?0.55:Math.max(0,1-Math.min(1,rt/70))*0.7; const tier=Math.max(0,Math.min(cands.length-1,Math.round(top*cands.length)));
+  const top=(fired&&!G.hcFired.self)?0.55:Math.max(0,1-Math.min(1,rt/70))*0.7; const tier=Math.max(0,Math.min(cands.length-1,Math.round(top*cands.length)));
   const pool=cands.slice(Math.max(0,tier-6),tier+12).sort(()=>Math.random()-0.5).slice(0,n);
   G.jobs=pool.map(([k])=>{ const t=T(k); return {k,budget:startBudget(k),pitch:pick3([
     L(`${t.name} 프런트가 "새 시즌 선수단을 맡아 달라"며 감독직을 제안했습니다.`,`${t.name} want you to take over the squad as head coach.`),
@@ -17950,15 +17953,23 @@ function hcJobOffers(LOG){ const fired=!!G.hcFired, mine=G.team, rt=gmRating();
   if(G.jobs.length){ (LOG||[]).push(fired?L(`[감독 제의] ${G.jobs.map(j=>T(j.k).name).join(", ")}에서 감독직을 제안했습니다. 하나를 골라야 다음 시즌을 시작할 수 있습니다.`,`[Offers] ${G.jobs.length} clubs want you. Pick one to continue.`)
       :L(`[감독 제의] ${G.jobs.map(j=>T(j.k).name).join(", ")}에서 감독직을 제안했습니다. 구단/시설 탭 맨 위에서 확인하세요.`,`[Offers] ${G.jobs.length} clubs offered you their head coach job.`));
     try{ txNews(`${hcMe().n} 감독, ${G.jobs.map(j=>T(j.k).name).join(", ")} 등에서 러브콜`); }catch(e){} G.jobShow=true; } }
+function hcIsOff(){ try{ if(curPhase().k==="off") return true; const b=G.cob; return !!b&&(b.w+b.l)===0; }catch(e){ return false; } }
+function hcResign(){ if(!isHC()) return; const c=hcMe(); if(G.hcResignAt) return confirmBox(L("사임 취소","Cancel resignation"),L("시즌 종료 후 사임 예정을 취소하고 팀에 남을까요?","Stay with the club?"),L("남기","Stay"),()=>{ G.hcResignAt=0; save(); closeM(); renderAll(); try{ if(curTab==="club") openSheet("club",true); }catch(e){} toast(L("사임을 취소했습니다.","Resignation cancelled.")); });
+  const off=hcIsOff();
+  confirmBox(L("감독직 사임","Resign"),off?L(`지금은 오프시즌이라 바로 팀을 떠납니다. 다른 구단 제의 중 하나를 골라 새 시즌을 시작합니다. 지금 팀의 선수단과 예산은 두고 갑니다.`,`It's the off-season: you leave now and pick a new club.`)
+      :L(`시즌 중에는 바로 떠날 수 없습니다. 이번 시즌이 끝나면 팀을 떠나고, 그때 다른 구단 제의 중 하나를 고릅니다. 시즌 끝나기 전까지는 언제든 취소할 수 있습니다.`,`You'll leave when this season ends. You can cancel until then.`),
+    L("사임","Resign"),()=>{ closeM();
+      if(off){ G.hcFired={from:G.team,yr:G.sea?G.sea.yr:2027,why:L("자진 사임","resigned"),self:1}; G.hcUlt=0; G.log.push(`${c?c.n:""} 감독 자진 사임`); try{ txNews(`${c?c.n:""} 감독, ${T(G.team).name} 감독직 사임`); }catch(e){} G.jobs=[]; hcJobOffers([]); save(); renderAll(); try{ closeSheet(); }catch(e){} hcOpenJobs(); }
+      else { G.hcResignAt=1; G.log.push("시즌 종료 후 사임 예정"); G.brief=(G.brief||[]).concat([L("이번 시즌이 끝나면 팀을 떠납니다. 구단/시설 탭에서 취소할 수 있습니다.","You'll leave at season's end.")]); save(); renderAll(); try{ if(curTab==="club") openSheet("club",true); }catch(e){} toast(L("시즌 종료 후 사임합니다.","You'll resign at season's end.")); } }); }
 function hcJobRow(j){ const t=T(j.k); return `<div class="hcOff"><span class="hcOffLg">${logoImg(t)}</span><div class="hcOffTx"><b>${esc(t.name)}</b><small>VCT ${REG[t.region].n} · ${t.partner?L("파트너","Partner"):L("비파트너","Non-partner")} · ${L("팀","Team")} OVR ${teamOvr(rosterOf(j.k))} · ${L("예산","Budget")} ${short(j.budget)}</small><span class="mute">${esc(j.pitch)}</span></div>
   <div class="hcOffB"><button class="sbtn" onclick="openClub('${j.k}')">${L("구단 보기","View")}</button><button class="go" onclick="hcTakeJob('${j.k}')">${L("부임","Accept")}</button></div></div>`; }
 function hcJobHTML(){ const J=G.jobs||[]; if(!J.length) return "";
-  return `<div class="hcJobs"><div class="hsLab">${L("감독 제의","Head coach offers")}${G.hcFired?` · <span style="color:var(--red)">${L("경질됨","Sacked")}</span>`:""}</div>${J.map(hcJobRow).join("")}
+  return `<div class="hcJobs"><div class="hsLab">${L("감독 제의","Head coach offers")}${G.hcFired?` · <span style="color:var(--red)">${G.hcFired.self?L("사임","Resigned"):L("경질됨","Sacked")}</span>`:""}</div>${J.map(hcJobRow).join("")}
     ${G.hcFired?"":`<div style="text-align:right;margin-top:6px"><button class="sbtn red" onclick="G.jobs=[];save();openSheet('club',true)">${L("모두 거절하고 잔류","Decline all and stay")}</button></div>`}</div>`; }
 function hcOpenJobs(){ let J=G.jobs||[]; if(G.hcFired&&!J.length){ hcJobOffers([]); J=G.jobs||[]; } if(!J.length) return; G.jobShow=false; save();
   $("#md").style.setProperty("--c",G.hcFired?"#ff4655":"#f5c542");
-  $("#md").innerHTML=`${G.hcFired?"":`<button class="x" onclick="closeM()">x</button>`}<div class="hero"><div style="flex:1"><h2>${G.hcFired?L("경질됐습니다","You've been sacked"):L("감독 제의가 왔습니다","Head coach offers")}</h2>
-    <p class="mute" style="font-size:13px">${G.hcFired?L(`${T(G.hcFired.from).name} 프런트가 계약을 끝냈습니다 (${esc(G.hcFired.why)}). 아래 구단 중 하나에 부임해야 다음 시즌을 시작할 수 있습니다.`,`Pick a new club to continue.`):L(`${J.length}개 구단이 감독직을 제안했습니다. 옮기면 그 구단의 선수단과 예산으로 새 시즌을 시작합니다.`,`${J.length} clubs offered you their job.`)}</p></div></div>
+  $("#md").innerHTML=`${G.hcFired?"":`<button class="x" onclick="closeM()">x</button>`}<div class="hero"><div style="flex:1"><h2>${G.hcFired?(G.hcFired.self?L("팀을 떠났습니다","You resigned"):L("경질됐습니다","You've been sacked")):L("감독 제의가 왔습니다","Head coach offers")}</h2>
+    <p class="mute" style="font-size:13px">${G.hcFired?L(G.hcFired.self?`${T(G.hcFired.from).name} 감독직에서 스스로 물러났습니다. 아래 구단 중 하나에 부임해야 다음 시즌을 시작할 수 있습니다.`:`${T(G.hcFired.from).name} 프런트가 계약을 끝냈습니다 (${esc(G.hcFired.why)}). 아래 구단 중 하나에 부임해야 다음 시즌을 시작할 수 있습니다.`,`Pick a new club to continue.`):L(`${J.length}개 구단이 감독직을 제안했습니다. 옮기면 그 구단의 선수단과 예산으로 새 시즌을 시작합니다.`,`${J.length} clubs offered you their job.`)}</p></div></div>
     <div style="padding:0 24px 20px">${hcJobHTML()}${G.hcFired?`<div style="text-align:right;margin-top:10px"><button class="sbtn red" onclick="closeM();gmRetireSelf()">${L("감독 은퇴하기","Retire")}</button></div>`:""}</div>`;
   $("#ov").classList.add("on"); }
 function hcTakeJob(k){ const t=T(k), old=G.team, fired=!!G.hcFired;
@@ -18155,6 +18166,7 @@ function glWarn(){ const W=[]; const st=starters();
   try{ if(G.sea&&G.sea.pi>=PHASES.length-3){ const ex=G.roster.filter(r=>r.years<=1); if(ex.length) W.push(["warn",L(`올해 계약 끝나는 선수 ${ex.length}명`,`${ex.length} contracts ending`),"squad"]); } }catch(e){}
   const weak=MAPS.filter(m=>(G.maps[m]||0)<45); if(weak.length) W.push(["warn",L(`약한 맵 ${weak.join(", ")}`,`Weak maps: ${weak.join(", ")}`),"tactic"]);
   try{ if(isHC()&&G.hcUlt) W.unshift(["neg",L("프런트 최후통첩: 시즌 끝까지 신뢰 30 이상","Ultimatum: trust 30+ by season end"),"club"]); if(isHC()&&G.hcPrev) W.unshift(["warn",L("전임 감독 거취를 정해야 합니다","Decide on the previous coach"),"club"]); }catch(e){}
+  try{ if(isHC()&&G.hcResignAt) W.unshift(["warn",L("시즌 종료 후 사임 예정","Leaving at season's end"),"club"]); }catch(e){}
   if(G.jobs&&G.jobs.length) W.unshift(["warn",L(`감독 제의 ${G.jobs.length}건`,`${G.jobs.length} job offers`),"club"]);
   return W.slice(0,3); }
 function glTone(v,good,bad,rev){ const g=rev?v<=good:v>=good, b=rev?v>=bad:v<=bad; return g?"ok":b?"bad":"mid"; }
@@ -18390,7 +18402,7 @@ function hcTut(){ const S=(sel,pre,ko,en,dko,den)=>({sel,pre,t:[ko,en,en,en],d:[
     try{ if(isHC()&&tr!=null){ const c=hcMe(); if(c){ c.yrs=(c.yrs||0)+1; hcXP(Math.round(tr/4)); } trLog(0,L(`${G.sea?G.sea.yr:""} 시즌 종료 (신뢰 ${Math.round(tr)})`,"Season ended")); } }catch(e){} return r; };
   const _tu=TUTS; TUTS=function(){ if(isHC()){ const t=hcTut(); return t; } return _tu.apply(this,arguments); };
   const _ch=coachHTML; coachHTML=function(){ let h=_ch.apply(this,arguments); if(!isHC()) return h; const c=hcMe();
-    return h.replace(`<span class="tag" style="color:var(--mint);border-color:var(--mint)!important">${L("나","YOU")}</span>`,`<button class="sbtn hcProfBtn" onclick="hcProfile()">${L("내 프로필","My profile")}${c&&hcPts(c)>0?` <b style="color:var(--mint)">+${hcPts(c)}</b>`:""}</button><button class="sbtn" onclick="hcTrustModal()">${L("프런트 신뢰 기록","Trust log")}</button>`); };
+    return h.replace(`<span class="tag" style="color:var(--mint);border-color:var(--mint)!important">${L("나","YOU")}</span>`,`<button class="sbtn hcProfBtn" onclick="hcProfile()">${L("내 프로필","My profile")}${c&&hcPts(c)>0?` <b style="color:var(--mint)">+${hcPts(c)}</b>`:""}</button><button class="sbtn" onclick="hcTrustModal()">${L("프런트 신뢰 기록","Trust log")}</button><button class="sbtn red" onclick="hcResign()">${G.hcResignAt?L("사임 취소","Cancel resignation"):L("감독직 사임","Resign")}</button>`)+(G.hcResignAt?`<div class="diffbox" style="border-color:#f5c542;margin:8px 0"><b style="color:#f5c542">${L("사임 예정","Leaving")}</b> ${L("이번 시즌이 끝나면 팀을 떠납니다.","You'll leave at season's end.")}</div>`:""); };
 })();
 /* trophies won while I'm head coach give XP */
 (function(){ let n0=null; setInterval(()=>{ try{ if(!isHC()) return; const n=(G.trophies||[]).length; if(n0==null){ n0=n; return; } if(n>n0){ hcXP(20*(n-n0)); n0=n; } else n0=n; }catch(e){} },2000); })();
