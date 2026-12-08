@@ -8682,7 +8682,7 @@ function ageOf(id){ return age0(id)+(G?G.ageY||0:0); }
 function isKR(id){ return P(id).nat==="한국"; }
 function milExempt(id){ return hash(id+"mil")%10<8; }   // 80% exempt, 20% must serve
 function proYears(id){ const p=P(id), y0=p.gen?(p.rk?0:hash(id+"pro")%4):Math.min(Math.max(0,age0(id)-17),hash(id+"pro")%6); return y0+(G?G.ageY||0:0)-(p.gen?(p.ay||0):0); }   // years played in the league
-function milTag(id){ return isKR(id)?(milExempt(id)?"병역 면제":`병역 미필 (프로 ${proYears(id)}년차)`):""; }
+function milTag(id){ return ""; return isKR(id)?(milExempt(id)?"병역 면제":`병역 미필 (프로 ${proYears(id)}년차)`):""; }
 function agePass(L){
   G.ageY=(G.ageY||0)+1;
   const mine=new Set(G.roster.map(r=>r.id)), done=new Set(G.retired||[]); const mil=[], old=[], dec=[];
@@ -8698,10 +8698,10 @@ function agePass(L){
       if(mine.has(id)) dec.push(`${p.name}(${a}세) -${d}`); }
     // korean military service: after 7-8 years in the league
     
-    if(isKR(id)&&!milExempt(id)){ const py=proYears(id); const pr=py<7?0:py===7?0.5:1; if(Math.random()<pr){ mil.push(id); return; } }
+    /* v1.3.11: military-service retirement removed */
     // ordinary retirement for veterans (rare)
     /* v1.3.10: careers last longer; good players keep going */
-    if(a>=33){ const pr=a===33?0.05:a===34?0.12:a===35?0.25:a===36?0.4:0.55; if(Math.random()<pr*(p.ovr>=76?0.4:p.ovr>=70?0.65:1)) old.push(id); }
+    if(a>=35){ const pr=a===35?0.05:a===36?0.12:a===37?0.25:a===38?0.4:0.55; if(Math.random()<pr*(p.ovr>=76?0.4:p.ovr>=70?0.65:1)) old.push(id); }
   });
   applyDev();
   try{ rookieClass(L); }catch(e){ console.error(e); }
@@ -10203,7 +10203,7 @@ function scoutReport(id,lvl){ lvl=lvl===true?3:lvl===false?1:(lvl||1); const ful
     if(lvl<3){ return P_.map(x=>`<p style="margin:5px 0">${x}</p>`).join(""); }
     P_.push(`<b>성장 전망</b> ${potComment(id)} ${p.s&&p.s.r>=1.05&&!p.gen?"실전 기록이 좋아 출전 시간을 주면 빠르게 클 수 있습니다.":""} ${age!=null?(age<=21?"어린 나이라 성장 곡선이 가파를 수 있습니다.":age>=28?"나이상 능력치 하락이 시작될 시기라 계약 기간을 짧게 가져가는 편이 안전합니다.":"전성기 구간에 있습니다."):""}`);
     P_.push(`<b>팀 적합도</b> ${need?`우리 주전에 비어 있는 ${ROLE[p.role].k} 자리를 바로 채울 수 있습니다.`:`이미 같은 포지션 주전이 있어 경쟁 또는 로테이션 자원입니다.`} 팀 공용어 ${L} 기준 소통은 ${lv>=4?"원어민 수준":lv>=3?"원활":lv>=2?"보통":"어려움"}${cf!=null?`, 감독과의 소통 ${Math.round(cf*100)}%`:""}. 구단 기조 '${PH[ph].s}'와는 ${fit>=8?"아주 잘 맞습니다":fit>=2?"무난하게 맞습니다":"방향이 다릅니다. 영입하면 기조가 바뀔 수 있습니다"}.`);
-    const risk=[]; if(p.gen&&(expOf(p)<35)) risk.push("경험이 적어 사기 저하 때 돌발 행동 위험"); if(p.nat==="한국"&&typeof milExempt==="function"&&!milExempt(id)) risk.push(`병역 미필 (프로 ${proYears(id)}년차, 7~8년차 입대 가능성)`); if(age>=29) risk.push("노화로 인한 능력치 하락");
+    const risk=[]; if(p.gen&&(expOf(p)<35)) risk.push("경험이 적어 사기 저하 때 돌발 행동 위험"); if(age>=30) risk.push("노화로 인한 능력치 하락");
     P_.push(`<b>리스크</b> ${risk.length?risk.join(", "):"특별한 위험 요소는 보이지 않습니다"}.`);
     const rec=(est||p.ovr)>=86?"즉시 영입 추천":(est||p.ovr)>=80?(need?"영입 추천":"조건부 추천"):gap>=8?"육성 목적 영입 고려":"보류";
     P_.push(`<b>결론</b> ${rec}. 시장 평가액 ${short(marketAsk(p))} 기준, ${rec.startsWith("즉시")||rec==="영입 추천"?"면담에서 역할과 비전을 분명히 제시하면 몸값을 낮출 여지가 있습니다.":"연봉을 무리하게 올리기보다 짧은 계약으로 검증하는 편을 권합니다."}`);
@@ -17507,7 +17507,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.3.10 「답답해서 내가하겠다」 · 12/08 15:53";
+const APP_VER="VCT MANAGE v1.3.11 「답답해서 내가하겠다」 · 12/08 17:44";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
