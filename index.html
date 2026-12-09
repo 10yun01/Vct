@@ -9205,7 +9205,7 @@ function aiShakeup(L0){ const outF=[], outT=[]; G.aiY=G.aiY||{};
     const val=id=>{ const p=P(id); return p.ovr+(potOf(id)-p.ovr)*0.3-(ageOf(id)>=28?3:0); };
     const cand=pre.filter(id=>ros.includes(id)&&!aiFresh(id)).sort((a,b)=>val(a)-val(b)).slice(0,extra);
     cand.forEach(id=>{ const p=P(id); if(!p) return; const t=T(k);
-      const dest=Object.keys(G.rosters).filter(k2=>k2!==k&&k2!==G.team&&T(k2)&&!!T(k2).t2===!!t.t2&&G.rosters[k2].length>=5&&G.rosters[k2].length<8&&perfOf(k2)<pf).sort(()=>Math.random()-0.5)[0];
+      const dest=Object.keys(G.rosters).filter(k2=>k2!==k&&k2!==G.team&&T(k2)&&!!T(k2).t2===!!t.t2&&G.rosters[k2].length>=5&&G.rosters[k2].length<AI_MAXR&&perfOf(k2)<pf).sort(()=>Math.random()-0.5)[0];
       G.rosters[k]=G.rosters[k].filter(x=>x!==id); G.relBy=G.relBy||{}; G.relBy[id]=k;
       if(dest&&Math.random()<0.5){ const back=G.rosters[dest].slice(5).sort((a,b)=>P(a).ovr-P(b).ovr)[0];
         G.rosters[dest].push(id); G.aiSD=G.aiSD||{}; G.aiSD[id]=absNow(); if(back){ G.rosters[dest]=G.rosters[dest].filter(x=>x!==back); G.rosters[k].push(back); } G.aiY[id]=1+Math.floor(Math.random()*2);
@@ -9230,7 +9230,7 @@ function aiPolicyShift(L0){ G.phT=G.phT||{}; const ch=[];
 function dynDrain(L0){ const out=[]; for(const k in G.rosters){ if(k===G.team||!T(k)||T(k).t2) continue; const d=dynOf(k); if(d<1) continue;
     if(Math.random()>Math.min(0.85,0.35+d*0.2)) continue; const ros=G.rosters[k]; const stars=ros.slice(0,5).filter(id=>!aiFresh(id)).sort((a,b)=>P(b).ovr-P(a).ovr).slice(0,3); if(!stars.length) continue;
     const id=stars[Math.floor(Math.random()*stars.length)], p=P(id);
-    const dest=Object.keys(G.rosters).filter(k2=>k2!==k&&k2!==G.team&&T(k2)&&!T(k2).t2&&dynOf(k2)<0.5&&G.rosters[k2].length>=4&&G.rosters[k2].length<8).sort((a,b)=>teamOvr(G.rosters[a])-teamOvr(G.rosters[b]))[Math.floor(Math.random()*6)];
+    const dest=Object.keys(G.rosters).filter(k2=>k2!==k&&k2!==G.team&&T(k2)&&!T(k2).t2&&dynOf(k2)<0.5&&G.rosters[k2].length>=4&&G.rosters[k2].length<AI_MAXR).sort((a,b)=>teamOvr(G.rosters[a])-teamOvr(G.rosters[b]))[Math.floor(Math.random()*6)];
     if(!dest) continue; G.rosters[k]=ros.filter(x=>x!==id); G.rosters[dest].push(id); G.aiSD=G.aiSD||{}; G.aiSD[id]=absNow(); G.aiY=G.aiY||{}; G.aiY[id]=2;
     try{ sortRoster(k); sortRoster(dest); }catch(e){} txNews(`${p.name}, ${T(k).name}을(를) 떠나 ${T(dest).name}과 대형 계약`); out.push(`${p.name}(${T(k).name} -> ${T(dest).name})`);
     (G.aiPlan=G.aiPlan||{})[k]=(G.aiPlan[k]||[]).concat(spreadDays(1,20)); }
@@ -9341,7 +9341,7 @@ function resolveBids(){ const out=[], now=dayNo(), own=ownedSet(); G.bids=G.bids
     if(Math.min(...bs.map(b=>b.due))>now) continue;
     const score=b=>b.sal*(T(b.k).partner?1.08:1)*(1+clubFame(b.k)/300)*(0.9+Math.random()*0.2);
     const win=bs.slice().sort((a,b)=>score(b)-score(a))[0];
-    if(G.rosters[win.k].length>=MAXR&&!win.rep){ G.bids[id]=bs.filter(b=>b!==win); continue; }
+    if(G.rosters[win.k].length>=(win.k===G.team?MAXR:AI_MAXR)&&!win.rep){ G.bids[id]=bs.filter(b=>b!==win); continue; }
     G.aiPlan=G.aiPlan||{}; bs.filter(b=>b!==win).forEach(b=>{ (G.aiPlan[b.k]=G.aiPlan[b.k]||[]).unshift(absNow()+1); });
     delete G.bids[id]; aiSignId(win.k,id,win); out.push(`${T(win.k).name}, ${p.name} ${win.rep?"교체 영입":"영입"}`); }
   return out; }
@@ -9351,7 +9351,7 @@ function aiDaily(){
   for(const k in G.rosters){
     const ros=G.rosters[k], t=T(k);
     /* Challengers clubs and academies keep adding rookies while the budget allows */
-    if(t&&t.t2&&k!==G.team&&ros.length>=5&&ros.length<9&&Math.random()<(t2Acad(k)?0.06:0.06)){ const c=aiPick(k,false,true); if(c&&payroll(k)+marketAsk(c)<=teamCap(k)){ aiSignId(k,c.id,null,true); out.push(`${t.name}, 신예 ${c.name} 영입`); } }
+    if(t&&t.t2&&k!==G.team&&ros.length>=5&&ros.length<6&&Math.random()<0.02){ const c=aiPick(k,false,true); if(c&&payroll(k)+marketAsk(c)<=teamCap(k)){ aiSignId(k,c.id,null,true); out.push(`${t.name}, 신예 ${c.name} 영입`); } }
     if(ros.length<5){ if(urgent){ const p=aiSign(k); if(p) out.push(`${t.name}, ${p.name} 영입`); sortRoster(k); continue; }
       const maxP=5-ros.length>=3?2:1; if(pursuitN(k)>=maxP) continue;
       G.aiPlan=G.aiPlan||{}; if(!G.aiPlan[k]||!G.aiPlan[k].length) G.aiPlan[k]=spreadDays(5-ros.length,Math.max(1,Math.min(28,9*(5-ros.length),G.sea&&G.sea.next==="match"?G.dday-3:28)));
@@ -9359,7 +9359,7 @@ function aiDaily(){
     if(G.aiPlan&&G.aiPlan[k]&&G.aiPlan[k].length&&ros.length<6){ if(!hasPursuit(k)&&planDue(k)){ G.aiPlan[k].shift(); placeBid(k); } continue; }
     if(G.aiPlan&&G.aiPlan[k]&&ros.length>=6) delete G.aiPlan[k];
     if(!transferOpen()){ /* outside the window VCT clubs can still pull players up from Challengers */
-      if(!T(k).t2&&ros.length<MAXR&&Math.random()<0.006){ const c=aiPick(k,true); if(c) aiSignId(k,c.id,null); } continue; }
+      if(!T(k).t2&&ros.length<6&&Math.random()<0.004){ const c=aiPick(k,true); if(c) aiSignId(k,c.id,null); } continue; }
     if(hasPursuit(k)) continue;
     if(ros.length<6 && Math.random()<0.018){ placeBid(k); continue; }
     if(Math.random()<0.008){
@@ -9896,7 +9896,11 @@ function rotateMaps(L0,nn,mid){ const cur=MAPS.slice(); G.mapSince=G.mapSince||{
   if(G.scrimMap&&!MAPS.includes(G.scrimMap)) delete G.scrimMap; if(G.compClip&&!MAPS.includes(G.compClip.map)) delete G.compClip;
   L0.push(L(`${yr} ${mid?"시즌 중 ":""}맵 로테이션: ${out.join(", ")} 제외, ${pool.join(", ")} 복귀. 현재 경쟁전 맵: ${nx.join(", ")}. 새로 들어온 맵은 숙련도가 낮으니 스크림으로 미리 연습하세요.`,`${yr} map rotation: ${out.join(", ")} out, ${pool.join(", ")} in. Pool: ${nx.join(", ")}. Practice the new maps in scrims.`,`${yr} マップローテーション: ${out.join("、")} 除外、${pool.join("、")} 復帰。`,`${yr} 地图轮换: ${out.join("、")} 移出，${pool.join("、")} 加入。`));
   txNews(`${yr} 맵 로테이션: ${pool.join(", ")} 복귀, ${out.join(", ")} 제외`); }
-const MAXR = 10;
+const MAXR = 10
+/* v1.3.37 AI clubs carry 5 starters + at most 2 subs, like real VCT rosters */
+const AI_MAXR = 7;
+function aiTrimRosters(){ for(const k in (G&&G.rosters)||{}){ if(k===G.team||!T(k)) continue; const ros=G.rosters[k]; if(!ros||ros.length<=AI_MAXR) continue; try{ sortRoster(k); }catch(e){} const bench=G.rosters[k].slice(5).sort((a,b)=>(P(a).ovr+(potOf(a)-P(a).ovr)*0.3)-(P(b).ovr+(potOf(b)-P(b).ovr)*0.3)); const cut=bench.slice(0,G.rosters[k].length-AI_MAXR);
+  cut.forEach(id=>{ G.rosters[k]=G.rosters[k].filter(x=>x!==id); if(G.aiY) delete G.aiY[id]; G.freed=(G.freed||[]).concat([id]); try{ if(!FAST) txNews(`${T(k).name}, 로스터 정리로 ${P(id).name} 방출`); }catch(e){} }); } };
 
 function cleanStart(){ const ids=G.roster.map(r=>r.id); G.roster=[]; G.freed=(G.freed||[]).concat(ids); G.iglId=null; G.comp={};
   G.brief=[`상호 합의로 기존 선수 ${ids.length}명과 계약을 해지했습니다. 위약금은 없습니다.`,`해지한 선수들은 FA 시장에 있습니다. 이적시장에서 다시 협상할 수도 있습니다. 첫 경기 전까지 주전 5명을 채우세요.`].concat(G.brief||[]); G.bi=0; G.log.push(`상호 합의 해지: ${ids.map(id=>P(id).name).join(", ")}`); }
@@ -10891,7 +10895,7 @@ function advance0(){ if(!G||!G.sea) return;
     else if(ev==="media"){ r.fat=Math.min(100,r.fat+mediaFat()); }
     if(r.fat>75) r.cond=Math.max(15,r.cond-6);
   });
-  try{ moraleDay(ev,b); }catch(e){ console.error(e); } try{ disbandClean(); }catch(e){} try{ if(absNow()%7===0) enforceNatRule(); }catch(e){} try{ spScan(); }catch(e){} try{ acDaily(); acOffersTick(); }catch(e){ console.error(e); } try{ if(G.co) coTrustDaily(); }catch(e){ console.error(e); } try{ acadDaily(); }catch(e){ console.error(e); }
+  try{ moraleDay(ev,b); }catch(e){ console.error(e); } try{ disbandClean(); }catch(e){} try{ if(absNow()%7===0) enforceNatRule(); }catch(e){} try{ if(absNow()%7===0) aiTrimRosters(); }catch(e){} try{ spScan(); }catch(e){} try{ acDaily(); acOffersTick(); }catch(e){ console.error(e); } try{ if(G.co) coTrustDaily(); }catch(e){ console.error(e); } try{ acadDaily(); }catch(e){ console.error(e); }
   try{ injuryDay(b); }catch(e){ console.error(e); }
   { const st=starters().map(r=>r.id), bn=G.roster.slice(5).map(r=>r.id); let up=[];
     if(ev==="scrim"){ up=useXP(st,14,true).concat(useXP(bn,3)); }
@@ -15051,7 +15055,7 @@ function enforceNatRule(){ if(!G||!G.rosters) return; let taken=null;
       if(!inn&&imp()<=maxImp) break; }
     if(ids.join()!==G.rosters[k].join()){ G.rosters[k]=ids; } } }
 function myNatWarn(){ if(!G||!G.team) return null; const ids=G.roster.map(r=>r.id), k=G.team, l=ids.filter(id=>isLocalFor(P(id),k)).length; const i=ids.length-l; return (i>2||l<3)?{l,i}:null; }
-function sanitizeRosters(){ if(!G||!G.roster) return;
+function sanitizeRosters(){ if(!G||!G.roster) return; try{ aiTrimRosters(); }catch(e){}
   const seen=new Set(); G.roster=G.roster.filter(r=>r&&r.id&&!seen.has(r.id)&&seen.add(r.id));
   const lastTo={}; (G.trades||[]).forEach(t=>{ (t.mine||[]).forEach(id=>lastTo[id]=t.k); (t.theirs||[]).forEach(id=>lastTo[id]=G.team); });
   const where={}; for(const k in (G.rosters||{})) G.rosters[k].forEach(id=>(where[id]=where[id]||[]).push(k));
@@ -17606,7 +17610,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.3.36 「답답해서 내가하겠다」 · 12/10 00:26";
+const APP_VER="VCT MANAGE v1.3.37 「답답해서 내가하겠다」 · 12/10 00:39";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
