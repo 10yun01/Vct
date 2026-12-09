@@ -11054,7 +11054,7 @@ function openSheet(k,keep){
   if(k==="tactic") body.innerHTML=tacticHTML();
   if(k==="club") body.innerHTML=jobHTML()+phPanelHTML()+coachHTML()+`<div style="height:18px"></div>`+clubHTML();
   if(k==="league"){ body.innerHTML=leagueHTML(); lgBind(); }
-  if(k==="trophy"){ body.innerHTML=trophyRoomHTML()+retNumHTML(); bindTrophies(); }
+  if(k==="trophy"){ body.innerHTML=trophyRoomHTML()+retNumHTML()+(()=>{ try{ return evArcHTML(); }catch(e){ console.error(e); return ""; } })(); bindTrophies(); }
   try{ collapseHints(body); }catch(e){}
   if(keep) body.scrollTop=sc;
 }
@@ -11742,7 +11742,7 @@ function upgrade(k){ facFix(); if(G.fac[k]>=FAC_MAX) return toast("이미 최대
 function merch(){ if(merchUsed()>=merchCap()) return toast(`이번 시즌 굿즈 제작 한도(${merchCap()}회)를 다 썼습니다.`); if(G.budget<40000) return toast("자금이 부족합니다."); G.merch.n++; snap("굿즈 제작"); G.budget-=40000; const r=Math.round(G.fans*0.42); G.budget+=r; addFame(1); toast(`굿즈 판매 수익 ${short(r)}`); G.log.push(`굿즈 판매 ${short(r)}`); renderAll(); save(); }
 function resign(i){ const s=G.sponsors[i]; if(s.signed) return toast("이미 이번 시즌 재계약을 마쳤습니다."); s.pay=Math.round(s.pay*(1+G.fame/400)); s.signed=true; toast(`${s.n} 재계약 완료`); renderAll(); save(); }
 function leagueHTML(){ const oq=(()=>{ try{ return oqHTML(); }catch(e){ console.error(e); return ""; } })(); return (G.sea&&G.sea.ph&&G.sea.ph.rtv)?oq+leagueHTML0():leagueHTML0()+oq; }
-function leagueHTML0(){ const r=T(G.team).region; const aw=Object.keys(G.awards||{}); return `<div class="legbox" style="--c:var(--${r})"><b>VCT ${REG[r].n}</b> ${LEAGUE_INTRO[r]}</div>`+(aw.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px"><span class="mute" style="font-size:12px;align-self:center">시즌 시상식</span>${aw.map(y=>`<button class="sbtn" onclick="openAwards(${y})">${y} 어워즈</button>`).join("")}</div>`:"")+seasonHTML(); }
+function leagueHTML0(){ const r=T(G.team).region; const aw=Object.keys(G.awards||{}); return `<div class="legbox" style="--c:var(--${r})"><b>VCT ${REG[r].n}</b> ${LEAGUE_INTRO[r]}</div>`+((G.evArc||[]).length?`<div style="margin:-4px 0 12px"><button class="sbtn" onclick="openSheet('trophy');setTimeout(()=>{const d=document.querySelector('.evArc');d&&d.scrollIntoView({block:'start'});},80)">${L("지난 대회 순위·대진표 보기","Past events & brackets")}</button></div>`:"")+(aw.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px"><span class="mute" style="font-size:12px;align-self:center">시즌 시상식</span>${aw.map(y=>`<button class="sbtn" onclick="openAwards(${y})">${y} 어워즈</button>`).join("")}</div>`:"")+seasonHTML(); }
 
 /* ---------- settings ---------- */
 function openSettings(){
@@ -12173,7 +12173,7 @@ const CITY_FIX={2027:{M1:"Seoul",M2:"Valencia",CH:"Austin"}};
 /* [city, league region]: Champions only goes to world-famous big cities; the three events of a year are in three different regions */
 /* Champions tours the leagues: 2024 Seoul (PA), 2025 Paris (EM), 2026 Shanghai (CN), 2027 Austin (AM), then PA, EM, CN, AM ... */
 const CH_ROT=["PA","EM","CN","AM"];
-const CH_CITIES=[["Tokyo","PA"],["Seoul","PA"],["Singapore","PA"],["Sydney","PA"],["Bangkok","PA"],["Hong Kong","PA"],["Shanghai","CN"],["Beijing","CN"],["Paris","EM"],["London","EM"],["Berlin","EM"],["Madrid","EM"],["Istanbul","EM"],["Dubai","EM"],["Los Angeles","AM"],["New York","AM"],["São Paulo","AM"],["Mexico City","AM"],["Toronto","AM"],["Chicago","AM"]];
+const CH_CITIES=[["Tokyo","PA"],["Seoul","PA"],["Singapore","PA"],["Sydney","PA"],["Bangkok","PA"],["Shanghai","CN"],["Beijing","CN"],["Paris","EM"],["London","EM"],["Berlin","EM"],["Madrid","EM"],["Istanbul","EM"],["Dubai","EM"],["Los Angeles","AM"],["New York","AM"],["São Paulo","AM"],["Mexico City","AM"],["Toronto","AM"],["Chicago","AM"]];
 const M_CITIES=[["Osaka","PA"],["Busan","PA"],["Jakarta","PA"],["Manila","PA"],["Ho Chi Minh City","PA"],["Kuala Lumpur","PA"],["Taipei","PA"],["Melbourne","PA"],["Mumbai","PA"],["Auckland","PA"],["Chengdu","CN"],["Hangzhou","CN"],["Guangzhou","CN"],["Shenzhen","CN"],["Chongqing","CN"],["Xi'an","CN"],["Barcelona","EM"],["Lisbon","EM"],["Copenhagen","EM"],["Stockholm","EM"],["Amsterdam","EM"],["Milan","EM"],["Munich","EM"],["Prague","EM"],["Vienna","EM"],["Warsaw","EM"],["Reykjavík","EM"],["Valencia","EM"],["Riyadh","EM"],["Bogotá","AM"],["Buenos Aires","AM"],["Santiago","AM"],["Lima","AM"],["Vancouver","AM"],["Montreal","AM"],["Miami","AM"],["Seattle","AM"],["Rio de Janeiro","AM"],["Austin","AM"]];
 /* v1.3.17: a city that hosted Champions, a Masters or the EWC can host again only after 3 years (used in Y -> free again in Y+3) */
 function recentCities(yr){ const S=new Set(); for(let y=yr-2;y<yr;y++){ const c=(G.cities&&G.cities[y])||CITY_FIX[y]||{}; ["M1","M2","CH"].forEach(k=>{ if(c[k]&&typeof c[k]==="string") S.add(c[k]); }); if(G.ewCity&&G.ewCity[y]) S.add(G.ewCity[y]); } return S; }
@@ -12480,8 +12480,30 @@ function startPhase(first){ try{ sanitizeRosters(); }catch(e){ console.error(e);
 function fxLeague(){ const ph=G.sea.ph, p0=curPhase(); return {opp:ph.sched[ph.round],label:`${p0.n} ${p0.fmt==="group"?"조별리그":"스위스"} ${ph.round+1}/${p0.rounds}`,bo:3,po:false}; }
 function simBracket(field){ MCTX={ev:curPhase().k,reg:"INT",stage:`${curPhase().n} 플레이오프`}; try{ return simBracket0(field); } finally { MCTX=null; } }
 function simBracket0(field){ let f=field.slice().sort(()=>Math.random()-.5); while(f.length>1){ const n=[]; for(let i=0;i<f.length;i+=2){ if(i+1<f.length) n.push(simAI(f[i],f[i+1],5).w); else n.push(f[i]); } f=n; } return f[0]; }
+/* v1.3.18 event archive: when a stage/event ends its standings and bracket are kept, viewable later from the trophy room */
+function evClean(h){ const d=document.createElement("div"); d.innerHTML=h; d.querySelectorAll(".lgbar,.calrow,input,.seg,script,img,svg").forEach(x=>x.remove());
+  d.querySelectorAll("button").forEach(b=>{ const oc=b.getAttribute("onclick")||""; if(/lgView|setLg|advance|openSheet|rtv|play|start/i.test(oc)) b.remove(); });
+  d.querySelectorAll(".ri,.stl,.stp i,[style*='url(data']").forEach(x=>{ if(x.classList.contains("stl")) return; x.remove(); });
+  return d.innerHTML.replace(/url\(data:[^)]*\)/g,"none").replace(/\s{2,}/g," "); }
+function evArchive(){ if(!G||!G.sea) return; const ph=PHASES[G.sea.pi]; if(!ph||ph.k==="off") return;
+  const my=T(G.team).region, regs=ph.type==="intl"?[my]:["AM","EM","PA","CN"], keep=lgView, wk=G.week, out={};
+  G.week=(G.week||0)+200; /* reveal everything for the snapshot */
+  try{ regs.forEach(r=>{ lgView=r; let h=""; try{ h=seasonHTML(); }catch(e){ console.error(e); } if(r===my&&G.sea.ph&&G.sea.ph.rtv){ try{ h=oqHTML()+h; }catch(e){} } out[r]=evClean(h); }); }
+  finally{ G.week=wk; lgView=keep; }
+  G.evArc=(G.evArc||[]).filter(x=>!(x.yr===G.sea.yr&&x.pi===G.sea.pi)); G.evArc.push({yr:G.sea.yr,pi:G.sea.pi,k:ph.k,n:ph.n,type:ph.type,h:out});
+  if(G.evArc.length>40) G.evArc=G.evArc.slice(-40); }
+function evArcHTML(){ const A=G.evArc||[]; if(!A.length) return `<div class="sub" style="margin-top:22px">${L("지난 대회 기록","Past events")}</div><p class="mute" style="font-size:13px">${L("대회가 끝나면 순위표와 대진표가 여기에 쌓입니다.","Finished events are archived here.")}</p>`;
+  const yrs=[...new Set(A.map(x=>x.yr))].sort((a,b)=>b-a);
+  return `<div class="sub" style="margin-top:22px">${L("지난 대회 기록","Past events")}</div><div class="evArc">${yrs.map(y=>`<div class="evY"><b>${y}</b><div>${A.map((x,i)=>[x,i]).filter(([x])=>x.yr===y).map(([x,i])=>`<button class="sbtn ${x.type==="intl"?"intl":""}" onclick="evArcOpen(${i})">${esc(trText(x.n))}</button>`).join("")}</div></div>`).join("")}</div>`; }
+function evArcOpen(i,r){ const x=(G.evArc||[])[i]; if(!x) return; const regs=Object.keys(x.h); r=r||(regs.includes(T(G.team).region)?T(G.team).region:regs[0]);
+  $("#md").style.setProperty("--c",x.type==="intl"?"#f5c542":"var(--red)");
+  $("#md").innerHTML=`<button class="x" onclick="closeM()">x</button><div class="hero"><div style="flex:1"><h2>${x.yr} ${esc(trText(x.n))}</h2>${regs.length>1?`<div class="seg" style="margin-top:8px">${regs.map(k=>`<button class="${k===r?"on":""}" onclick="evArcOpen(${i},'${k}')">${REG[k].n}</button>`).join("")}</div>`:""}</div></div>
+    <div class="evArcBody">${x.h[r]||""}</div>`;
+  $("#ov").classList.add("on"); }
+(function(){ const st=document.createElement("style"); st.textContent=`.evArc{display:flex;flex-direction:column;gap:8px}.evY{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#141a25;border:1px solid #232b3b}.evY>b{font-family:Oswald,sans-serif;font-size:18px;min-width:52px}.evY>div{display:flex;flex-wrap:wrap;gap:6px}.evY .sbtn.intl{border-color:#f5c542!important;color:#f5c542!important}
+.evArcBody{padding:0 24px 22px;max-height:70vh;overflow:auto}#md:has(.evArcBody){max-width:min(1200px,96vw)!important;width:min(1200px,96vw)!important}`; document.head.appendChild(st); })();
 function advancePhase(){
-  
+  try{ evArchive(); }catch(e){ console.error(e); }
   try{ perfNote(PHASES[G.sea.pi],G.sea.ph); vctSeen(); }catch(e){ console.error(e); }
   try{ coEventGrow(PHASES[G.sea.pi],G.sea.ph); }catch(e){ console.error(e); }
   G.sea.pi=(G.sea.pi+1)%PHASES.length;
@@ -17551,7 +17573,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.3.17 「답답해서 내가하겠다」 · 12/08 19:41";
+const APP_VER="VCT MANAGE v1.3.18 「답답해서 내가하겠다」 · 12/09 13:55";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
