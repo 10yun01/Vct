@@ -15030,7 +15030,13 @@ function dupRank(k){ const t=T(k)||{}; return (t.partner?4:0)+(!t.t2&&!/^oq_/.te
 /* v1.3.20 nationality rule for every club, partner or not (coaches don't count):
    at least 3 locals and at most 2 imports. A VCT-level club's locals come from its league's region;
    a Challengers club in a national league needs its own country's players. AI clubs are corrected at every stage start. */
-function isLocalFor(p,k){ const t=T(k); if(!p||!t) return true; if(G&&G.acad&&G.acad.k===k){ let h=null; try{ h=acadHome(); }catch(e){} return !h||p.nat===h; } if(t.t2&&t.lg){ const n=teamNat(t); return !n||p.nat===n; } /* v1.3.26: league clubs count locals by the club's own nationality */ const n=teamNat(t); if(n) return p.nat===n||(n==="미국"&&p.nat==="캐나다"); return !isImport(p,t.region); }
+function isLocalFor(p,k){ const t=T(k); if(!p||!t) return true; if(G&&G.acad&&G.acad.k===k){ let h=null; try{ h=acadHome(); }catch(e){} return !h||p.nat===h; } if(t.t2&&t.lg){ const n=teamNat(t); return !n||natSame(p.nat,n); } /* v1.3.26: league clubs count locals by the club's own nationality */ const n=teamNat(t); if(n) return natSame(p.nat,n); return !isImport(p,t.region); }
+/* v1.3.31 import rule groups: EU members count as one country; the Americas split into North America and Latin America */
+const NAT_GRP_EU=new Set(["오스트리아","벨기에","불가리아","크로아티아","키프로스","체코","덴마크","에스토니아","핀란드","프랑스","독일","그리스","헝가리","아일랜드","이탈리아","라트비아","리투아니아","룩셈부르크","몰타","네덜란드","폴란드","포르투갈","루마니아","슬로바키아","슬로베니아","스페인","스웨덴","유럽"]);
+const NAT_GRP_NA=new Set(["미국","캐나다","북미","푸에르토리코"]);
+const NAT_GRP_LA=new Set(["브라질","아르헨티나","칠레","페루","콜롬비아","우루과이","에콰도르","베네수엘라","파라과이","볼리비아","멕시코","과테말라","코스타리카","도미니카 공화국","파나마","온두라스","엘살바도르","니카라과","중남미"]);
+function natGrp(n){ return NAT_GRP_EU.has(n)?"EU":NAT_GRP_NA.has(n)?"NA":NAT_GRP_LA.has(n)?"LA":null; }
+function natSame(a,b){ if(!a||!b) return false; if(a===b) return true; const g=natGrp(b); return !!g&&natGrp(a)===g; }
 function natGen(nat,ovr,role){ try{ if(!G.gen) G.gen={}; const taken=new Set(allPlayers().map(x=>String(x.name).toLowerCase())); const h=procHandle(nat,taken); if(!h) return null; const p=makeGen(h,nat); p.ay=G.ageY||0; p.rk=G.sea?G.sea.yr:2027; const o=Math.max(55,Math.min(80,(ovr||65)+rint(-4,1))); const d=o-p.ovr; p.ovr=o; Object.keys(p.A||{}).forEach(k=>p.A[k]=Math.max(8,Math.min(95,p.A[k]+d))); p.pot=Math.max(p.pot||0,o+rint(1,6)); if(role) p.role=role; G.gen[p.id]=p; return p; }catch(e){ return null; } }
 function enforceNatRule(){ if(!G||!G.rosters) return; let taken=null;
   const free=()=>{ if(!taken){ taken=new Set(G.roster.map(r=>r.id)); for(const k in G.rosters) G.rosters[k].forEach(id=>taken.add(id)); } return allPlayers().filter(p=>!taken.has(p.id)&&p.status!=="RET"&&!(G.retired||[]).includes(p.id)&&!(p.inj>0)); };
@@ -17600,7 +17606,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.3.30 「답답해서 내가하겠다」 · 12/09 21:25";
+const APP_VER="VCT MANAGE v1.3.31 「답답해서 내가하겠다」 · 12/09 21:28";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
