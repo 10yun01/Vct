@@ -9305,7 +9305,7 @@ function initWorld(){ if(G&&G.attrV!==2){ try{ Object.values(G.dev||{}).forEach(
     G.aiSD=G.aiSD||{}; { const d0=absNow(); for(const k in G.rosters) G.rosters[k].forEach(id=>{ G.aiSD[id]=d0; }); } G.sdV=1;
     G.aiPlan={}; let need=0;
     try{ disbandClean(); }catch(e){}
-    DB.teams.filter(t=>t.key!==G.team).forEach(t=>{ const n=Math.max(0,5-G.rosters[t.key].length)+(Math.random()<0.45?1:0); need+=n; if(n) G.aiPlan[t.key]=spreadDays(n,26); sortRoster(t.key); });
+    DB.teams.filter(t=>t.key!==G.team).forEach(t=>{ const n=Math.max(0,5-G.rosters[t.key].length)+(Math.random()<0.15?1:0); need+=n; if(n) G.aiPlan[t.key]=spreadDays(n,26); sortRoster(t.key); });
     G.brief&&G.brief.splice(2,0,L(`스토브리그: 다른 구단들이 앞으로 약 4주 동안 FA와 신예 ${need}명 정도를 차례로 영입합니다. 먼저 움직이면 원하는 선수를 선점할 수 있습니다.`,`Offseason: over the next ~4 weeks, other clubs will sign about ${need} free agents and prospects one by one. Move first to grab the players you want.`,`ストーブリーグ: 他クラブは今後約20日間でFAと新星を約${need}人、順番に獲得します。先に動けば狙った選手を確保できます。`,`休赛期: 其他俱乐部将在约20天内陆续签下约${need}名自由球员和新秀。先出手就能抢到想要的选手。`));
   }
   if(G.diff&&!G.diffApplied&&G.rosters){ try{ if(!G.co&&typeof initCoaches==="function") initCoaches(); }catch(err){} applyDiffStart(); }
@@ -9351,17 +9351,17 @@ function aiDaily(){
   for(const k in G.rosters){
     const ros=G.rosters[k], t=T(k);
     /* Challengers clubs and academies keep adding rookies while the budget allows */
-    if(t&&t.t2&&k!==G.team&&ros.length>=5&&ros.length<6&&Math.random()<0.02){ const c=aiPick(k,false,true); if(c&&payroll(k)+marketAsk(c)<=teamCap(k)){ aiSignId(k,c.id,null,true); out.push(`${t.name}, 신예 ${c.name} 영입`); } }
+    if(false){ const c=aiPick(k,false,true); if(c&&payroll(k)+marketAsk(c)<=teamCap(k)){ aiSignId(k,c.id,null,true); out.push(`${t.name}, 신예 ${c.name} 영입`); } }
     if(ros.length<5){ if(urgent){ const p=aiSign(k); if(p) out.push(`${t.name}, ${p.name} 영입`); sortRoster(k); continue; }
       const maxP=5-ros.length>=3?2:1; if(pursuitN(k)>=maxP) continue;
       G.aiPlan=G.aiPlan||{}; if(!G.aiPlan[k]||!G.aiPlan[k].length) G.aiPlan[k]=spreadDays(5-ros.length,Math.max(1,Math.min(28,9*(5-ros.length),G.sea&&G.sea.next==="match"?G.dday-3:28)));
       while(planDue(k)&&pursuitN(k)<maxP){ G.aiPlan[k].shift(); if(!placeBid(k)) break; } continue; }
-    if(G.aiPlan&&G.aiPlan[k]&&G.aiPlan[k].length&&ros.length<6){ if(!hasPursuit(k)&&planDue(k)){ G.aiPlan[k].shift(); placeBid(k); } continue; }
-    if(G.aiPlan&&G.aiPlan[k]&&ros.length>=6) delete G.aiPlan[k];
+    if(G.aiPlan&&G.aiPlan[k]&&G.aiPlan[k].length&&ros.length<5){ if(!hasPursuit(k)&&planDue(k)){ G.aiPlan[k].shift(); placeBid(k); } continue; }
+    if(G.aiPlan&&G.aiPlan[k]&&ros.length>=5) delete G.aiPlan[k];
     if(!transferOpen()){ /* outside the window VCT clubs can still pull players up from Challengers */
-      if(!T(k).t2&&ros.length<6&&Math.random()<0.004){ const c=aiPick(k,true); if(c) aiSignId(k,c.id,null); } continue; }
+      if(!T(k).t2&&ros.length<5&&Math.random()<0.004){ const c=aiPick(k,true); if(c) aiSignId(k,c.id,null); } continue; }
     if(hasPursuit(k)) continue;
-    if(ros.length<6 && Math.random()<0.018){ placeBid(k); continue; }
+    if(ros.length<6 && Math.random()<0.002){ placeBid(k); continue; }
     if(Math.random()<0.008){
       const pool=ros.slice(0,5).filter(id=>!aiFresh(id)); if(!pool.length) continue; const weakest=pool.reduce((a,b)=>P(a).ovr<P(b).ovr?a:b);
       const cand=aiPick(k);
@@ -9898,8 +9898,8 @@ function rotateMaps(L0,nn,mid){ const cur=MAPS.slice(); G.mapSince=G.mapSince||{
   txNews(`${yr} 맵 로테이션: ${pool.join(", ")} 복귀, ${out.join(", ")} 제외`); }
 const MAXR = 10
 /* v1.3.37 AI clubs carry 5 starters + at most 2 subs, like real VCT rosters */
-const AI_MAXR = 7;
-function aiTrimRosters(){ for(const k in (G&&G.rosters)||{}){ if(k===G.team||!T(k)) continue; const ros=G.rosters[k]; if(!ros||ros.length<=AI_MAXR) continue; try{ sortRoster(k); }catch(e){} const bench=G.rosters[k].slice(5).sort((a,b)=>(P(a).ovr+(potOf(a)-P(a).ovr)*0.3)-(P(b).ovr+(potOf(b)-P(b).ovr)*0.3)); const cut=bench.slice(0,G.rosters[k].length-AI_MAXR);
+const AI_MAXR = 6;
+function aiTrimRosters(){ for(const k in (G&&G.rosters)||{}){ if(k===G.team||!T(k)) continue; const ros=G.rosters[k]; if(!ros) continue; /* v1.3.38 most clubs run five: a sixth man is usually let go */ if(ros.length===5) continue; if(ros.length<=AI_MAXR){ if(ros.length===6&&Math.random()<0.12){ try{ sortRoster(k); }catch(e){} const id=G.rosters[k][5]; if(id&&!(G.lock&&G.lock[id])){ G.rosters[k]=G.rosters[k].filter(x=>x!==id); if(G.aiY) delete G.aiY[id]; G.freed=(G.freed||[]).concat([id]); } } continue; } try{ sortRoster(k); }catch(e){} const bench=G.rosters[k].slice(5).sort((a,b)=>(P(a).ovr+(potOf(a)-P(a).ovr)*0.3)-(P(b).ovr+(potOf(b)-P(b).ovr)*0.3)); const cut=bench.slice(0,G.rosters[k].length-AI_MAXR);
   cut.forEach(id=>{ G.rosters[k]=G.rosters[k].filter(x=>x!==id); if(G.aiY) delete G.aiY[id]; G.freed=(G.freed||[]).concat([id]); try{ if(!FAST) txNews(`${T(k).name}, 로스터 정리로 ${P(id).name} 방출`); }catch(e){} }); } };
 
 function cleanStart(){ const ids=G.roster.map(r=>r.id); G.roster=[]; G.freed=(G.freed||[]).concat(ids); G.iglId=null; G.comp={};
@@ -12180,7 +12180,7 @@ const CITY_FIX={2027:{M1:"Seoul",M2:"Valencia",CH:"Austin"}};
 /* [city, league region]: Champions only goes to world-famous big cities; the three events of a year are in three different regions */
 /* Champions tours the leagues: 2024 Seoul (PA), 2025 Paris (EM), 2026 Shanghai (CN), 2027 Austin (AM), then PA, EM, CN, AM ... */
 const CH_ROT=["PA","EM","CN","AM"];
-const CH_CITIES=[["Tokyo","PA"],["Seoul","PA"],["Singapore","PA"],["Sydney","PA"],["Bangkok","PA"],["Shanghai","CN"],["Beijing","CN"],["Paris","EM"],["London","EM"],["Berlin","EM"],["Madrid","EM"],["Istanbul","EM"],["Dubai","EM"],["Los Angeles","AM"],["New York","AM"],["São Paulo","AM"],["Mexico City","AM"],["Toronto","AM"],["Chicago","AM"]];
+/* v1.3.38 Champions only in big cities of wealthy countries */ const CH_CITIES=[["Tokyo","PA"],["Seoul","PA"],["Sydney","PA"],["Shanghai","CN"],["Beijing","CN"],["Paris","EM"],["London","EM"],["Berlin","EM"],["Madrid","EM"],["Dubai","EM"],["Istanbul","EM"],["Los Angeles","AM"],["New York","AM"],["São Paulo","AM"],["Toronto","AM"],["Chicago","AM"]];
 const M_CITIES=[["Osaka","PA"],["Busan","PA"],["Jakarta","PA"],["Manila","PA"],["Ho Chi Minh City","PA"],["Kuala Lumpur","PA"],["Taipei","PA"],["Melbourne","PA"],["Mumbai","PA"],["Auckland","PA"],["Chengdu","CN"],["Hangzhou","CN"],["Guangzhou","CN"],["Shenzhen","CN"],["Chongqing","CN"],["Xi'an","CN"],["Barcelona","EM"],["Lisbon","EM"],["Copenhagen","EM"],["Stockholm","EM"],["Amsterdam","EM"],["Milan","EM"],["Munich","EM"],["Prague","EM"],["Vienna","EM"],["Warsaw","EM"],["Reykjavík","EM"],["Valencia","EM"],["Riyadh","EM"],["Bogotá","AM"],["Buenos Aires","AM"],["Santiago","AM"],["Lima","AM"],["Vancouver","AM"],["Montreal","AM"],["Miami","AM"],["Seattle","AM"],["Rio de Janeiro","AM"],["Austin","AM"]];
 /* v1.3.17: a city that hosted Champions, a Masters or the EWC can host again only after 3 years (used in Y -> free again in Y+3) */
 function recentCities(yr){ const S=new Set(); for(let y=yr-4;y<yr;y++){ const c=Object.assign({},(G.cities&&G.cities[y])||{},CITY_FIX[y]||{}); ["M1","M2","CH"].forEach(k=>{ if(c[k]&&typeof c[k]==="string") S.add(c[k]); }); if(G.ewCity&&G.ewCity[y]) S.add(G.ewCity[y]); } return S; }
@@ -17610,7 +17610,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.3.37 「답답해서 내가하겠다」 · 12/10 00:39";
+const APP_VER="VCT MANAGE v1.3.38 「답답해서 내가하겠다」 · 12/10 00:46";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
