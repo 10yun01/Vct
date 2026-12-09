@@ -9583,7 +9583,7 @@ function v27Grid(){ return DB.teams.some(t=>t.n27); }
 function renderGrid(){ if(cur==="CL"&&!v27Grid()) cur="AM";
   const card=t=>{
     const flag = t.key==="loud"?`<span class="flag champ">WORLD CHAMP</span>`:CHAMPS.includes(t.key)?`<span class="flag cq">CHAMPS</span>`:!t.partner?`<span class="flag cq" style="border-color:#f5c542;color:#f5c542">${esc(t.cl?trText(t.cl):L("Road to VCT","ROAD TO VCT","オープン予選","公开预选"))}</span>`:"";
-    return `<button class="card" style="--c:var(--${t.region})" data-k="${t.key}">${flag}<div class="logo">${logoImg(t)}</div><div class="nm">${t.name}</div>${diffHTML(t)}<div class="cinfo">${(()=>{ try{ const r=t.roster||[]; return `${L("팀","Team")} OVR <b>${teamOvr(r)}</b> · ${L(`선수 ${r.length}명`,`${r.length} players`)}`; }catch(e){ return ""; } })()}</div><div class="cbody"><div class="cfaces">${(t.roster||[]).slice().sort((a,b)=>(P(b).ovr||0)-(P(a).ovr||0)).slice(0,5).map(n=>{ const p=P(n); return `<span class="cf" title="${esc(p.name)} (${p.ovr})" onclick="event.stopPropagation();openPlayer('${esc(n)}')">${avatar(avKey(p),regColor(p),p.nat)}<i>${esc(p.name)}</i></span>`; }).join("")}</div>${(()=>{ const c=coOf(t.key); if(!c) return `<div class="ccoach mute">${L("감독 공석","No coach")}</div>`;
+    return `<button class="card" style="--c:var(--${t.region})" data-k="${t.key}">${flag}<div class="logo">${logoImg(t)}</div><div class="nm">${t.name}</div>${diffHTML(t)}<div class="cnat">${esc(natName(teamNat(t)))}</div><div class="cinfo">${(()=>{ try{ const r=t.roster||[]; return `${L("팀","Team")} OVR <b>${teamOvr(r)}</b> · ${L(`선수 ${r.length}명`,`${r.length} players`)}`; }catch(e){ return ""; } })()}</div><div class="cbody"><div class="cfaces">${(t.roster||[]).slice().sort((a,b)=>(P(b).ovr||0)-(P(a).ovr||0)).slice(0,5).map(n=>{ const p=P(n); return `<span class="cf" title="${esc(p.name)} (${p.ovr})" onclick="event.stopPropagation();openPlayer('${esc(n)}')">${avatar(avKey(p),regColor(p),p.nat)}<i>${esc(p.name)}</i></span>`; }).join("")}</div>${(()=>{ const c=coOf(t.key); if(!c) return `<div class="ccoach mute">${L("감독 공석","No coach")}</div>`;
       let st=null; try{ st=mkCoachStats(c); }catch(e){} const ph=coPhoto(c)||(c.from&&P(c.from)?pixAvatar(avKey(P(c.from)),P(c.from).nat):null), pc=coPhilObj(c).c;
       const bar=(n,v)=>`<div class="ccS"><span>${n}</span><div><i style="width:${Math.max(0,Math.min(100,(v-40)/50*100))}%;background:${pc}"></i></div><b>${v}</b></div>`;
       return `<div class="ccoach" onclick="event.stopPropagation();openCoach('${esc(c.id)}')"><div class="ccH">${ph?`<img src="${ph}" alt="">`:`<span class="ccI">${esc(String(c.n).slice(0,2).toUpperCase())}</span>`}<div><small>${L("감독","Coach")}</small><b>${esc(c.n)}</b><em style="color:${pc}">${coPhilName(c)}</em></div></div>
@@ -12624,6 +12624,12 @@ function endIntl(place){
 }
 /* v1.3.17 franchise review: every 2 years (after 2028, 2030, ...) Riot re-picks the 8 partners of each league.
    Each league has country seats; the best candidates of that country (2-year results, fame, current strength, incumbency) take them. */
+/* v1.3.19 club nationality (org's home country; falls back to the roster majority) */
+const TEAM_NAT2={ts:"필리핀",oq_s8ulesports:"인도","100t":"미국",nrg:"미국",sen:"미국",g2:"미국",c9:"미국",envy:"미국",oq_flyquest:"미국",loud:"브라질",mibr:"브라질",kru:"아르헨티나",lev:"칠레",bestia:"아르헨티나",oq_lyon:"멕시코",oq_shinden:"아르헨티나",
+  bbl:"튀르키예",fut:"튀르키예",ef:"튀르키예",pcf:"튀르키예",oq_galatasaraye:"튀르키예",fnc:"영국",kc:"프랑스",vit:"프랑스",m8:"프랑스",oq_mandatory:"프랑스",th:"스페인",gx:"스페인",tl:"네덜란드",navi:"우크라이나",oq_eintrachtfra:"독일",
+  gen:"한국",t1:"한국",drx:"한국",ns:"한국",varrel:"한국",oq_mirgaming:"한국",zeta:"일본",cr:"일본",dfm:"일본",prx:"싱가포르",rrq:"인도네시아",fs:"태국",gam:"베트남"};
+function teamNat(t){ if(!t) return ""; if(TEAM_NAT2[t.key]) return TEAM_NAT2[t.key]; if(t.region==="CN") return "중국";
+  const c={}; (t.roster||[]).forEach(id=>{ const p=P(id); if(p&&p.nat) c[p.nat]=(c[p.nat]||0)+1; }); const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0]; return top?top[0]:""; }
 const FR_SEATS={AM:{"북미":4,"브라질":2,"라틴 아메리카":2},EM:{"프랑스":3,"튀르키예":2,"유럽 기타":3},PA:{"한국":2,"일본":2,"동남아·남아시아":4},CN:{"중국":8}};
 const FR_CC={"100t":"북미",nrg:"북미",sen:"북미",g2:"북미",c9:"북미",envy:"북미",oq_flyquest:"북미",loud:"브라질",mibr:"브라질",fur:"브라질",kru:"라틴 아메리카",lev:"라틴 아메리카",bestia:"라틴 아메리카",oq_lyon:"라틴 아메리카",oq_shinden:"라틴 아메리카",
   kc:"프랑스",vit:"프랑스",m8:"프랑스",oq_mandatory:"프랑스",oq_wipesports:"프랑스",bbl:"튀르키예",fut:"튀르키예",ef:"튀르키예",oq_galatasaraye:"튀르키예",
@@ -17573,7 +17579,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.3.18 「답답해서 내가하겠다」 · 12/09 13:55";
+const APP_VER="VCT MANAGE v1.3.19 「답답해서 내가하겠다」 · 12/09 13:59";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
@@ -18200,6 +18206,7 @@ function hcFAStart(){ const d=hcDef(); if(!(d.n||"").trim()){ toast(L("감독 �
 #select .card .ccH{display:flex;gap:8px;align-items:center;margin-bottom:2px}#select .card .ccH img,#select .card .ccI{width:38px;height:38px;border-radius:8px;object-fit:cover;flex:none;background:#1a2130;display:grid;place-items:center;font-weight:800;font-size:13px}
 #select .card .ccH div{display:flex;flex-direction:column;min-width:0}#select .card .ccH small{font-size:10px;color:var(--gray)}#select .card .ccH b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#select .card .ccH em{font-style:normal;font-size:11px;font-weight:700}
 #select .card .ccS{display:grid;grid-template-columns:28px 1fr 20px;gap:5px;align-items:center;font-size:10.5px;color:var(--gray)}#select .card .ccS div{height:4px;border-radius:9px;background:#0b0f16;overflow:hidden}#select .card .ccS i{display:block;height:100%}#select .card .ccS b{color:#fff;font-size:11px;text-align:right}
+#select .card .cnat{font-size:12px;font-weight:700;color:#cfd6e0;margin-top:6px;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);display:inline-block}
 #select .card .cinfo{font-size:12.5px;color:#aab3c0;margin-top:8px}#select .card .cinfo b{color:#fff;font-family:Oswald,sans-serif;font-size:15px}
 #select .wrap.hcSplit .card .cocard{margin-top:10px}
 #select .wrap.hcSplit #slotBar{grid-template-columns:repeat(3,1fr)}
