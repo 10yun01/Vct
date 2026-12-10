@@ -8498,8 +8498,11 @@ const NAT_FIX={"zerona": "미국", "bao": "베트남", "Shyy": "칠레", "tex": 
 for(const id in NAT_FIX) if(DB.players[id]) DB.players[id].nat=NAT_FIX[id];
 const DB_TEAMS0=DB.teams.slice(), ROS0=new Map(DB.teams.map(t=>[t,(t.roster||[]).slice()]));
 /* hand-set attributes (shown values), applied last */
-const A_FIX={Boaster:{iq:89,util:67,fight:48,stab:40},TenZ:{fight:68,iq:64,util:59,stab:60},marteen:{iq:48},starxo:{fight:39,util:60,stab:43,iq:68}};
+const A_FIX={Boaster:{iq:89,util:67,fight:48,stab:40},TenZ:{fight:68,iq:64,util:59,stab:60},marteen:{iq:48},saadhak:{iq:75},starxo:{fight:39,util:60,stab:43,iq:68}};
 for(const id in A_FIX){ const p=DB.players[id]; if(p&&p.A) Object.assign(p.A,A_FIX[id]); }
+/* v1.3.42 well-known in-game leaders get game sense well above the VCT average (~38); hand-set players above are left alone */
+const IGL_MIN={ShahZaM:78,"T2:Redgar":78,ANGE1:82,Boostio:76,stax:80,Mazino:80,kiNgg:82,"T2:Laz":78,"S1:Zest@PA":74,Ethan:82,johnqt:80,Jamppi:76,erde:76,xavi8k:74,SiuFatBB:74,crazyguy:74,valyn:84,f0rsakeN:78,WsLeo:72,nephh:72};
+for(const id in IGL_MIN){ const p=DB.players[id]; if(p&&p.A&&!A_FIX[id]) p.A.iq=Math.max(p.A.iq||0,IGL_MIN[id]); }
 /* OVR overrides: detailed stats scale with the OVR change */
 const OVR_FIX={TenZ:75,starxo:77};
 for(const id in OVR_FIX){ const p=DB.players[id]; if(!p||!p.ovr) continue; const nv=OVR_FIX[id], d=nv-p.ovr, k=nv/p.ovr; if(!d) continue; p.ovr=nv;
@@ -8528,6 +8531,10 @@ function applyDev(){
   for(const id in G.dev){ const d=G.dev[id], p=DB.players[id]; if(!p) continue;
     for(const k in (d.A||{})) p.A[k]=Math.min(99,p.A[k]+d.A[k]); p.ovr=Math.min(99,p.ovr+(d.ovr||0));
     for(const k in (d.pf||{})) if(p.prof&&p.prof[k]!=null) p.prof[k]=Math.min(99,p.prof[k]+d.pf[k]); }
+  /* v1.3.42 one-time hand fixes for running saves: set the shown value now, growth continues from there */
+  const A_NOW={saadhak:{iq:75}}; G.aNow=G.aNow||{};
+  for(const id in IGL_MIN){ const p=DB.players[id], tag="igl."+id; if(!p||!p.A||G.aNow[tag]) continue; const diff=IGL_MIN[id]-(p.A.iq||0); if(diff>0){ const v=G.dev[id]=G.dev[id]||{xp:0,pts:0,A:{},ovr:0}; v.A=v.A||{}; v.A.iq=(v.A.iq||0)+diff; p.A.iq=IGL_MIN[id]; } G.aNow[tag]=1; }
+  for(const id in A_NOW){ const p=DB.players[id]; if(!p||!p.A) continue; for(const k in A_NOW[id]){ const tag=id+"."+k+"="+A_NOW[id][k]; if(G.aNow[tag]) continue; const diff=A_NOW[id][k]-p.A[k]; if(diff){ const v=G.dev[id]=G.dev[id]||{xp:0,pts:0,A:{},ovr:0}; v.A=v.A||{}; v.A[k]=(v.A[k]||0)+diff; p.A[k]=A_NOW[id][k]; } G.aNow[tag]=1; } }
 }
 function scrimMap(){ const pl=G&&G.plan&&G.plan[(G.week||0)*7+(G.day||0)]; if(pl&&pl.map&&MAPS.includes(pl.map)) return pl.map; return G.scrimMap&&MAPS.includes(G.scrimMap)?G.scrimMap:MAPS.slice().sort((a,b)=>G.maps[a]-G.maps[b])[0]; }
 function agentGain(id,ag,mult){ const p=P(id); if(!p.prof||p.prof[ag]==null) return 0; roleUse(id,ag,mult||1); const v=p.prof[ag];
@@ -17081,7 +17088,11 @@ function isRookie(id){ const p=P(id); if(!p) return false; const d=DB.players[id
   const yr=G&&G.sea?G.sea.yr:2027, f=G&&G.vctY&&G.vctY[id]; return f==null||f>=yr; }
 function pickAllStar(cands){ const used=new Set(), team=[];
   AW_ROLES.forEach(r=>{ const c=cands.filter(x=>!used.has(x.id)&&P(x.id).role===r)[0]; if(c){ used.add(c.id); team.push(Object.assign({slot:r},c)); } });
-  cands.filter(x=>!used.has(x.id)).slice(0,5-team.length).forEach(c=>{ used.add(c.id); team.push(Object.assign({slot:P(c.id).role==="flex"?"flex":"flex"},c)); });
+  /* v1.3.42 fifth seat is the IGL award: the best-scoring player who is his club's shot-caller (highest game sense on the team) */
+  const iglOf=k=>{ const r=(G.rosters&&G.rosters[k])||[]; return r.slice().sort((a,b)=>((P(b).A||{}).iq||0)-((P(a).A||{}).iq||0))[0]; };
+  const rest=cands.filter(x=>!used.has(x.id)); const ig=rest.slice(0,60).filter(x=>iglOf(x.k)===x.id).sort((a,b)=>(b.sc+((P(b.id).A||{}).iq||0)*0.5)-(a.sc+((P(a.id).A||{}).iq||0)*0.5))[0]||rest.slice(0,30).sort((a,b)=>((P(b.id).A||{}).iq||0)-((P(a.id).A||{}).iq||0))[0];
+  if(ig&&team.length<5){ used.add(ig.id); team.push(Object.assign({slot:"igl"},ig)); }
+  cands.filter(x=>!used.has(x.id)).slice(0,5-team.length).forEach(c=>{ used.add(c.id); team.push(Object.assign({slot:"flex"},c)); });
   return team; }
 function seasonAwards(){
   const yr=G.sea?G.sea.yr:2027; G.awards=G.awards||{}; if(G.awards[yr]) return [];
@@ -17109,7 +17120,7 @@ function seasonAwards(){
 function awCard(x,lab){ if(!x) return `<div class="awc empty"><div class="al">${lab}</div><div class="mute">${L("해당 없음","None","該当なし","无")}</div></div>`;
   const p=P(x.id), t=T(x.k), me=x.k===G.team;
   return `<div class="awc ${me?"me":""}" style="--c:var(--${t.region})" onclick="openPlayer('${esc(x.id)}')"><div class="al">${lab}</div><div class="an">${ricon(p.role,14)} ${esc(p.name)}</div><div class="at">${esc(t.name)} | OVR ${p.ovr}</div></div>`; }
-function asRow(list){ return `<div class="asr">${list.map(x=>awCard(x,x.slot==="flex"?"FLEX":ROLE[x.slot].k)).join("")}</div>`; }
+function asRow(list){ return `<div class="asr">${list.map(x=>awCard(x,x.slot==="igl"?"IGL":x.slot==="flex"?"FLEX":ROLE[x.slot].k)).join("")}</div>`; }
 function openAwards(yr){
   const A=(G.awards||{})[yr]; if(!A) return;
   const W=A.world; let tab=T(G.team).region;
@@ -17614,7 +17625,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.3.41 「답답해서 내가하겠다」 · 12/10 15:23";
+const APP_VER="VCT MANAGE v1.3.42 「답답해서 내가하겠다」 · 12/10 20:11";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
