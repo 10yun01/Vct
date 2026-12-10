@@ -8291,95 +8291,170 @@ function open3D(kind,yr,title){ let el=$("#t3d"); if(!el){ el=document.createEle
   window.addEventListener("resize",fit); $("#t3x").onclick=close; $("#t3auto").onclick=()=>{ auto=!auto; $("#t3auto").classList.toggle("on",auto); idle=2000; }; $("#t3auto").classList.add("on"); }
 
 /* ---------- championship celebration ---------- */
-/* v1.3.47 trophy lift ceremony, seen from behind the team: the crowd faces us, the five players and the coach have their
-   backs to the camera with names on their jerseys; swipe the trophy up and they raise it off the pedestal, then fireworks
-   and gold confetti. The stands change with the event and the venue (studio, arena, stadium, outdoor). */
+/* v1.3.48 trophy ceremony, rebuilt: shaded back-view figures with team kit, a real arena (truss, LED ribbons, a
+   perspective crowd with depth blur, flags and phone lights), a glossy stage and a JS-driven lift with slow motion,
+   camera shake, cannons, fireworks and gold confetti. The crowd changes with the event and venue. */
 const VENUES={Seoul:"인스파이어 아레나",Busan:"벡스코 오디토리움",Tokyo:"마쿠하리 메세",Osaka:"오사카 성 홀",Chiba:"마쿠하리 메세",Shanghai:"메르세데스-벤츠 아레나",Beijing:"캐딜락 아레나",Shenzhen:"선전 유니버시아드 센터",Singapore:"싱가포르 인도어 스타디움",Sydney:"쿠도스 뱅크 아레나",Bangkok:"유니언 홀",Berlin:"우버 아레나",Paris:"아코르 아레나",London:"O2 아레나",Madrid:"WiZink 센터",Barcelona:"팔라우 산트 조르디",Copenhagen:"로열 아레나",Istanbul:"볼카피 아레나",Valencia:"로이그 아레나",Vienna:"비너 슈타트할레",Lisbon:"알티스 아레나",Riyadh:"블러바드 리야드 시티",Dubai:"코카콜라 아레나","Abu Dhabi":"에티하드 아레나",Doha:"루사일 아레나","Los Angeles":"기아 포럼","New York":"매디슨 스퀘어 가든",Austin:"무디 센터",Chicago:"유나이티드 센터",Toronto:"스코샤뱅크 아레나",Montreal:"벨 센터",Miami:"카세야 센터","São Paulo":"이비라푸에라 체육관","Mexico City":"아레나 시우다드 데 메히코",Santiago:"모비스타 아레나",Reykjavik:"라우가르달스회들"};
 function tcVenue(tr){ const k=tr.kind, yr=tr.yr; let city=null;
   try{ if(k==="M1"||k==="M2"||k==="CH") city=evCity(k,yr); else if(k==="EW") city=(G.ewc&&G.ewc.yr===yr&&G.ewc.city)||"Riyadh"; }catch(e){}
-  const reg=T(G.team)?T(G.team).region:"PA", studio={PA:"Seoul",EM:"Berlin",AM:"Los Angeles",CN:"Shanghai"}[reg]||"Seoul";
-  if(!city) city=studio;
+  const reg=T(G.team)?T(G.team).region:"PA", studio={PA:"Seoul",EM:"Berlin",AM:"Los Angeles",CN:"Shanghai"}[reg]||"Seoul"; if(!city) city=studio;
   const type=k==="CH"?"stadium":k==="EW"?"outdoor":(k==="M1"||k==="M2")?"arena":k==="HG"?"home":"studio";
   const name=type==="studio"?L(`VCT ${({PA:"퍼시픽",EM:"EMEA",AM:"아메리카스",CN:"차이나"})[reg]||""} 아레나`,`VCT ${reg} Arena`):type==="home"?L(`${T(G.team).name} 홈 경기장`,`${T(G.team).name} home ground`):(VENUES[city]||L(`${city} 아레나`,`${city} Arena`));
   return {city,type,name}; }
-function tcCrowdSVG(v,tc){ const seed=v.city+v.type; let h=0; for(const ch of seed) h=(h*31+ch.charCodeAt(0))>>>0; const rnd=()=>{ h=(h*1664525+1013904223)>>>0; return h/4294967296; };
-  const cfg={studio:{rows:5,tiers:1,y0:360,rh:22,head:7,light:.15,col:"#2a3550",beam:tc},arena:{rows:9,tiers:2,y0:300,rh:18,head:6,light:.3,col:"#2b2350",beam:"#8b5cf6"},stadium:{rows:13,tiers:3,y0:220,rh:16,head:5,light:.45,col:"#3a2e14",beam:"#f5c542"},outdoor:{rows:10,tiers:2,y0:270,rh:17,head:5.5,light:.35,col:"#1d2b3a",beam:"#38bdf8"},home:{rows:8,tiers:2,y0:300,rh:18,head:6,light:.25,col:"#20202a",beam:tc}}[v.type];
-  let s=`<defs><linearGradient id="tcSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${v.type==="outdoor"?"#0b1633":"#05060a"}"/><stop offset="1" stop-color="#0c0f18"/></linearGradient><radialGradient id="tcSpot" cx=".5" cy="0" r="1"><stop offset="0" stop-color="${cfg.beam}" stop-opacity=".55"/><stop offset="1" stop-color="${cfg.beam}" stop-opacity="0"/></radialGradient></defs><rect width="1600" height="900" fill="url(#tcSky)"/>`;
-  if(v.type==="outdoor"){ for(let i=0;i<120;i++) s+=`<circle cx="${(rnd()*1600)|0}" cy="${(rnd()*200)|0}" r="${(rnd()*1.4+.3).toFixed(1)}" fill="#fff" opacity="${(rnd()*.6+.2).toFixed(2)}"/>`; }
-  /* light beams */
-  const nb=v.type==="studio"?4:v.type==="stadium"?9:7; for(let i=0;i<nb;i++){ const x=80+i*(1440/(nb-1)), a=(rnd()-.5)*0.6; s+=`<path class="tcBeam" style="--d:${(rnd()*3).toFixed(2)}s" d="M${x} 0 L${x+Math.sin(a)*900-60} 900 L${x+Math.sin(a)*900+60} 900Z" fill="url(#tcSpot)" opacity=".5"/>`; }
-  /* stands: tiers of seat rows with heads facing us and phone lights */
-  let y=cfg.y0; for(let t=0;t<cfg.tiers;t++){ s+=`<path d="M0 ${y-14} Q800 ${y-40-t*10} 1600 ${y-14} L1600 ${y+cfg.rows*cfg.rh/cfg.tiers+10} L0 ${y+cfg.rows*cfg.rh/cfg.tiers+10}Z" fill="${cfg.col}" opacity=".55"/>`;
-    for(let r=0;r<Math.ceil(cfg.rows/cfg.tiers);r++){ const yy=y+r*cfg.rh, sp=cfg.head*2.6; for(let x=(r%2)*sp/2;x<1600;x+=sp){ if(rnd()<0.08) continue; const sh=(14+rnd()*30)|0; s+=`<circle cx="${x.toFixed(0)}" cy="${(yy+(rnd()*3)).toFixed(0)}" r="${cfg.head}" fill="rgb(${sh},${sh+4},${sh+12})"/>`;
-      if(rnd()<cfg.light*0.25) s+=`<circle class="tcPh" style="--d:${(rnd()*4).toFixed(2)}s" cx="${(x+3).toFixed(0)}" cy="${(yy-cfg.head-2).toFixed(0)}" r="${(cfg.head*0.45).toFixed(1)}" fill="#fff"/>`;
-      else if(rnd()<0.05) s+=`<rect x="${(x-8).toFixed(0)}" y="${(yy-cfg.head*3).toFixed(0)}" width="16" height="7" fill="${rnd()<.5?tc:"#fff"}" opacity=".75"/>`; } }
-    y+=Math.ceil(cfg.rows/cfg.tiers)*cfg.rh+30; }
-  /* big screens for arenas and stadiums */
-  if(v.type!=="studio") [[120,90],[1300,90]].forEach(([x,yy])=>{ s+=`<rect x="${x}" y="${yy}" width="180" height="100" rx="6" fill="#0a0d14" stroke="${cfg.beam}" stroke-opacity=".6"/><text x="${x+90}" y="${yy+58}" text-anchor="middle" fill="${cfg.beam}" font-size="22" font-weight="900" opacity=".85">${esc(T(G.team).name).slice(0,14)}</text>`; });
+function tcRng(seed){ let h=2166136261; for(const ch of String(seed)) h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0; return ()=>{ h=(Math.imul(h,1664525)+1013904223)>>>0; return h/4294967296; }; }
+function tcShade(hex,f){ try{ let c=hex.trim(); if(c.startsWith("rgb")){ const m=c.match(/\d+/g).map(Number); c="#"+m.slice(0,3).map(x=>x.toString(16).padStart(2,"0")).join(""); } const n=parseInt(c.slice(1),16); let r=n>>16,g=(n>>8)&255,b=n&255;
+  if(f<0){ r*=1+f; g*=1+f; b*=1+f; } else { r+=(255-r)*f; g+=(255-g)*f; b+=(255-b)*f; } return "#"+[r,g,b].map(x=>Math.round(Math.max(0,Math.min(255,x))).toString(16).padStart(2,"0")).join(""); }catch(e){ return hex; } }
+/* ---------- arena, drawn in the lobby backdrop's flat style ---------- */
+function tcArenaSVG(v,tc,tm){ const R=tcRng(v.city+v.type), W=1600;
+  const C={studio:{tiers:1,top:360,band:"#0c1a28",tint:tc},arena:{tiers:2,top:270,band:"#141530",tint:"#8b5cf6"},stadium:{tiers:3,top:190,band:"#1a1a12",tint:"#f5c542"},outdoor:{tiers:2,top:300,band:"#0c1a28",tint:"#38bdf8"},home:{tiers:2,top:270,band:"#0c1a28",tint:tc}}[v.type];
+  let d=`<defs><linearGradient id="tcWall" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#121c26"/><stop offset=".5" stop-color="#17232f"/><stop offset="1" stop-color="#121c26"/></linearGradient>
+   <linearGradient id="tcSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1626"/><stop offset=".7" stop-color="#1b2c48"/><stop offset="1" stop-color="#3a2a40"/></linearGradient>
+   <linearGradient id="tcFlr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a222b"/><stop offset="1" stop-color="#0b1015"/></linearGradient></defs>
+   <rect width="1600" height="900" fill="${v.type==="outdoor"?"url(#tcSky)":"url(#tcWall)"}"/>`;
+  if(v.type==="outdoor"){ d+=`<circle cx="1180" cy="120" r="40" fill="#e8e4da" opacity=".12"/>`; let x=0,i=0; while(x<W){ const w=40+R()*70, h=60+R()*150; d+=`<rect x="${x.toFixed(0)}" y="${(C.top-h).toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" fill="#0c1a28"/>`; for(let wy=C.top-h+12;wy<C.top-8;wy+=18) for(let wx=x+6;wx<x+w-6;wx+=12) if(R()<0.2) d+=`<rect x="${wx.toFixed(0)}" y="${wy.toFixed(0)}" width="5" height="7" fill="#ffd27a" opacity=".55"/>`; x+=w+6; i++; } }
+  else { /* roof beams and spotlights */ d+=`<g stroke="#2a3a4a" stroke-width="10"><line x1="0" y1="60" x2="1600" y2="60"/></g><g stroke="#2a3a4a" stroke-width="4">`; for(let x=0;x<=W;x+=80) d+=`<line x1="${x}" y1="60" x2="${x+40}" y2="20"/><line x1="${x+40}" y1="20" x2="${x+80}" y2="60"/>`; d+=`<line x1="0" y1="20" x2="1600" y2="20"/></g>`;
+    for(let i=0;i<8;i++){ const x=120+i*194; d+=`<g class="tcBeam" style="--d:${(R()*4).toFixed(2)}s;--a:${(R()*10-5).toFixed(1)}deg;transform-origin:${x}px 66px"><path d="M${x-14} 66 L${x-120} 640 L${x+120} 640 L${x+14} 66Z" fill="#ffd27a" opacity=".05"/></g><rect x="${x-14}" y="60" width="28" height="12" fill="#33465a"/><rect x="${x-9}" y="70" width="18" height="5" fill="#ffd27a" opacity=".8"/>`; } }
+  /* stands: stepped flat bands, rows of heads, lit phone dots and team flags */
+  let rowN=0; const span=640-C.top-60, th=span/C.tiers;
+  for(let t=0;t<C.tiers;t++){ const y0=C.top+t*th, y1=y0+th-8, hs=5+t*1.4, gap=hs*2.6;
+    d+=`<rect x="0" y="${y0.toFixed(0)}" width="${W}" height="${(th-8).toFixed(0)}" fill="${C.band}"/><rect x="0" y="${(y1-6).toFixed(0)}" width="${W}" height="6" fill="#2a3a4a"/>`;
+    for(let ry=y0+hs+4; ry<y1-hs-6; ry+=hs*2.5){ rowN++; const seg=Array(10).fill(""); for(let x=(R()*gap); x<W; x+=gap){ if(R()<0.1) continue; let g=""; g+=`<rect x="${(x-hs).toFixed(0)}" y="${(ry-hs).toFixed(0)}" width="${(hs*2).toFixed(0)}" height="${(hs*2.4).toFixed(0)}" rx="${hs.toFixed(0)}" fill="${R()<0.08?C.tint:["#1d2b3b","#22324a","#18242f","#2a3646"][(R()*4)|0]}" opacity="${R()<0.5?.9:1}"/>`;
+        const q=R(); if(q<0.05) g+=`<rect class="tcPh" style="--d:${(R()*4).toFixed(2)}s" x="${(x+hs*0.6).toFixed(0)}" y="${(ry-hs*2.2).toFixed(0)}" width="4" height="6" fill="#ffd27a"/>`; else if(q<0.06) g+=`<g class="tcFlag" style="--d:${(R()*2).toFixed(2)}s;transform-origin:${x.toFixed(0)}px ${(ry-hs*3).toFixed(0)}px"><rect x="${x.toFixed(0)}" y="${(ry-hs*5).toFixed(0)}" width="2" height="${(hs*4).toFixed(0)}" fill="#c9d1d9" opacity=".6"/><rect x="${(x+2).toFixed(0)}" y="${(ry-hs*5).toFixed(0)}" width="${(hs*3.2).toFixed(0)}" height="${(hs*2).toFixed(0)}" fill="${C.tint}"/></g>`;  seg[Math.min(9,(x/W*10)|0)]+=g; }
+      d+=seg.map((g,si)=>g?`<g class="tcRow" style="--d:${(si*0.22+rowN*0.03).toFixed(2)}s;--j:${(3+t*2.5).toFixed(1)}px">${g}</g>`:"").join(""); } }
+  /* screens like the office TV */
+  const nm=esc((tm&&tm.name)||"").toUpperCase(); const sy=Math.max(84,C.top-150);
+  if(v.type!=="outdoor"&&C.top>200) [[190],[1110]].forEach(([sx])=>{ d+=`<g class="tcScreen"><rect x="${sx}" y="${sy}" width="300" height="104" fill="#0c1218" stroke="#33465a" stroke-width="3"/><rect x="${sx+8}" y="${sy+8}" width="284" height="88" fill="${C.tint}" opacity=".18"/>${tm&&tm.logo?`<image href="${tm.logo}" x="${sx+16}" y="${sy+14}" width="76" height="76"/>`:""}<text class="tcScrT" x="${sx+196}" y="${sy+56}" text-anchor="middle" font-size="24" font-weight="900" fill="#f5c542" letter-spacing="2">FINAL</text><text x="${sx+196}" y="${sy+80}" text-anchor="middle" font-size="13" font-weight="800" fill="#c9d1d9">${nm.slice(0,16)}</text></g>`; });
   /* stage floor */
-  s+=`<path d="M0 640 L1600 640 L1600 900 L0 900Z" fill="#07090e"/><path d="M0 640 L1600 640" stroke="${cfg.beam}" stroke-opacity=".5" stroke-width="3"/>`;
-  return `<svg class="tcCrowd" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${s}</svg>`; }
-function tcBack(x,name,num,tc,coach,i){ /* a figure seen from behind: arms are separate groups that rotate up on lift */
-  const sc=coach?1.06:1, col=coach?"#11151f":tc, txt=coach?"#e5e7eb":"#ffffff";
-  return `<g class="tcP${coach?" coach":""}${i===2||i===3?" hold":""}" style="--i:${i}" transform="translate(${x} 0) scale(${sc})">
-   <g class="tcArm l"><path d="M-46 -150 L-70 -40" stroke="${col}" stroke-width="26" stroke-linecap="round"/><circle cx="-70" cy="-36" r="12" fill="#c99a7a"/></g>
-   <g class="tcArm r"><path d="M46 -150 L70 -40" stroke="${col}" stroke-width="26" stroke-linecap="round"/><circle cx="70" cy="-36" r="12" fill="#c99a7a"/></g>
-   <path d="M-58 -160 Q0 -182 58 -160 L52 30 L-52 30Z" fill="${col}"/><path d="M-58 -160 Q0 -182 58 -160" stroke="rgba(255,255,255,.18)" stroke-width="3" fill="none"/>
-   <rect x="-14" y="-196" width="28" height="22" fill="#b98a6a"/><ellipse cx="0" cy="-214" rx="30" ry="34" fill="#1a1410"/><path d="M-30 -218 Q0 -252 30 -218 Q26 -240 0 -246 Q-26 -240 -30 -218Z" fill="#2a2018"/>
-   <text x="0" y="-120" text-anchor="middle" font-size="${coach?15:17}" font-weight="900" fill="${txt}" letter-spacing="1">${esc(String(name).toUpperCase()).slice(0,12)}</text>
-   ${coach?`<text x="0" y="-80" text-anchor="middle" font-size="16" font-weight="800" fill="${txt}" opacity=".8">HEAD COACH</text>`:`<text x="0" y="-62" text-anchor="middle" font-size="54" font-weight="900" fill="${txt}">${num}</text>`}</g>`; }
+  d+=`<rect x="0" y="640" width="1600" height="260" fill="url(#tcFlr)"/><line x1="0" y1="640" x2="1600" y2="640" stroke="#2a3a4a" stroke-width="3"/><rect x="0" y="643" width="1600" height="4" fill="${C.tint}" opacity=".35"/>`;
+  return `<svg class="tcCrowd" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${d}${v.type!=="outdoor"?tcJumbo(window.__tcTr||{},tm,C.tint):""}</svg>`; }
+/* ---------- figures: flat back-view silhouettes; arms rotate around the shoulder joint ---------- */
+const TC_SH=[-43,-276], TC_SR=[43,-276];
+function tcFig(o){ const R=tcRng(o.seed), skin=["#c99a7a","#b38466","#8d6248","#e0b49a"][(R()*4)|0], hair=["#0e151d","#1c140e","#2a1d12","#0b0b0d"][(R()*4)|0], hs=(R()*3)|0;
+  const body=o.coach?"#1d2833":o.col, side=o.coach?"#152029":tcShade(o.col,-.3), sleeve=o.coach?"#1d2833":o.col;
+  const arm=(s)=>{ const [sx,sy]=s==="l"?TC_SH:TC_SR; return `<g data-arm="${s}" data-sx="${sx}" data-sy="${sy}"><rect x="${sx-13}" y="${sy-8}" width="26" height="${o.coach?156:48}" rx="13" fill="${sleeve}"/>${o.coach?`<rect x="${sx-10}" y="${sy+140}" width="20" height="8" fill="#c9d1d9"/>`:`<rect x="${sx-10}" y="${sy+30}" width="20" height="126" rx="10" fill="${skin}"/>`}<circle cx="${sx}" cy="${sy+160}" r="12" fill="${skin}"/></g>`; };
+  const hairS=[`<circle cx="0" cy="-330" r="31" fill="${hair}"/>`,`<path d="M-31 -330 A31 31 0 0 1 31 -330 L31 -306 Q0 -296 -31 -306Z" fill="${hair}"/>`,`<circle cx="0" cy="-330" r="31" fill="${hair}"/><rect x="-31" y="-330" width="62" height="20" rx="8" fill="${hair}"/>`][hs];
+  return `<g class="tcFig" data-x="${o.x}" transform="translate(${o.x} 0)">
+   <ellipse cx="0" cy="0" rx="70" ry="9" fill="#000" opacity=".35"/>
+   <rect x="-36" y="-150" width="29" height="150" fill="#0d141c"/><rect x="7" y="-150" width="29" height="150" fill="#0d141c"/>
+   ${arm("l")}${arm("r")}
+   <rect x="-53" y="-292" width="106" height="152" rx="22" fill="${body}"/><rect x="30" y="-288" width="23" height="144" rx="13" fill="${side}" opacity=".6"/><rect x="-53" y="-288" width="16" height="144" rx="11" fill="${side}" opacity=".35"/>
+   ${o.coach?`<path d="M0 -290 L0 -142" stroke="#2c3b4a" stroke-width="3"/><path d="M-16 -292 L0 -262 L16 -292" stroke="#c9d1d9" stroke-width="5" fill="none"/>`:`<rect x="-53" y="-154" width="106" height="10" fill="${side}"/><path d="M-20 -292 Q0 -280 20 -292" stroke="${tcShade(o.col,.5)}" stroke-width="6" fill="none"/>`}
+   <rect x="-12" y="-306" width="24" height="18" fill="${skin}"/><circle cx="-30" cy="-328" r="6" fill="${skin}"/><circle cx="30" cy="-328" r="6" fill="${skin}"/>${hairS}
+   <text x="0" y="${o.coach?-232:-244}" text-anchor="middle" font-size="${o.coach?13:15}" font-weight="900" fill="#e8eef5" letter-spacing="1">${esc(String(o.name).toUpperCase()).slice(0,10)}</text>
+   ${o.coach?`<text x="0" y="-212" text-anchor="middle" font-size="10" font-weight="800" fill="#8b98a8" letter-spacing="2">HEAD COACH</text>`:`<text x="0" y="-176" text-anchor="middle" font-size="64" font-weight="900" fill="#e8eef5" font-family="Anton,Oswald,Impact,sans-serif">${o.no}</text>`}
+  </g>`; }
+/* hanging centre-hung scoreboard with LED pixel grid; its text changes when the trophy goes up */
+function tcJumbo(tr,tm,tint){ const nm=esc((tm&&tm.name)||"").toUpperCase(), opp=esc(((tr.final&&tr.final.opp)||"")).toUpperCase(), sc=esc((tr.final&&tr.final.s)||""), ev=esc(String(tr.event||"")).toUpperCase();
+  const x0=560,x1=1040,y0=78,y1=262;
+  return `<defs><pattern id="tcPix" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#05080c"/><circle cx="3" cy="3" r="1.4" fill="#fff" opacity=".07"/></pattern></defs>
+   <g class="tcJumbo"><line x1="${x0+40}" y1="0" x2="${x0+40}" y2="${y0-18}" stroke="#2a3a4a" stroke-width="4"/><line x1="${x1-40}" y1="0" x2="${x1-40}" y2="${y0-18}" stroke="#2a3a4a" stroke-width="4"/><line x1="800" y1="0" x2="800" y2="${y0-18}" stroke="#2a3a4a" stroke-width="4"/>
+   <rect x="${x0-30}" y="${y0-22}" width="${x1-x0+60}" height="16" fill="#1d2833" stroke="#33465a" stroke-width="2"/><rect x="${x0-20}" y="${y0-18}" width="${x1-x0+40}" height="8" fill="${tint}" opacity=".5"/>
+   <path d="M${x0-70} ${y0+12} L${x0} ${y0} L${x0} ${y1} L${x0-70} ${y1-14}Z" fill="#0c1218" stroke="#33465a" stroke-width="3"/><path d="M${x0-62} ${y0+20} L${x0-8} ${y0+10} L${x0-8} ${y1-10} L${x0-62} ${y1-20}Z" fill="url(#tcPix)"/><path d="M${x0-62} ${y0+20} L${x0-8} ${y0+10} L${x0-8} ${y1-10} L${x0-62} ${y1-20}Z" fill="${tint}" opacity=".16"/>
+   <path d="M${x1+70} ${y0+12} L${x1} ${y0} L${x1} ${y1} L${x1+70} ${y1-14}Z" fill="#0c1218" stroke="#33465a" stroke-width="3"/><path d="M${x1+62} ${y0+20} L${x1+8} ${y0+10} L${x1+8} ${y1-10} L${x1+62} ${y1-20}Z" fill="url(#tcPix)"/><path d="M${x1+62} ${y0+20} L${x1+8} ${y0+10} L${x1+8} ${y1-10} L${x1+62} ${y1-20}Z" fill="${tint}" opacity=".16"/>
+   <rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" fill="#0c1218" stroke="#33465a" stroke-width="4"/><rect x="${x0+10}" y="${y0+10}" width="${x1-x0-20}" height="${y1-y0-38}" fill="url(#tcPix)"/>
+   <rect x="${x0+10}" y="${y1-24}" width="${x1-x0-20}" height="14" fill="${tint}" opacity=".85"/><text x="800" y="${y1-13}" text-anchor="middle" font-size="10" font-weight="900" fill="#0b1015" letter-spacing="4">${ev.slice(0,40)}</text>
+   <g class="tcJbPre">${tm&&tm.logo?`<image href="${tm.logo}" x="${x0+24}" y="${y0+26}" width="96" height="96"/>`:""}<text x="800" y="${y0+44}" text-anchor="middle" font-size="15" font-weight="900" fill="#f5c542" letter-spacing="5">GRAND FINAL</text>
+     <text x="800" y="${y0+96}" text-anchor="middle" font-size="46" font-weight="900" fill="#e8eef5" font-family="Anton,Oswald,Impact,sans-serif">${sc.replace(":"," : ")}</text><text x="800" y="${y0+128}" text-anchor="middle" font-size="14" font-weight="800" fill="#c9d1d9">${nm.slice(0,14)}  vs  ${opp.slice(0,14)}</text></g>
+   <g class="tcJbWin" opacity="0">${tm&&tm.logo?`<image href="${tm.logo}" x="${x0+18}" y="${y0+34}" width="72" height="72"/><image href="${tm.logo}" x="${x1-90}" y="${y0+34}" width="72" height="72"/>`:""}<text x="800" y="${y0+44}" text-anchor="middle" font-size="15" font-weight="900" fill="#c9d1d9" letter-spacing="5">${nm.slice(0,18)}</text>
+     <text class="tcJbBig" x="800" y="${y0+100}" text-anchor="middle" font-size="44" font-weight="900" fill="#f5c542" font-family="Anton,Oswald,Impact,sans-serif" letter-spacing="3">CHAMPIONS</text><text x="800" y="${y0+130}" text-anchor="middle" font-size="15" font-weight="800" fill="#e8eef5" letter-spacing="2">GRAND FINAL · ${sc}</text></g>
+   </g>`; }
 function trophyFX(id){
   const tr=(G.trophies||[]).find(t=>t.id===id); if(!tr) return;
   let el=$("#tfx"); if(!el){ el=document.createElement("div"); el.id="tfx"; document.body.appendChild(el); }
-  const v=tcVenue(tr), tm=T(G.team), tc=(function(){ try{ return tColor(tm,null)||getComputedStyle(document.documentElement).getPropertyValue(`--${tm.region}`).trim()||"#ff4655"; }catch(e){ return "#ff4655"; } })();
+  const v=tcVenue(tr), tm=T(G.team); let tc="#ff4655"; try{ tc=tColor(tm,null)||getComputedStyle(document.documentElement).getPropertyValue(`--${tm.region}`).trim()||tc; }catch(e){} if(!/^#|^rgb/.test(tc)) tc="#ff4655";
   const ros=(tr.roster||[]).slice(0,5), coachN=(function(){ try{ return isHC()&&hcMe()?hcMe().n:(G.co&&G.coTeam&&G.co[G.coTeam[G.team]]?G.co[G.coTeam[G.team]].n:"COACH"); }catch(e){ return "COACH"; } })();
-  const num=n=>{ let h=0; for(const c of String(n)) h=(h*33+c.charCodeAt(0))%97; return h+1; };
-  /* line-up, left to right: two players, coach and captain in the middle under the trophy, three players */
-  const xs=[-470,-300,-95,95,300,470], people=[[ros[1],0],[ros[2],0],[{name:coachN},1],[ros[0],0],[ros[3],0],[ros[4],0]];
-  const backs=people.map(([p,c],i)=>p?tcBack(xs[i],p.name,num(p.name),tc,!!c,i):"").join("");
+  const noOf=nm=>{ const r=(G.roster||[]).find(x=>P(x.id)&&P(x.id).name===nm); if(r) return jerseyNo(r.id); let h=0; for(const c of String(nm)) h=(h*33+c.charCodeAt(0))%97; return h+1; };
+  const xs=[-234,-140,-47,47,140,234], people=[[ros[1],0],[ros[2],0],[{name:coachN},1],[ros[0],0],[ros[3],0],[ros[4],0]];
+  const figs=[0,5,1,4,2,3].map(i=>{ const [p,c]=people[i]; return p?tcFig({x:xs[i],name:p.name,no:noOf(p.name),col:tc,coach:!!c,seed:p.name+i,id:"f"+i}):""; }).join("");
+  const ped=`<g><rect x="-70" y="-340" width="140" height="340" fill="#1d2833" stroke="#2c3b4a" stroke-width="3"/><rect x="-82" y="-352" width="164" height="16" fill="#c9d1d9"/><rect x="-60" y="-322" width="120" height="6" fill="#f5c542" opacity=".6"/></g>`;
   const ttl=L("우승","CHAMPIONS","優勝","冠军"), letters=[...ttl].map((c,i)=>`<i style="--i:${i}">${c===" "?"&nbsp;":esc(c)}</i>`).join("");
-  el.innerHTML=`${tcCrowdSVG(v,tc)}<canvas class="tf2-pc"></canvas><div class="tf2-flash"></div>
-   <div class="tcTop"><div class="tf2-kick">${tr.yr} ${esc(tr.event)}</div><div class="tcVen">${esc(v.name)} · ${esc(encCityKo?encCityKo(v.city):v.city)}</div></div>
+  window.__tcTr=tr; el.innerHTML=`<div class="tcCam">${tcArenaSVG(v,tc,tm)}
+   <div class="tcTro"><canvas class="tf2-3d"></canvas></div><div class="tcStage">
+    <svg class="tcTeam" viewBox="-700 -400 1400 400" preserveAspectRatio="xMidYMax meet">${ped}${figs}</svg></div></div>
+   <canvas class="tf2-pc"></canvas><div class="tcFlash"></div>
+   <div class="tcTop"><div class="tf2-kick">${tr.yr} ${esc(tr.event)}</div><div class="tcVen">${esc(v.name)} · ${esc(typeof encCityKo==="function"?encCityKo(v.city):v.city)}</div><div class="tcVen tcCerN"></div></div>
    <div class="tcTitle"><div class="tf2-title">${letters}</div><div class="tf2-name">${esc(tr.name)}</div>${tr.final?`<div class="tf2-fin">${esc(tm.name)} <b>${esc(tr.final.s)}</b> ${esc(tr.final.opp)}</div>`:""}</div>
-   <div class="tcStage"><div class="tcPed"></div><div class="tcTro"><canvas class="tf2-3d"></canvas></div>
-    <svg class="tcTeam" viewBox="-640 -280 1280 320" preserveAspectRatio="xMidYMax meet">${backs}</svg></div>
-   <div class="tcHint"><div class="tcArrow">⌃</div>${L("트로피를 위로 밀어 올리세요","Swipe the trophy up")}<button class="ghost" id="tcLiftBtn">${L("들어 올리기","Lift it")}</button></div>
+   <div class="tcHint"><div class="tcArrow">︿</div><b>${L("트로피를 위로 밀어 올리세요","Swipe the trophy up")}</b><button class="ghost" id="tcLiftBtn">${L("들어 올리기","Lift it")}</button></div>
    <div class="tf2-hint tcClose">${L("화면을 누르면 닫힙니다","Tap to close")}</div>`;
   el.className="on tf2 tcOn"; let alive=true, lifted=false, tL=0; const t0=performance.now();
-  const cv=el.querySelector(".tf2-3d"), pc=el.querySelector(".tf2-pc"), dpr=Math.min(2,window.devicePixelRatio||1);
+  const cv=el.querySelector(".tf2-3d"), pc=el.querySelector(".tf2-pc"), dpr=Math.min(2,window.devicePixelRatio||1), tro=el.querySelector(".tcTro");
   const fit=()=>{ cv.width=cv.clientWidth*dpr; cv.height=cv.clientHeight*dpr; pc.width=innerWidth*dpr; pc.height=innerHeight*dpr; }; fit();
   let tv=null; try{ tv=TRO3D.make(cv,troVar(tr.kind,tr.yr),{yr:tr.yr}); }catch(e){} if(!tv){ cv.outerHTML=trophySVG(tr.kind,true,tr.yr); }
-  const cx=pc.getContext("2d"), Pp=[], gold=["#FFE08A","#F7C948","#FFF6D5","#E0A526","#fff3c4"], fwc=["#ff4655","#f5c542","#38bdf8","#a855f7","#22c55e","#ffffff",tc];
-  const firework=(x,y)=>{ const c=fwc[(Math.random()*fwc.length)|0]; for(let i=0;i<70;i++){ const a=i/70*Math.PI*2, s=(2.5+Math.random()*3.5)*dpr; Pp.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:1.6*dpr,c,l:1,fw:1}); } };
-  const goldRain=n=>{ for(let i=0;i<n;i++) Pp.push({x:Math.random()*pc.width,y:-20*dpr,vx:(Math.random()-.5)*1.2*dpr,vy:(1.2+Math.random()*2.6)*dpr,r:(2+Math.random()*3.5)*dpr,c:gold[i%gold.length],rot:Math.random()*6,vr:(Math.random()-.5)*.3,l:1.6}); };
-  const cannon=(x,dir)=>{ for(let i=0;i<90;i++){ const a=-Math.PI/2+dir*(0.25+Math.random()*0.35), s=(9+Math.random()*9)*dpr; Pp.push({x,y:pc.height*0.92,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:(2+Math.random()*3.5)*dpr,c:gold[i%gold.length],rot:Math.random()*6,vr:(Math.random()-.5)*.4,l:1.5}); } };
+  /* arm poses (deg): rest hangs slightly out; cheer = both up and out; hold = up and in toward the trophy */
+  /* angles in SVG degrees, 0 = arm hanging straight down; +a swings the hand toward -x. Cheering: up and out (V);
+     holding (coach and captain, either side of the trophy): up and slightly in */
+  /* everyone lifts together: every hand reaches for a grip point under the trophy (inverse kinematics) */
+  const PED=-352, TOP=-436, TH={CH:128,EW:118,M1:96,M2:96}[tr.kind]||92;
+  /* v1.3.48 five ceremonies, picked at random: 0 everyone lifts together, 1 the captain raises it alone while the rest
+     jump around him, 2 they throw the coach in the air first, 3 the whole team jumps with the trophy, 4 the trophy is
+     passed down the line and everyone gets a lift */
+  const CER=[L("다 같이 들어 올리기","Team lift"),L("주장의 원맨 리프트","Captain's lift"),L("감독 헹가래","Coach toss"),L("점프 세리머니","Jump"),L("트로피 릴레이","Trophy relay")];
+  const cer=(typeof window.__tcCer==="number")?window.__tcCer:Math.floor(Math.random()*5); window.__tcCer=undefined;
+  const FIG=[...el.querySelectorAll(".tcFig")].map(g=>({g,x:+g.dataset.x})); const FX=FIG.map(f=>f.x).sort((a,b)=>a-b); const idxOf=x=>FX.indexOf(x);
+  const arms=[...el.querySelectorAll("[data-arm]")].map(g=>{ const fig=g.closest(".tcFig"), x=+fig.dataset.x, side=g.dataset.arm, sx=+g.dataset.sx, sy=+g.dataset.sy;
+    return {g,sx,sy,x,fi:idxOf(x),side,rest:side==="l"?8:-8,delay:Math.random()*0.2,ph:Math.random()*6}; });
+  const gripX=(a,tx)=>{ const wx=a.x+a.sx, gw=64*TH/175; return tx+Math.max(-gw,Math.min(gw,(wx-tx)*0.32*TH/175)); };
+  const ik=(a,tx,ty,dy)=>{ const ddx=gripX(a,tx)-(a.x+a.sx), ddy=(ty+6)-(a.sy+dy); return Math.atan2(-ddx,ddy)*180/Math.PI; };
+  /* scene state per frame: trophy (tx,ty), each figure's vertical offset and tilt, and what each arm does */
+  const scene=le=>{ const S={tx:0,ty:PED,dy:[0,0,0,0,0,0],rot:[0,0,0,0,0,0],mode:()=>"rest"}; if(!lifted) return S;
+    const lift=(t0,dur)=>PED+(TOP-PED)*ease((le-t0)/dur), jump=(i,amp,per)=>-Math.abs(Math.sin((le*Math.PI)/per+i*0.9))*amp;
+    if(cer===0){ S.ty=le<0.35?PED:lift(0.35,1.5); if(le>2.2) S.ty-=18*Math.max(0,Math.sin((le-2.2)*3.4))*(le<6.5?1:0); S.mode=()=>"grip"; }
+    else if(cer===1){ const cap=FX[3]; const k=ease((le-0.2)/0.7); S.tx=cap*k; S.ty=PED+(TOP-40-PED)*k; if(le>1.6) S.ty-=26*Math.max(0,Math.sin((le-1.6)*4)); 
+      S.dy=S.dy.map((v,i)=>i===3||i===2?0:(le>0.6?jump(i,34,0.55):0)); S.mode=(a)=>a.fi===3?"grip":a.fi===2?"clap":"cheer"; }
+    else if(cer===2){ const T=3.3; if(le<T){ S.ty=PED; const toss=-Math.abs(Math.sin(le*Math.PI/1.05))*190*Math.min(1,le/0.3); S.dy[2]=toss; S.rot[2]=Math.sin(le*Math.PI/1.05)*10; S.mode=(a)=>a.fi===2?"cheer":"toss"; }
+      else { S.ty=lift(T+0.2,1.2); S.mode=()=>"grip"; S.dy=S.dy.map((v,i)=>le>T+1.6?jump(i,10,0.4):0); } }
+    else if(cer===3){ S.ty=le<0.35?PED:lift(0.35,1.0); const J=le>1.5?-Math.max(0,Math.sin((le-1.5)*Math.PI/0.75))*80:0; S.dy=S.dy.map(()=>J); S.ty+=J; S.mode=()=>"grip"; if(le>1.5&&!S._sh){ const ph=((le-1.5)%1.5); if(ph<0.05&&!el._shk){ el._shk=1; el.classList.remove("tcShk"); void el.offsetWidth; el.classList.add("tcShk"); setTimeout(()=>{ el._shk=0; },200); } } }
+    else { const order=[0,1,2,3,4,5], step=0.6, n=Math.floor(le/step), f=(le%step)/step;
+      if(n<order.length){ const a=order[Math.min(n,5)], b=order[Math.min(n+1,5)], xa=FX[a], xb=FX[b], hold=f<0.6; S.tx=hold?xa:xa+(xb-xa)*ease((f-0.6)/0.4); S.ty=hold?TOP-30-Math.sin(f/0.6*Math.PI)*30:TOP; S.mode=(ar)=>ar.fi===a&&hold?"grip":ar.fi===b&&!hold?"grip":"cheer"; S.dy=S.dy.map((v,i)=>i===a&&hold?jump(i,18,0.3):0); }
+      else { const k=ease((le-order.length*step)/0.6); S.tx=FX[5]*(1-k); S.ty=TOP; S.mode=()=>"grip"; } }
+    return S; };
+  const tsvg=el.querySelector(".tcTeam");
+  const ease=k=>k<0?0:k>1?1:1-Math.pow(1-k,3), back=k=>{ k=Math.max(0,Math.min(1,k)); const c=1.6; return 1+(c+1)*Math.pow(k-1,3)+c*Math.pow(k-1,2); };
+  const cx=pc.getContext("2d"), Pp=[], gold=["#FFE08A","#F7C948","#FFF6D5","#E0A526","#fff3c4","#d4a017"], fwc=["#ff4655","#f5c542","#38bdf8","#a855f7","#22c55e","#ffffff",tc];
+  const firework=(x,y)=>{ const c=fwc[(Math.random()*fwc.length)|0], c2=fwc[(Math.random()*fwc.length)|0]; for(let i=0;i<90;i++){ const a=i/90*Math.PI*2, s=(2+Math.random()*4)*dpr; Pp.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:1.7*dpr,c:i%3?c:c2,l:1,fw:1,tr:[]}); } };
+  const rocket=()=>{ const x=pc.width*(0.12+Math.random()*0.76); Pp.push({x,y:pc.height*0.7,vx:(Math.random()-.5)*dpr,vy:-(11+Math.random()*4)*dpr,r:2*dpr,c:"#fff6d5",l:1,rk:1,ty:pc.height*(0.08+Math.random()*0.22)}); };
+  const conf=(x,y,vx,vy)=>Pp.push({x,y,vx,vy,w:(4+Math.random()*5)*dpr,h:(2+Math.random()*3)*dpr,c:gold[(Math.random()*gold.length)|0],rot:Math.random()*6,vr:(Math.random()-.5)*.35,fl:Math.random()*6,vf:.1+Math.random()*.2,l:1.8});
+  const cannon=(x,dir)=>{ for(let i=0;i<140;i++){ const a=-Math.PI/2+dir*(0.18+Math.random()*0.42), s=(10+Math.random()*12)*dpr; conf(x,pc.height*0.95,Math.cos(a)*s,Math.sin(a)*s); } };
   const lift=()=>{ if(lifted||!alive) return; lifted=true; tL=performance.now(); el.classList.add("tcLifted"); try{ champSound(); }catch(e){}
-    cannon(pc.width*0.08,1); cannon(pc.width*0.92,-1); [0,350,700,1100,1500,2000,2600,3200].forEach((d,i)=>setTimeout(()=>{ if(alive) firework(pc.width*(0.15+Math.random()*0.7),pc.height*(0.08+Math.random()*0.25)); },d+400));
-    clearTimeout(el._h); el._h=setTimeout(close,13000); };
-  /* swipe up on the trophy (or anywhere) to lift */
-  let y0=null; el.onpointerdown=e=>{ y0=e.clientY; }; el.onpointerup=e=>{ if(y0!=null&&y0-e.clientY>40) lift(); else if(lifted&&performance.now()-tL>1500) close(); y0=null; };
-  el.ontouchstart=e=>{ y0=e.touches[0].clientY; }; el.ontouchend=e=>{ const yy=e.changedTouches[0].clientY; if(y0!=null&&y0-yy>40) lift(); y0=null; };
+    try{ el.querySelector(".tcCerN").textContent="🎉 "+CER[cer]; }catch(e){} el.querySelectorAll(".tcScrT").forEach(x=>x.textContent="CHAMPIONS"); const jp=el.querySelector(".tcJbPre"), jw=el.querySelector(".tcJbWin"); if(jp&&jw){ jp.setAttribute("opacity","0"); jw.setAttribute("opacity","1"); el.classList.add("tcHasJb"); }
+    setTimeout(()=>{ if(!alive) return; el.classList.add("tcBoom"); cannon(pc.width*0.04,1); cannon(pc.width*0.96,-1); },900);
+    for(let i=0;i<14;i++) setTimeout(()=>{ if(alive) rocket(); },1100+i*420+Math.random()*200);
+    clearTimeout(el._h); el._h=setTimeout(close,15000); };
+  let y0=null; el.onpointerdown=e=>{ y0=e.clientY; }; el.onpointerup=e=>{ if(y0!=null&&y0-e.clientY>40) lift(); else if(lifted&&performance.now()-tL>2000) close(); y0=null; };
   el.querySelector("#tcLiftBtn").onclick=e=>{ e.stopPropagation(); lift(); };
   const loop=t=>{ if(!alive) return; const e=(t-t0)/1000, le=lifted?(t-tL)/1000:0;
-    if(tv){ tv.draw(e*(lifted?1.4:0.45), 0.05, lifted?6.4:7.6); }
-    cx.clearRect(0,0,pc.width,pc.height); if(lifted&&le<9) goldRain(4);
-    for(let i=Pp.length-1;i>=0;i--){ const p=Pp[i]; if(p.fw){ p.vx*=0.97; p.vy=p.vy*0.97+0.05*dpr; p.l-=0.012; } else { p.vy+=0.1*dpr; p.vx*=0.99; p.rot+=p.vr; p.l-=0.003; } p.x+=p.vx; p.y+=p.vy;
-      if(p.l<=0||p.y>pc.height+30){ Pp.splice(i,1); continue; } cx.save(); cx.globalAlpha=Math.min(1,p.l); cx.fillStyle=p.c;
-      if(p.fw){ cx.shadowColor=p.c; cx.shadowBlur=10*dpr; cx.beginPath(); cx.arc(p.x,p.y,p.r,0,7); cx.fill(); } else { cx.translate(p.x,p.y); cx.rotate(p.rot); cx.fillRect(-p.r,-p.r*.35,p.r*2,p.r*.7); } cx.restore(); }
+    const S=scene(le), by=S.ty;
+    FIG.forEach(f=>{ const i=idxOf(f.x); f.g.setAttribute("transform",`translate(${f.x} ${S.dy[i].toFixed(1)}) rotate(${S.rot[i].toFixed(1)} 0 -200)`); });
+    try{ const m=tsvg.getScreenCTM(); if(m){ const sc=m.a, px=m.e+S.tx*m.a, py=m.f+by*m.d, h=TH*sc*1.5, w=h*0.82; tro.style.cssText=`left:${(px-w/2).toFixed(1)}px;top:${(py-h*0.86).toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px`; if(Math.abs(cv.width-w*dpr)>4) fit(); } }catch(e){}
+    arms.forEach(a=>{ const md=S.mode(a), dy=S.dy[a.fi]||0, k=lifted?Math.min(1,Math.max(0,(le-a.delay)/0.35)):0;
+      let tgt=a.rest; if(md==="grip") tgt=ik(a,S.tx,by,dy); else if(md==="cheer") tgt=(a.side==="l"?150:-150)+Math.sin(le*7+a.ph)*10; else if(md==="toss") tgt=(a.side==="l"?172:-172)+Math.sin(le*Math.PI/1.05*2)*6; else if(md==="clap") tgt=(a.side==="l"?-35:35)+Math.sin(le*14)*12;
+      a.cur=a.cur==null?a.rest:a.cur; const goal=a.rest+(tgt-a.rest)*ease(k); a.cur+=(goal-a.cur)*0.35; a.g.setAttribute("transform",`rotate(${a.cur.toFixed(1)} ${a.sx} ${a.sy})`); });
+    if(tv){ tv.draw(e*(lifted?1.1:0.4), 0.06, lifted?6.6:7.4); }
+    cx.clearRect(0,0,pc.width,pc.height);
+    if(lifted&&le>0.9&&le<10) for(let i=0;i<5;i++) conf(Math.random()*pc.width,-10*dpr,(Math.random()-.5)*dpr,(0.8+Math.random()*1.6)*dpr);
+    for(let i=Pp.length-1;i>=0;i--){ const p=Pp[i];
+      if(p.rk){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.12*dpr; cx.fillStyle=p.c; cx.globalAlpha=1; cx.beginPath(); cx.arc(p.x,p.y,p.r,0,7); cx.fill(); cx.globalAlpha=.4; cx.fillRect(p.x-1,p.y,2,18*dpr); if(p.y<=p.ty||p.vy>=0){ firework(p.x,p.y); Pp.splice(i,1); } continue; }
+      if(p.fw){ p.vx*=0.965; p.vy=p.vy*0.965+0.045*dpr; p.l-=0.011; p.x+=p.vx; p.y+=p.vy; if(p.l<=0){ Pp.splice(i,1); continue; } cx.save(); cx.globalAlpha=Math.min(1,p.l); cx.fillStyle=p.c; cx.shadowColor=p.c; cx.shadowBlur=12*dpr; cx.beginPath(); cx.arc(p.x,p.y,p.r*(0.6+p.l*0.6),0,7); cx.fill(); cx.restore(); continue; }
+      p.vy+=0.11*dpr; p.vx*=0.985; p.vy=Math.min(p.vy,2.4*dpr+(p.vy>0?0:99)); p.x+=p.vx+Math.sin(p.fl)*0.6*dpr; p.y+=p.vy; p.rot+=p.vr; p.fl+=p.vf; p.l-=0.0025;
+      if(p.l<=0||p.y>pc.height+30){ Pp.splice(i,1); continue; } cx.save(); cx.globalAlpha=Math.min(1,p.l); cx.translate(p.x,p.y); cx.rotate(p.rot); cx.scale(1,Math.cos(p.fl)); cx.fillStyle=p.c; cx.fillRect(-p.w/2,-p.h/2,p.w,p.h); cx.fillStyle="rgba(255,255,255,.35)"; cx.fillRect(-p.w/2,-p.h/2,p.w,p.h*0.35); cx.restore(); }
     requestAnimationFrame(loop); }; requestAnimationFrame(loop);
-  const close=()=>{ if(!alive) return; alive=false; tv&&tv.destroy&&tv.destroy(); el.className=""; el.innerHTML=""; el.onpointerdown=el.onpointerup=el.ontouchstart=el.ontouchend=null; window.removeEventListener("resize",fit); };
+  const close=()=>{ if(!alive) return; alive=false; tv&&tv.destroy&&tv.destroy(); el.className=""; el.innerHTML=""; el.onpointerdown=el.onpointerup=null; window.removeEventListener("resize",fit); };
   window.addEventListener("resize",fit); el.onclick=null; clearTimeout(el._h); el._h=setTimeout(lift,9000);
 }
-(function(){ const st=document.createElement("style"); st.textContent=`#tfx.tcOn{display:block;background:#000;overflow:hidden;cursor:default;touch-action:none}.tcCrowd{position:absolute;inset:0;width:100%;height:100%}.tcBeam{animation:tcSw 6s ease-in-out infinite alternate;animation-delay:var(--d);transform-origin:50% 0}@keyframes tcSw{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}.tcPh{animation:tcTw 2.4s ease-in-out infinite;animation-delay:var(--d)}@keyframes tcTw{0%,100%{opacity:.15}50%{opacity:1}}
-#tfx.tcOn .tf2-pc{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}.tcTop{position:absolute;top:3vh;left:0;right:0;text-align:center;z-index:3}.tcVen{color:#cbd5e1;font-size:13px;margin-top:4px;letter-spacing:.04em}
-.tcTitle{position:absolute;top:6vh;left:0;right:0;text-align:center;z-index:5;opacity:0;transform:translateY(-10px);transition:all .8s .9s}#tfx.tcLifted .tcTitle{opacity:1;transform:none}
-.tcStage{position:absolute;left:50%;bottom:0;width:min(1280px,100vw);transform:translateX(-50%);height:62vh;z-index:3}.tcPed{position:absolute;left:50%;bottom:30vh;width:min(150px,22vw);height:4.5vh;transform:translateX(-50%);background:linear-gradient(#e5e7eb,#6b7280);border-radius:6px 6px 2px 2px;box-shadow:0 10px 30px rgba(0,0,0,.6);transition:opacity .6s}
-.tcTro{position:absolute;left:50%;bottom:calc(30vh + 1.5vh);width:min(34vh,46vw);height:min(40vh,56vw);transform:translateX(-50%);transition:transform 1.4s cubic-bezier(.2,.9,.2,1)}.tcTro canvas,.tcTro svg{width:100%;height:100%}
-#tfx.tcLifted .tcTro{transform:translateX(-50%) translateY(-7vh) scale(1.06);animation:tcPump 1.4s 1.5s ease-in-out 3}@keyframes tcPump{0%,100%{transform:translateX(-50%) translateY(-7vh) scale(1.06)}50%{transform:translateX(-50%) translateY(-10vh) scale(1.08)}}#tfx.tcLifted .tcPed{opacity:.35}
-.tcTeam{position:absolute;left:0;right:0;bottom:0;width:100%;height:36vh;overflow:visible}.tcP{animation:tcIn .8s calc(var(--i)*.07s) both}@keyframes tcIn{from{opacity:0;transform:translateY(60px)}}
-.tcArm{transform-box:fill-box;transition:transform 1s cubic-bezier(.3,1.4,.4,1)}.tcArm.l{transform-origin:100% 0}.tcArm.r{transform-origin:0 0}#tfx.tcLifted .tcArm.l{transform:rotate(152deg)}#tfx.tcLifted .tcArm.r{transform:rotate(-152deg)}#tfx.tcLifted .hold .tcArm.l{transform:rotate(166deg) scaleY(1.6)}#tfx.tcLifted .hold .tcArm.r{transform:rotate(-166deg) scaleY(1.6)}#tfx.tcLifted .coach .tcArm.r,#tfx.tcLifted .hold:not(.coach) .tcArm.l{transform:rotate(-176deg) scaleY(1.7)}#tfx.tcLifted .coach .tcArm.r{transform:rotate(176deg) scaleY(1.7)}
-.tcHint{position:absolute;left:50%;bottom:31vh;transform:translate(-50%,0);z-index:6;color:#fde68a;font-weight:800;text-align:center;font-size:15px;text-shadow:0 2px 8px #000;transition:opacity .4s;margin-bottom:46vh;display:flex;flex-direction:column;align-items:center;gap:6px}.tcHint .ghost{font-size:12px;padding:5px 12px}.tcArrow{font-size:34px;line-height:1;animation:tcBob 1.1s ease-in-out infinite}@keyframes tcBob{50%{transform:translateY(-10px)}}#tfx.tcLifted .tcHint{opacity:0;pointer-events:none}
-.tcClose{position:absolute;bottom:1.5vh;left:0;right:0;text-align:center;z-index:6;opacity:0;transition:opacity .6s 2s}#tfx.tcLifted .tcClose{opacity:1}`; document.head.appendChild(st); })();
+(function(){ const st=document.createElement("style"); st.textContent=`#tfx.tcOn{display:block;background:#000;overflow:hidden;cursor:default;touch-action:none}.tcCam{position:absolute;inset:0}.tcCrowd{position:absolute;inset:0;width:100%;height:100%}
+.tcBeam{animation:tcSw 7s ease-in-out infinite alternate;animation-delay:var(--d)}@keyframes tcSw{from{transform:rotate(calc(var(--a) - 6deg))}to{transform:rotate(calc(var(--a) + 6deg))}}
+.tcRow{animation:tcIdle 7s ease-in-out infinite;animation-delay:var(--d)}@keyframes tcIdle{0%,70%,100%{transform:translateY(0)}20%{transform:translateY(-1.5px)}40%{transform:translateY(.5px)}80%{transform:translateY(calc(var(--j) * -1.4))}88%{transform:translateY(0)}}#tfx.tcLifted .tcRow{animation:tcCheer .62s ease-in-out infinite;animation-delay:calc(var(--d) * .35)}@keyframes tcCheer{0%,100%{transform:translateY(0)}45%{transform:translateY(calc(var(--j) * -1.6))}}.tcPh{transform-box:fill-box;transform-origin:50% 100%}#tfx.tcLifted .tcPh{animation:tcTw 1.2s ease-in-out infinite,tcSway .9s ease-in-out infinite alternate}@keyframes tcSway{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}.tcPh{animation:tcTw 2.6s ease-in-out infinite;animation-delay:var(--d)}@keyframes tcTw{0%,100%{opacity:.1}50%{opacity:1}}.tcFlag{animation:tcWave 1.4s ease-in-out infinite alternate;animation-delay:var(--d)}@keyframes tcWave{from{transform:skewY(-6deg)}to{transform:skewY(6deg)}}.tcArmC{animation:tcCh 1.2s ease-in-out infinite alternate;animation-delay:var(--d)}@keyframes tcCh{from{opacity:.4}to{opacity:1}}
+.tcHaze{animation:tcHz 14s ease-in-out infinite alternate}@keyframes tcHz{to{transform:translateX(60px)}}
+#tfx.tcOn .tf2-pc{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}.tcFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:7}#tfx.tcBoom .tcFlash{animation:tcFl 1s ease-out}@keyframes tcFl{0%{opacity:.85}100%{opacity:0}}#tfx.tcBoom .tcCam{animation:tcShake .55s}#tfx.tcShk .tcCam{animation:tcShake .35s}@keyframes tcShake{10%,50%,90%{transform:translate(-6px,3px)}30%,70%{transform:translate(6px,-3px)}100%{transform:none}}
+#tfx.tcHasJb .tcTitle{display:none}#tfx.tcOn .tcTop{top:auto;bottom:1.6vh;left:2vw;right:auto;text-align:left}#tfx.tcOn .tcClose{left:auto;right:2vw;text-align:right}.tcJbBig{animation:tcJb 1.2s ease-in-out infinite alternate}@keyframes tcJb{from{opacity:.75}to{opacity:1}}.tcTop{position:absolute;top:2.5vh;left:0;right:0;text-align:center;z-index:5}.tcVen{color:#cbd5e1;font-size:13px;margin-top:4px;letter-spacing:.04em;text-shadow:0 2px 8px #000}
+.tcTitle{position:absolute;top:6.5vh;left:0;right:0;text-align:center;z-index:8;opacity:0;transform:translateY(-12px) scale(.96);transition:all .9s 1.1s;text-shadow:0 4px 30px rgba(0,0,0,.8)}#tfx.tcLifted .tcTitle{opacity:1;transform:none}
+.tcStage{position:absolute;left:50%;bottom:0;width:min(1400px,100vw);transform:translateX(-50%);height:70vh;z-index:3}
+.tcPed{position:absolute;left:50%;bottom:31vh;width:min(170px,22vw);height:5vh;transform:translateX(-50%);background:linear-gradient(180deg,#f3f4f6,#9ca3af 40%,#4b5563);border-radius:8px 8px 3px 3px;box-shadow:0 18px 40px rgba(0,0,0,.7),0 0 40px rgba(255,236,170,.25)}.tcPed i{position:absolute;left:8%;right:8%;top:22%;height:2px;background:rgba(255,255,255,.7)}
+.tcTro{position:absolute;z-index:2;will-change:left,top;filter:drop-shadow(0 0 30px rgba(255,220,140,.35))}.tcTro canvas,.tcTro svg{width:100%;height:100%}
+.tcTeam{position:absolute;left:0;right:0;bottom:-1vh;width:100%;height:44vh;overflow:visible}.tcFig{animation:tcIn .9s both}.tcFig:nth-child(2){animation-delay:.08s}.tcFig:nth-child(3){animation-delay:.16s}.tcFig:nth-child(4){animation-delay:.24s}.tcFig:nth-child(5){animation-delay:.32s}.tcFig:nth-child(6){animation-delay:.4s}@keyframes tcIn{from{opacity:0}}
+.tcHint{position:absolute;left:68%;top:46vh;transform:translateX(-50%);z-index:8;color:#fde68a;text-align:center;font-size:15px;text-shadow:0 2px 10px #000;transition:opacity .4s;display:flex;flex-direction:column;align-items:center;gap:6px}.tcHint .ghost{font-size:12px;padding:5px 12px;background:rgba(0,0,0,.4)}.tcArrow{font-size:40px;line-height:.6;animation:tcBob 1.1s ease-in-out infinite}@keyframes tcBob{50%{transform:translateY(-10px)}}#tfx.tcLifted .tcHint{opacity:0;pointer-events:none}
+.tcClose{position:absolute;bottom:1.2vh;left:0;right:0;text-align:center;z-index:8;opacity:0;transition:opacity .6s 2.5s}#tfx.tcLifted .tcClose{opacity:1}`; document.head.appendChild(st); })();
+
 function champSound(){ try{ const A=window.AudioContext||window.webkitAudioContext; if(!A) return; const c=new A(), t=c.currentTime, out=c.createGain(); out.gain.value=0.5; out.connect(c.destination);
     const note=(f,s,d,type,v)=>{ const o=c.createOscillator(), g=c.createGain(); o.type=type||"sawtooth"; o.frequency.value=f; const lp=c.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=2400;
       g.gain.setValueAtTime(0,t+s); g.gain.linearRampToValueAtTime(v||0.07,t+s+0.03); g.gain.exponentialRampToValueAtTime(0.0001,t+s+d); o.connect(lp).connect(g).connect(out); o.start(t+s); o.stop(t+s+d+0.05); };
@@ -8709,16 +8784,62 @@ function tenureByTeam(p){ const now=dateOfAbs(absNow()), nowM=now.getUTCFullYear
     const a=+m[1]*12+(m[2]?+m[2]-1:0); let b; if(m[3]) b=+m[3]*12+(m[4]?+m[4]-1:11); else if(m[5]) b=nowM; else b=a+11;
     const tm=m[6].replace(/\s*\(.*$/,"").trim(); if(!tm||/^(은퇴|Retired|引退|退役)$/.test(tm)) return; out[tm]=(out[tm]||0)+Math.max(0,b-a+1); });
   return out; }
-function jerseyNo(id){ return hash(id+"jn")%99+1; }
-function retNumCheck(id){ const p=P(id); if(!p||(G.retNum||[]).some(x=>x.id===id)) return; const tb=tenureByTeam(p); let best=null;
-  for(const k in tb) if(tb[k]>=72&&(!best||tb[k]>tb[best])) best=k; if(!best) return;
+/* v1.3.48 jersey numbers: the player's own pick (G.jnum) or an automatic one; on our club the automatic number skips
+   retired numbers and numbers a teammate already wears */
+function myRetNos(){ return new Set((G&&G.retNum||[]).filter(x=>x.tk===G.team||(!x.tk&&T(G.team)&&x.team===T(G.team).name)).map(x=>+x.no)); }
+function jerseyBase(id){ return hash(id+"jn")%99+1; }
+function jerseyNo(id){ if(G&&G.jnum&&G.jnum[id]!=null) return G.jnum[id]; let n=jerseyBase(id); try{ if(G&&G.roster&&G.roster.some(r=>r.id===id)){ const ret=myRetNos(), taken=new Set(G.roster.filter(r=>r.id!==id).map(r=>G.jnum&&G.jnum[r.id]!=null?G.jnum[r.id]:jerseyBase(r.id))); let g=0; while((ret.has(n)||taken.has(n))&&g++<100) n=n%99+1; } }catch(e){} return n; }
+function jerseyEdit(id){ const p=P(id); if(!p) return; const cur=jerseyNo(id), ret=myRetNos(), taken=new Set(G.roster.filter(r=>r.id!==id).map(r=>jerseyNo(r.id)));
+  const md=$("#md"); md.classList.remove("mdpv"); md.innerHTML=`<button class="x" onclick="closeM()">x</button><h2>${esc(p.name)} ${L("등번호","Jersey number")}</h2>
+   <p class="mute" style="font-size:12.5px">${L("0~99 중에서 고르세요. 팀 동료가 쓰는 번호와 영구결번은 쓸 수 없습니다.","Pick 0-99. Teammates' numbers and retired numbers are taken.")}</p>
+   <div style="display:flex;gap:8px;align-items:center;margin:10px 0"><input id="jnIn" type="number" min="0" max="99" value="${cur}" style="width:90px;font-size:22px;font-weight:800;text-align:center"><button class="go" onclick="jerseySet('${esc(id)}')">${L("지정","Set")}</button><button class="ghost" onclick="jerseySet('${esc(id)}',true)">${L("자동","Auto")}</button></div>
+   <div style="display:grid;grid-template-columns:repeat(10,1fr);gap:4px">${Array.from({length:100},(_,n)=>{ const r=ret.has(n), t=taken.has(n); return `<button class="sbtn" ${r||t?"disabled":""} style="padding:4px 0;${n===cur?"background:#f5c542;color:#111;":""}${r?"opacity:.35;text-decoration:line-through;":t?"opacity:.45;":""}" title="${r?L("영구결번","Retired"):t?L("팀 동료 사용 중","In use"):""}" onclick="$('#jnIn').value=${n}">${n}</button>`; }).join("")}</div>`;
+  $("#ov").classList.add("on"); }
+function jerseySet(id,auto){ G.jnum=G.jnum||{}; if(auto){ delete G.jnum[id]; } else { const n=Math.round(+$("#jnIn").value); if(!(n>=0&&n<=99)) return toast(L("0~99 사이 숫자를 넣어 주세요.","Enter 0-99."));
+    if(myRetNos().has(n)) return toast(L(`${n}번은 우리 구단 영구결번입니다.`,`No.${n} is retired.`)); const who=G.roster.find(r=>r.id!==id&&jerseyNo(r.id)===n); if(who) return toast(L(`${n}번은 ${P(who.id).name}이(가) 쓰고 있습니다.`,`${P(who.id).name} already wears ${n}.`)); G.jnum[id]=n; }
+  save(); closeM(); toast(L(`${P(id).name} 등번호 #${jerseyNo(id)}`,`${P(id).name} now wears #${jerseyNo(id)}`)); try{ openPlayer(id); }catch(e){} }
+function myYrs(id){ const g=((G&&G.myYrs&&G.myYrs[id])||[]).length; let c=0; try{ const tb=tenureByTeam(P(id)), nm=T(G.team).name.toLowerCase(); for(const k in tb) if(k.toLowerCase()===nm) c=Math.floor(tb[k]/12); }catch(e){} return Math.max(g,c); }
+function myTitlesWith(id){ const nm=(P(id)||{}).name; return (G.trophies||[]).filter(t=>(t.roster||[]).some(r=>r.name===nm)&&["M1","M2","CH","EW"].includes(t.kind)).length; }
+function retNumCheck(id){ const p=P(id); if(!p||(G.retNum||[]).some(x=>x.id===id)) return;
+  /* our club: 4+ seasons with us is automatic; 2+ seasons or an international title with us asks the head coach / GM */
+  const ys=myYrs(id), tw=myTitlesWith(id);
+  if(G.team&&(ys>=4||(ys>=3&&tw>=1))){ retNumPropose(id,ys); return; }
+  if(G.team&&(ys>=2||tw>=1)){ G.retAsk=(G.retAsk||[]).filter(x=>x!==id).concat([id]); G.brief=(G.brief||[]).concat([L(`${p.name}이(가) 은퇴했습니다. 구단 > 영구결번에서 등번호 ${jerseyNo(id)}번을 영구결번으로 지정할 수 있습니다.`,`${p.name} retired. You can retire his No.${jerseyNo(id)} in Club > Retired numbers.`)]); return; }
+  const tb=tenureByTeam(p); let best=null;
+  for(const k in tb) if(tb[k]>=48&&(!best||tb[k]>tb[best])) best=k; if(!best) return;
   const tk=(DB.teams.find(t=>t.name===best||t.name.toLowerCase()===best.toLowerCase())||{}).key||null;
   const rec={id,name:p.name,team:best,tk,yrs:Math.floor(tb[best]/12),no:jerseyNo(id),yr:G.sea?G.sea.yr:2027}; G.retNum=(G.retNum||[]).concat([rec]);
   const mine=tk&&tk===G.team; txNews(L(`${best}, ${p.name}의 등번호 ${rec.no}번 영구결번 지정 (${rec.yrs}년 헌신)`,`${best} retire ${p.name}'s No.${rec.no} after ${rec.yrs} years`,`${best}、${p.name}の背番号${rec.no}を永久欠番に (${rec.yrs}年在籍)`,`${best}宣布${p.name}的${rec.no}号球衣退役 (效力${rec.yrs}年)`));
   if(mine){ G.brief=(G.brief||[]).concat([L(`${p.name}의 등번호 ${rec.no}번이 우리 구단 영구결번이 됐습니다. ${rec.yrs}년 동안 함께했습니다. 트로피 전시장에 걸렸습니다.`,`${p.name}'s No.${rec.no} is retired by our club after ${rec.yrs} years. It now hangs in the trophy room.`,`${p.name}の背番号${rec.no}がクラブの永久欠番になりました (${rec.yrs}年在籍)。トロフィールームに飾られています。`,`${p.name}的${rec.no}号成为本队退役号码 (效力${rec.yrs}年)，已挂在奖杯陈列室。`)]); } }
+function retNumGive(id,tk,ys){ const p=P(id); if(!p||(G.retNum||[]).some(x=>x.id===id)) return; const rec={id,name:p.name,team:T(tk).name,tk,yrs:Math.max(1,ys||myYrs(id)),no:jerseyNo(id),yr:G.sea?G.sea.yr:2027,titles:myTitlesWith(id)};
+  G.retNum=(G.retNum||[]).concat([rec]); G.retAsk=(G.retAsk||[]).filter(x=>x!==id); try{ txNews(`${T(tk).name}, ${p.name}의 등번호 ${rec.no}번 영구결번 지정`); }catch(e){}
+  G.brief=(G.brief||[]).concat([L(`${p.name}의 등번호 ${rec.no}번이 우리 구단 영구결번이 됐습니다.`,`${p.name}'s No.${rec.no} is retired by our club.`)]); save(); if(!FAST) setTimeout(()=>retNumFX(rec),300); }
+/* v1.3.48 a number is only retired with the head coach's approval: in head-coach mode the front office asks you;
+   in GM mode the AI head coach answers */
+function retNumPropose(id,ys){ if((G.retNum||[]).some(x=>x.id===id)) return; if(isHC()){ G.retProp=(G.retProp||[]).filter(x=>x!==id).concat([id]); G.retAsk=(G.retAsk||[]).filter(x=>x!==id); G.brief=(G.brief||[]).concat([L(`[프런트] ${P(id).name}의 등번호 ${jerseyNo(id)}번 영구결번을 추진합니다. 감독님 결정을 기다립니다.`,`[Front office] We want to retire ${P(id).name}'s No.${jerseyNo(id)}. Your call, coach.`)]); return; }
+  retCoachAnswer(id,ys); }
+function retCoachAnswer(id,ys){ const c=(G.co&&G.coTeam&&G.co[G.coTeam[G.team]])||null, cn=c?c.n:L("감독","the coach"); ys=ys||myYrs(id); const ok=Math.random()<(ys>=4?0.95:ys>=3?0.85:0.7);
+  if(ok){ G.brief=(G.brief||[]).concat([L(`${cn} 감독이 ${P(id).name}의 영구결번에 동의했습니다.`,`${cn} approved retiring ${P(id).name}'s number.`)]); retNumGive(id,G.team,ys); }
+  else { G.retAsk=(G.retAsk||[]).filter(x=>x!==id).concat([id]); G.brief=(G.brief||[]).concat([L(`${cn} 감독이 ${P(id).name}의 영구결번에 반대했습니다. "아직 이른 것 같습니다." 나중에 다시 요청할 수 있습니다.`,`${cn} turned down retiring ${P(id).name}'s number for now.`)]); } save(); }
+function retNumAsk(id){ if(isHC()) return retNumGive(id,G.team); retCoachAnswer(id); try{ openSheet(curTab,true); }catch(e){} }
+function retPropOpen(){ const id=(G.retProp||[])[0]; if(!id||!P(id)) { G.retProp=(G.retProp||[]).slice(1); return; } const p=P(id), ys=myYrs(id), tw=myTitlesWith(id);
+  const md=$("#md"); md.classList.remove("mdpv"); md.innerHTML=`<div style="padding:22px 24px"><h2>${L("영구결번 승인 요청","Retire a number?")}</h2><p class="mute" style="font-size:12px">${L("프런트 → 감독","Front office → Head coach")}</p>
+   <p>${L(`${esc(p.name)}이(가) 은퇴했습니다. 우리 구단에서 ${ys}시즌${tw?`, 국제대회 우승 ${tw}회`:""}를 함께했습니다. 등번호 <b>${jerseyNo(id)}번</b>을 영구결번으로 지정할까요? 감독님이 허락하시면 앞으로 아무도 이 번호를 달 수 없습니다.`,`${esc(p.name)} retired after ${ys} seasons with us. Retire No.${jerseyNo(id)}?`)}</p>
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="ghost" onclick="retPropDo('${esc(id)}',false)">${L("보류","Not now")}</button><button class="go" onclick="retPropDo('${esc(id)}',true)">${L("허락","Approve")}</button></div></div>`;
+  $("#ov").classList.add("on"); }
+function retPropDo(id,ok){ G.retProp=(G.retProp||[]).filter(x=>x!==id); closeM(); if(ok) retNumGive(id,G.team); else { G.retAsk=(G.retAsk||[]).filter(x=>x!==id).concat([id]); G.brief=(G.brief||[]).concat([L(`${P(id).name}의 영구결번을 보류했습니다. 구단 탭에서 언제든 지정할 수 있습니다.`,`Held off on ${P(id).name}'s number.`)]); save(); } }
+function retNumCands(){ const ret=new Set(G.retired||[]); return [...new Set(Object.keys(G.myYrs||{}).concat((G.retAsk||[])))].filter(id=>ret.has(id)&&!(G.retNum||[]).some(x=>x.id===id)&&P(id)).sort((a,b)=>myYrs(b)-myYrs(a)); }
+function retNumFX(rec){ const tm=T(rec.tk)||T(G.team); let col="#ff4655"; try{ col=tColor(tm,null)||getComputedStyle(document.documentElement).getPropertyValue(`--${tm.region}`).trim()||col; }catch(e){}
+  const md=$("#md"); md.classList.add("mdpv"); md.style.setProperty("--c","#e8c547");
+  md.innerHTML=`<button class="x" onclick="closeM()">x</button><div class="rnFX"><div class="rnK">${L("영구결번식","JERSEY RETIREMENT")}</div>
+   <svg class="rnJ" viewBox="0 0 240 260"><path d="M60 20 L95 8 Q120 24 145 8 L180 20 L232 60 L206 104 L184 92 L184 250 L56 250 L56 92 L34 104 L8 60Z" fill="${col}" stroke="#e8c547" stroke-width="4"/><text x="120" y="88" text-anchor="middle" font-size="22" font-weight="900" fill="#fff" letter-spacing="2">${esc(String(rec.name).toUpperCase()).slice(0,12)}</text><text x="120" y="200" text-anchor="middle" font-size="100" font-weight="900" fill="#fff">${rec.no}</text></svg>
+   <h2>${esc(rec.name)} · #${rec.no}</h2><p class="mute">${esc(rec.team)} · ${rec.yrs}${L("시즌","seasons")}${rec.titles?` · ${L("국제대회 우승","intl titles")} ${rec.titles}`:""} · ${rec.yr}</p>
+   <p style="font-size:13px">${L(`앞으로 우리 구단에서 ${rec.no}번은 아무도 달 수 없습니다. 전시장과 구단 탭에 걸렸습니다.`,`No one at the club will wear ${rec.no} again.`)}</p></div>`;
+  $("#ov").classList.add("on"); }
 function retNumHTML(){ const mine=(G.retNum||[]).filter(x=>x.tk===G.team||(!x.tk&&x.team===T(G.team).name));
   return `<div class="sub" style="margin-top:18px">${L("영구결번","Retired numbers","永久欠番","退役号码")} | ${mine.length}</div>
-   <p class="mute" style="font-size:12px;margin-bottom:10px">${L("우리 구단에서 6년 이상 뛰고 은퇴한 선수의 등번호는 영구결번으로 걸립니다.","Players who spent 6+ years with us have their number retired when they retire.","6年以上在籍して引退した選手の背番号は永久欠番になります。","在本队效力6年以上后退役的选手，其号码将被退役。")}</p>
+   <p class="mute" style="font-size:12px;margin-bottom:10px">${L("우리 구단에서 4시즌 이상(국제대회 우승이 있으면 3시즌) 뛰고 은퇴하면 프런트가 영구결번을 추진하고, 감독의 허락을 받아야 확정됩니다. 2시즌 이상 뛰었거나 국제대회 우승을 함께한 선수는 아래에서 요청할 수 있습니다.","4+ seasons with us (3 with an international title): the front office proposes it and the head coach must approve. 2+ seasons or a title: request it below.")}</p>
+   ${(()=>{ const c=retNumCands(); return c.length?`<div style="margin-bottom:10px">${c.slice(0,8).map(id=>`<div style="display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid #232b3b;border-radius:8px;margin-bottom:5px"><b>#${jerseyNo(id)}</b><span>${esc(P(id).name)}</span><small class="mute">${myYrs(id)}${L("시즌","seasons")}${myTitlesWith(id)?` · ${L("국제 우승","intl")} ${myTitlesWith(id)}`:""}</small><button class="sbtn" style="margin-left:auto" onclick="retNumAsk('${esc(id)}');openSheet(curTab,true)">${isHC()?L("영구결번 지정","Retire number"):L("감독에게 영구결번 요청","Ask the coach")}</button></div>`).join("")}</div>`:""; })()}
    <div style="display:flex;flex-wrap:wrap;gap:10px">${mine.length?mine.map(x=>`<div style="border:1px solid #c9a227;border-radius:10px;padding:10px 14px;min-width:120px;text-align:center;background:linear-gradient(180deg,#1c1a12,#111)"><div style="font-family:Anton,Oswald,sans-serif;font-size:34px;color:#e8c547;line-height:1">${x.no}</div><div style="font-weight:700;margin-top:4px">${esc(x.name)}</div><small class="mute">${x.yrs}${L("년","y","年","年")} | ${x.yr}</small></div>`).join(""):`<span class="mute" style="font-size:12px">${L("아직 없습니다.","None yet.","まだありません。","还没有。")}</span>`}</div>`; }
 function carSrc(p){ if(!p||p.gen) return "gen"; if(p.tier===2) return p.name==="JaebiN"?"t2m":"t2"; return CAREER[p.name]&&!homoAlt(p)?"lq":""; }
 /* same handle, different person: the first entry keeps name-based career/age/avatar, the others use their own */
@@ -9804,7 +9925,7 @@ function openPlayer(id){
   const _e=expOf(p), _et=expTier(_e); let strip=chip(L("경험","Experience","経験","经验"),`${_e} ${_et.n}`,_et.c)+chip(L("언어","Language","言語","语言"),esc(langTag(id)))+(G&&milTag(id)?chip(L("병역","Service","兵役","兵役"),esc(milTag(id))):"");
   if(rr){ const m=morOf(rr), fs=fatState(Math.round(rr.fat||0));
     strip+=chip(L("사기","Morale","士気","士气"),`${m} ${morLabel(m)}`,morCol(m))+chip(L("컨디션","Condition","調子","状态"),rr.cond)+chip(L("피로","Fatigue","疲労","疲劳"),`${Math.round(rr.fat||0)} ${fs.t}`,fs.c)
-      +chip(L("연봉","Salary","年俸","年薪"),short(rr.salary||0))+chip(L("계약","Contract","契約","合同"),`${rr.years||0}${L("년","y","年","年")}`)+(()=>{ const h=hapOf(rr); return chip(L("만족도","Happiness"),`${h} ${hapLabel(h)}`,hapCol(h)); })()+(()=>{ const t=temperOf(rr.id), y=clubYears(rr.id); const pct=Math.round(dramaMul(rr.id)*100); return chip(L("성격","Temperament"),`${L(t.n,t.en)}${t.k!=="model"?` · ${L("말썽","drama")} ${pct}%`:""}${y?` · ${L(`구단 ${y}년`,`${y}y here`)}`:""}`,t.c); })()+(clauseTxt(rr)?chip(L("조항","Clauses"),clauseTxt(rr)):"")+(rr.treq==="ok"?chip(L("이적 요청","Transfer request"),L("수락됨","accepted"),"#FF4655"):""); }
+      +chip(L("연봉","Salary","年俸","年薪"),short(rr.salary||0))+chip(L("계약","Contract","契約","合同"),`${rr.years||0}${L("년","y","年","年")}`)+chip(L("등번호","No."),`#${jerseyNo(id)}`)+(()=>{ const h=hapOf(rr); return chip(L("만족도","Happiness"),`${h} ${hapLabel(h)}`,hapCol(h)); })()+(()=>{ const t=temperOf(rr.id), y=clubYears(rr.id); const pct=Math.round(dramaMul(rr.id)*100); return chip(L("성격","Temperament"),`${L(t.n,t.en)}${t.k!=="model"?` · ${L("말썽","drama")} ${pct}%`:""}${y?` · ${L(`구단 ${y}년`,`${y}y here`)}`:""}`,t.c); })()+(clauseTxt(rr)?chip(L("조항","Clauses"),clauseTxt(rr)):"")+(rr.treq==="ok"?chip(L("이적 요청","Transfer request"),L("수락됨","accepted"),"#FF4655"):""); }
   else if(signable) strip+=chip(L("희망 연봉","Asking","希望年俸","期望年薪"),`~${short(marketAsk(p))}`);
   /* ---------- attributes ---------- */
   const bars=Object.keys(ATTR).map(k=>{ const v=p.A[k]??0; return `<div class="pvbar"><span>${ATTR[k]}</span><div><i style="width:${v}%;background:${pvCol(v)}"></i></div><b style="color:${pvCol(v)}">${v}</b></div>`; }).join("");
@@ -9843,7 +9964,7 @@ function openPlayer(id){
     panel("cr",(titles?`<div class="pvsec">${titles}</div>`:"")+sec(L("경력","Career","経歴","经历"),car))+
     (G?panel("sc",`<div class="pvsec">${scoutBox(id)}</div>`):"");
   /* ---------- actions ---------- */
-  const acts=`${G?`<button class="ghost" onclick="openCompare(${mine?`'${esc(id)}',null`:`(G.roster.find(r=>P(r.id).role==='${p.role}')||G.roster[0]||{}).id,'${esc(id)}'`})">${L("선수 비교","Compare","選手比較","对比")}</button>`:""}${mine?`<button class="ghost" onclick="reSignId('${esc(id)}')">${L("재계약 제의","Offer extension","再契約","续约")}</button>`:""}${mine?retAdvBtn(id):""}${(()=>{ try{ return acDirBtn(id); }catch(e){ return ""; } })()}${mine&&!(G.tBlock||{})[id]?`<button class="ghost" onclick="listBlock('${esc(id)}')">${L("트레이드 시장에 내놓기","List for trade","トレード市場へ","挂牌交易")}</button>`:""}${tk&&tk!==G.team?`<button class="ghost" onclick="openRFA('${esc(id)}')">${L("이적 제안","Make a bid","移籍オファー","转会报价")}</button><button class="ghost" onclick="openTrade('${tk}','${esc(id)}')">${L("트레이드 문의","Ask for trade","トレード打診","询问交易")}</button>`:""}${G&&!mine?`<button class="ghost wbtn ${isWatched(id)?"on":""}" data-w="${esc(id)}" onclick="stoveWatch('${esc(id)}',event)">${isWatched(id)?L("찜 해제","Unwatch","ウォッチ解除","取消关注"):L("찜","Watch","ウォッチ","关注")}</button>`:""}${signable?`<button class="go cut" style="padding:10px 20px;font-size:14px" onclick="openNego('${esc(id)}')">${L("협상 시작","Negotiate","交渉開始","开始谈判")}</button>`:""}`;
+  const acts=`${G?`<button class="ghost" onclick="openCompare(${mine?`'${esc(id)}',null`:`(G.roster.find(r=>P(r.id).role==='${p.role}')||G.roster[0]||{}).id,'${esc(id)}'`})">${L("선수 비교","Compare","選手比較","对比")}</button>`:""}${mine?`<button class="ghost" onclick="jerseyEdit('${esc(id)}')">${L("등번호 지정","Set number")}</button>`:""}${mine?`<button class="ghost" onclick="reSignId('${esc(id)}')">${L("재계약 제의","Offer extension","再契約","续约")}</button>`:""}${mine?retAdvBtn(id):""}${(()=>{ try{ return acDirBtn(id); }catch(e){ return ""; } })()}${mine&&!(G.tBlock||{})[id]?`<button class="ghost" onclick="listBlock('${esc(id)}')">${L("트레이드 시장에 내놓기","List for trade","トレード市場へ","挂牌交易")}</button>`:""}${tk&&tk!==G.team?`<button class="ghost" onclick="openRFA('${esc(id)}')">${L("이적 제안","Make a bid","移籍オファー","转会报价")}</button><button class="ghost" onclick="openTrade('${tk}','${esc(id)}')">${L("트레이드 문의","Ask for trade","トレード打診","询问交易")}</button>`:""}${G&&!mine?`<button class="ghost wbtn ${isWatched(id)?"on":""}" data-w="${esc(id)}" onclick="stoveWatch('${esc(id)}',event)">${isWatched(id)?L("찜 해제","Unwatch","ウォッチ解除","取消关注"):L("찜","Watch","ウォッチ","关注")}</button>`:""}${signable?`<button class="go cut" style="padding:10px 20px;font-size:14px" onclick="openNego('${esc(id)}')">${L("협상 시작","Negotiate","交渉開始","开始谈判")}</button>`:""}`;
   $("#pmBox").classList.add("pv2");
   $("#pmBox").innerHTML=`<button class="x" onclick="closePM()">x</button>${hero}<div class="pvstrip">${strip}</div>
     <div class="pvtabs">${tabs.map(([t,n])=>`<button class="pvtab ${PV_TAB===t?"on":""}" data-t="${t}" onclick="pvTab('${t}')">${n}</button>`).join("")}</div>
@@ -10620,7 +10741,7 @@ function bgKey(ev){ return ev?ev.k+"|"+ev.c+"|"+ev.yr:"home"; }
 function bgSync(){ try{ if(bgKey(bgEv())!==window._bgK) drawBg(); }catch(e){} }
 
 /* ================= RENDER ================= */
-function weekly(){
+function weekly(){ try{ G.myYrs=G.myYrs||{}; const y=G.sea.yr; G.roster.forEach(r=>{ const a=G.myYrs[r.id]||(G.myYrs[r.id]=[]); if(!a.includes(y)) a.push(y); }); }catch(e){}
   const pay = G.roster.reduce((s,r)=>s+r.salary,0)/52;
   const coachPay = G.co&&myCoach()?Math.round(coSal(myCoach())/52):0;
   const staff = 18000+coachPay+Math.round(pcWeekCost()+acWeekCost()), facCost = (facLv('gear')+facLv('dorm')+facLv('lab')+facLv('scout')+facLv('promo'))*2500;
@@ -10710,6 +10831,7 @@ function renderDock(){
   $("#dock").innerHTML=DOCK.map(d=>`<button class="dk cut ${curTab===d.k?'on':''}" onclick="${d.k==='lobby'?'closeSheet()':`openSheet('${d.k}')`}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${d.svg}</svg>${d.n}${LANG==="ko"?`<small>${d.s}</small>`:""}</button>`).join("");
 }
 function renderAll(){ try{ amPaint(); }catch(e){} trackTeams(); if(FAST) return; bgSync(); renderTop(); renderRoster(); renderRight(); renderBrief(); renderGo(); renderDock(); renderTicker(); if(curTab!=="lobby") openSheet(curTab,true);
+  if((G.retProp||[]).length&&!FAST&&!G.pendingTrophy&&!$("#ov").classList.contains("on")) setTimeout(()=>{ if(G&&(G.retProp||[]).length&&!$("#ov").classList.contains("on")) retPropOpen(); },800);
   if(G.pendingTrophy&&!FAST&&!(typeof MX!=="undefined"&&MX)){ const id=G.pendingTrophy; G.pendingTrophy=null; setTimeout(()=>{ try{ trophyFX(id); }catch(e){} },400); }
   if(G.mEv&&!G.pendingTrophy&&!G.awardShow&&!$("#ov").classList.contains("on")) setTimeout(()=>{ if(G&&G.mEv&&!$("#ov").classList.contains("on")) openMEv(); },350);
   if(G.jobShow&&(G.jobs||[]).length&&!G.awardShow&&!G.pendingTrophy&&!G.mEv&&!$("#ov").classList.contains("on")) setTimeout(()=>{ if(G&&G.jobShow&&!$("#ov").classList.contains("on")) openJobs(); },700);
@@ -12581,7 +12703,7 @@ function evArcOpen(i,r){ const x=(G.evArc||[])[i]; if(!x) return; const regs=Obj
   $("#md").innerHTML=`<button class="x" onclick="closeM()">x</button><div class="hero"><div style="flex:1"><h2>${x.yr} ${esc(trText(x.n))}</h2>${regs.length>1?`<div class="seg" style="margin-top:8px">${regs.map(k=>`<button class="${k===r?"on":""}" onclick="evArcOpen(${i},'${k}')">${REG[k].n}</button>`).join("")}</div>`:""}</div></div>
     <div class="evArcBody">${x.h[r]||""}</div>`;
   $("#ov").classList.add("on"); }
-(function(){ const st=document.createElement("style"); st.textContent=`.evArc{display:flex;flex-direction:column;gap:8px}.calrow .arcok{cursor:pointer;text-decoration:underline;text-underline-offset:3px}.calrow .arcok:hover{filter:brightness(1.3)}.evY{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#141a25;border:1px solid #232b3b}.evY>b{font-family:Oswald,sans-serif;font-size:18px;min-width:52px}.evY>div{display:flex;flex-wrap:wrap;gap:6px}.evY .sbtn.intl{border-color:#f5c542!important;color:#f5c542!important}.metaBox{background:#10151f;border:1px solid #232b3b;border-radius:12px;padding:10px 12px;margin:8px 0 10px}.metaH{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:13px}.metaL{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px}.metaI{display:grid;grid-template-columns:18px 20px 1fr auto;grid-template-rows:auto auto;column-gap:6px;align-items:center;padding:5px 8px;border-radius:8px;background:#141a25;border:1px solid #232b3b;font-size:12.5px}.metaI.on{border-color:#7ee0b5}.metaN{grid-row:1/3;color:#8b93a7;font-weight:700}.metaT{grid-row:1/3;width:18px;height:18px;border-radius:4px;color:#111;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center}.metaI small{grid-column:3;color:#8b93a7;font-size:10.5px}.metaI em{grid-row:1/3;grid-column:4;font-style:normal;font-weight:800;color:#f5c542}.evY .sbtn.enc{border-color:#7ee0b5!important;color:#7ee0b5!important}
+(function(){ const st=document.createElement("style"); st.textContent=`.evArc{display:flex;flex-direction:column;gap:8px}.calrow .arcok{cursor:pointer;text-decoration:underline;text-underline-offset:3px}.calrow .arcok:hover{filter:brightness(1.3)}.evY{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#141a25;border:1px solid #232b3b}.evY>b{font-family:Oswald,sans-serif;font-size:18px;min-width:52px}.evY>div{display:flex;flex-wrap:wrap;gap:6px}.evY .sbtn.intl{border-color:#f5c542!important;color:#f5c542!important}.metaBox{background:#10151f;border:1px solid #232b3b;border-radius:12px;padding:10px 12px;margin:8px 0 10px}.metaH{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:13px}.metaL{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px}.metaI{display:grid;grid-template-columns:18px 20px 1fr auto;grid-template-rows:auto auto;column-gap:6px;align-items:center;padding:5px 8px;border-radius:8px;background:#141a25;border:1px solid #232b3b;font-size:12.5px}.metaI.on{border-color:#7ee0b5}.metaN{grid-row:1/3;color:#8b93a7;font-weight:700}.metaT{grid-row:1/3;width:18px;height:18px;border-radius:4px;color:#111;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center}.metaI small{grid-column:3;color:#8b93a7;font-size:10.5px}.metaI em{grid-row:1/3;grid-column:4;font-style:normal;font-weight:800;color:#f5c542}.rnFX{padding:24px;text-align:center;min-width:min(420px,90vw)}.rnK{font-size:12px;letter-spacing:.2em;color:#e8c547;font-weight:800}.rnJ{width:min(220px,50vw);margin:10px auto;display:block;animation:rnUp 1.6s cubic-bezier(.2,.9,.2,1) both;filter:drop-shadow(0 12px 30px rgba(0,0,0,.6))}@keyframes rnUp{from{transform:translateY(120px) scale(.8);opacity:0}}.evY .sbtn.enc{border-color:#7ee0b5!important;color:#7ee0b5!important}
 .evArcBody{padding:0 24px 22px;max-height:70vh;overflow:auto}#md:has(.evArcBody){max-width:min(1200px,96vw)!important;width:min(1200px,96vw)!important}`; document.head.appendChild(st); })();
 function advancePhase(){
   try{ evArchive(); }catch(e){ console.error(e); }
@@ -17726,7 +17848,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.3.47 「답답해서 내가하겠다」 · 12/10 23:17";
+const APP_VER="VCT MANAGE v1.3.48 「답답해서 내가하겠다」 · 12/11 08:44";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
