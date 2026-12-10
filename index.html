@@ -6947,7 +6947,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 .sub{font-weight:800!important;font-size:14px!important;color:#F1F4F8!important;letter-spacing:0!important}
 #goBtn{font-weight:900!important;letter-spacing:0!important;font-size:20px!important}
 .panel .ph h4{font-weight:800!important;letter-spacing:.12em!important}
-#bg{opacity:.85!important;filter:saturate(1.1) brightness(1.15)!important}#bgimg{opacity:.4!important;filter:none!important}body.hasBg #bg{display:none!important}body.hasBg #bgimg{display:block!important;opacity:.8!important;filter:brightness(.8)!important;z-index:0}
+#bg{opacity:.85!important;filter:saturate(1.1) brightness(1.15)!important}#bgimg{opacity:.4!important;filter:none!important}body.hasBg #bg{display:none!important}body.hasBg #bgimg{display:block!important;opacity:.8!important;filter:brightness(.8)!important;z-index:0}body.hasBg.evBg #bg{display:block!important}body.hasBg.evBg #bgimg{display:none!important}
 #lobby:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent,rgba(8,11,18,.55) 80%)}
 #top .emb{width:48px!important;height:48px!important;padding:5px;display:grid;place-items:center}
 #top .emb img{object-fit:contain!important;color:transparent;font-size:0}
@@ -10361,7 +10361,7 @@ function toast(m){ const t=$("#toast"); t.textContent=m; t.style.display="block"
 const starters = () => G.roster.slice(0,5);
 
 /* ================= BACKGROUND ================= */
-function drawBg(){ const ev=bgEv(); window._bgK=bgKey(ev); $("#bg").classList.toggle("city",!!ev); document.body.classList.toggle("ev-ms",!!ev&&ev.k!=="CH"&&ev.k!=="EW"); document.body.classList.toggle("ev-ch",!!ev&&(ev.k==="CH"||ev.k==="EW")); if(ev){ $("#bg").innerHTML=cityBg(ev); return; }
+function drawBg(){ const ev=bgEv(); window._bgK=bgKey(ev); $("#bg").classList.toggle("city",!!ev); document.body.classList.toggle("evBg",!!ev); document.body.classList.toggle("ev-ms",!!ev&&ev.k!=="CH"&&ev.k!=="EW"); document.body.classList.toggle("ev-ch",!!ev&&(ev.k==="CH"||ev.k==="EW")); if(ev){ $("#bg").innerHTML=cityBg(ev); return; }
   const c=getComputedStyle(document.documentElement).getPropertyValue(`--${T(G.team).region}`).trim();
   let bld=""; let x=0; let i=0;
   while(x<1600){ const w=40+hash("b"+i)%70, h=120+hash("h"+i)%300; bld+=`<rect x="${x}" y="${640-h}" width="${w}" height="${h}" fill="#0c1a28"/>`;
@@ -10494,7 +10494,7 @@ const CB_SPEC={
   "Berlin":{d:.6,f:c=>c.gate(560,140,120)+c.tv(820,450)},
   "Madrid":{d:.7,f:c=>c.dome(500,45,100)+c.kio(820)},
   "Istanbul":{d:.4,w:1,m:[[[0,600],[500,580],[1000,590],[1600,570]]],f:c=>c.mosque(800,1.2)},
-  "Dubai":{d:1,f:c=>c.burj(800,540)},
+  "Dubai":{d:1,f:c=>c.burj(800,540)},"Abu Dhabi":{d:1,f:c=>c.taper(620,70,420,0.12,24)+c.taper(980,60,380,0.12,20)},"Doha":{d:.9,f:c=>c.taper(760,64,460,0.18,22)+c.taper(1040,52,340,0.1,18)},
   "Barcelona":{d:.6,m:[[[0,570],[300,520],[600,590],[1600,600]]],f:c=>c.sagrada(800)},
   "Lisbon":{d:.4,w:1,m:[[[0,560],[300,520],[700,560],[1600,540]]],f:c=>c.bridge(700,1100,140,CBB-50,"#b5453a")},
   "Copenhagen":{d:.3,w:1,f:c=>c.gables(480,18,["#b35a39","#c4923a","#3a7089","#a3423a","#5f7f52","#bfae8f"])+c.spire(1250,20,220)},
@@ -12522,7 +12522,7 @@ function evArcOpen(i,r){ const x=(G.evArc||[])[i]; if(!x) return; const regs=Obj
   $("#md").innerHTML=`<button class="x" onclick="closeM()">x</button><div class="hero"><div style="flex:1"><h2>${x.yr} ${esc(trText(x.n))}</h2>${regs.length>1?`<div class="seg" style="margin-top:8px">${regs.map(k=>`<button class="${k===r?"on":""}" onclick="evArcOpen(${i},'${k}')">${REG[k].n}</button>`).join("")}</div>`:""}</div></div>
     <div class="evArcBody">${x.h[r]||""}</div>`;
   $("#ov").classList.add("on"); }
-(function(){ const st=document.createElement("style"); st.textContent=`.evArc{display:flex;flex-direction:column;gap:8px}.calrow .arcok{cursor:pointer;text-decoration:underline;text-underline-offset:3px}.calrow .arcok:hover{filter:brightness(1.3)}.evY{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#141a25;border:1px solid #232b3b}.evY>b{font-family:Oswald,sans-serif;font-size:18px;min-width:52px}.evY>div{display:flex;flex-wrap:wrap;gap:6px}.evY .sbtn.intl{border-color:#f5c542!important;color:#f5c542!important}.evY .sbtn.enc{border-color:#7ee0b5!important;color:#7ee0b5!important}
+(function(){ const st=document.createElement("style"); st.textContent=`.evArc{display:flex;flex-direction:column;gap:8px}.calrow .arcok{cursor:pointer;text-decoration:underline;text-underline-offset:3px}.calrow .arcok:hover{filter:brightness(1.3)}.evY{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#141a25;border:1px solid #232b3b}.evY>b{font-family:Oswald,sans-serif;font-size:18px;min-width:52px}.evY>div{display:flex;flex-wrap:wrap;gap:6px}.evY .sbtn.intl{border-color:#f5c542!important;color:#f5c542!important}.metaBox{background:#10151f;border:1px solid #232b3b;border-radius:12px;padding:10px 12px;margin:8px 0 10px}.metaH{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:13px}.metaL{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px}.metaI{display:grid;grid-template-columns:18px 20px 1fr auto;grid-template-rows:auto auto;column-gap:6px;align-items:center;padding:5px 8px;border-radius:8px;background:#141a25;border:1px solid #232b3b;font-size:12.5px}.metaI.on{border-color:#7ee0b5}.metaN{grid-row:1/3;color:#8b93a7;font-weight:700}.metaT{grid-row:1/3;width:18px;height:18px;border-radius:4px;color:#111;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center}.metaI small{grid-column:3;color:#8b93a7;font-size:10.5px}.metaI em{grid-row:1/3;grid-column:4;font-style:normal;font-weight:800;color:#f5c542}.evY .sbtn.enc{border-color:#7ee0b5!important;color:#7ee0b5!important}
 .evArcBody{padding:0 24px 22px;max-height:70vh;overflow:auto}#md:has(.evArcBody){max-width:min(1200px,96vw)!important;width:min(1200px,96vw)!important}`; document.head.appendChild(st); })();
 function advancePhase(){
   try{ evArchive(); }catch(e){ console.error(e); }
@@ -12759,6 +12759,37 @@ function seasonHTML(){
 }
 
 
+/* v1.3.44 pro meta per map: share of teams that picked the agent (vlr.gg via gametree.me, Champions 2026;
+   Bind and Corrode from Champions 2025 since they were barely played in 2026). Maps without recent pro data fall back
+   to the overall Champions 2026 rates (vct-reference.com). */
+const META_SRC={Summit:"Champions 2026",Abyss:"Champions 2026",Sunset:"Champions 2026",Lotus:"Champions 2026",Haven:"Champions 2026",Ascent:"Champions 2026",Split:"Champions 2026",Bind:"Champions 2025",Corrode:"Champions 2025",Pearl:"VCT 2026 EMEA Stage 1",Breeze:"VCT 2026 EMEA Stage 1",Fracture:"VCT 2026 EMEA Stage 1",Icebox:"VCT 2025 Stage 2"};
+const MAP_META={
+ Summit:[["Neon",68.2],["Fade",68.2],["Chamber",56.8],["Sage",43.2],["Harbor",36.4],["Omen",34.1]],
+ Abyss:[["Sova",66.7],["Harbor",54.2],["Yoru",45.8],["Waylay",45.8],["Astra",37.5],["Omen",25.0]],
+ Sunset:[["Omen",75.0],["Neon",59.4],["Fade",53.1],["Chamber",50.0],["Sage",25.0],["Cypher",25.0]],
+ Lotus:[["Omen",88.2],["Viper",67.6],["Fade",67.6],["Chamber",50.0],["Raze",44.1],["Neon",44.1],["Vyse",32.4]],
+ Haven:[["Neon",70.8],["Sova",66.7],["Omen",58.3],["Chamber",50.0],["Yoru",37.5],["Phoenix",37.5]],
+ Ascent:[["Omen",81.3],["Sova",81.3],["Chamber",43.8],["Cypher",37.5]],
+ Split:[["Viper",90.9],["Omen",81.8],["Neon",68.2],["Fade",63.6],["Yoru",54.5]],
+ Bind:[["Viper",87.5],["Brimstone",70.8],["Fade",70.8],["Yoru",70.8],["Raze",41.7],["Waylay",29.2]],
+ Corrode:[["Omen",73.3],["Viper",66.7],["Fade",56.7],["Waylay",46.7],["Yoru",40.0],["Vyse",36.7]],
+ /* last pro play of the out-of-pool maps (vlr.gg event agent pages) */
+ Pearl:[["Astra",100],["Neon",82],["Fade",68],["Cypher",46],["Phoenix",43],["Chamber",29],["Sova",25],["Waylay",21],["Tejo",18]],
+ Breeze:[["Sova",96],["Viper",92],["Neon",67],["Jett",50],["Kayo",46],["Omen",38],["Harbor",33]],
+ Fracture:[["Neon",80],["Fade",70],["Cypher",65],["Brimstone",65],["Raze",45],["Astra",30],["Breach",25]],
+ Icebox:[["Sova",93.5]]};
+const META_ALL={Omen:77.3,Neon:64.5,Chamber:51.7,Fade:51.2,Sova:39.5,Yoru:31.4,Viper:29.7,Sage:22.1,Cypher:21.5,Harbor:17.4,Phoenix:16.9,Raze:15.1,Waylay:12.8,Astra:10.5,Vyse:9.3,Jett:8.7,Skye:8.7,Kayo:4.1,Brimstone:2.3,Killjoy:2.3,Tejo:1.2,Breach:0.6,Deadlock:0.6,Veto:0.6};
+/* full ranking for a map: listed pro picks first, then every other agent by overall rate (scaled down) */
+function metaRank(m){ const L1=MAP_META[m]||[], seen=new Set(L1.map(x=>x[0])); const rest=DB.agents.map(a=>a[0]).filter(n=>!seen.has(n)).map(n=>[n,(META_ALL[n]||0)*(L1.length?0.35:1)]).sort((a,b)=>b[1]-a[1]);
+  return L1.map(x=>[x[0],x[1],1]).concat(rest.map(x=>[x[0],Math.round(x[1]*10)/10,0])); }
+function metaPct(m,agName){ const r=metaRank(m).find(x=>x[0]===agName); return r?r[1]:0; }
+function metaTier(v){ return v>=60?"S":v>=40?"A":v>=20?"B":v>=5?"C":"D"; }
+/* small match effect: a lineup built from the map's meta picks plays a little better (about -0.6 .. +1.2) */
+function metaFit(m,agIdx){ if(!m) return 0; const sum=agIdx.reduce((a,i)=>a+metaPct(m,(DB.agents[i]||[])[0]),0); return Math.max(-0.6,Math.min(1.2,(sum-150)/150)); }
+function metaHTML(m,used){ const R=metaRank(m), U=new Set((used||[]).map(i=>(DB.agents[i]||[])[0])); const col={S:"#ff4655",A:"#f5c542",B:"#7ee0b5",C:"#8b93a7",D:"#4b5262"};
+  return `<div class="metaBox"><div class="metaH"><b>${esc(m)} ${L("프로 메타 요원 순위","pro meta agent ranking")}</b><span class="mute">${META_SRC[m]?L(`${META_SRC[m]} 픽률 (팀 기준)`,`${META_SRC[m]} pick rate`):L("최근 공식전 데이터 없음, Champions 2026 전체 픽률 기준","No recent pro data, using overall Champions 2026 rates")}</span></div>
+    <div class="metaL">${R.slice(0,12).map((x,i)=>{ const t=metaTier(x[1]); const a=DB.agents.find(q=>q[0]===x[0]); return `<div class="metaI${U.has(x[0])?" on":""}"><span class="metaN">${i+1}</span><span class="metaT" style="background:${col[t]}">${t}</span><b>${a?esc(agNm(a)):esc(x[0])}</b><small>${a?ROLE[a[2]]?ROLE[a[2]].k:"":""}</small><em>${x[2]?x[1]+"%":"-"}</em></div>`; }).join("")}</div>
+    <p class="mute" style="font-size:11.5px;margin:6px 0 0">${L("S 60%↑ · A 40%↑ · B 20%↑. 초록 테두리는 지금 우리 조합에 들어간 요원. 메타 요원이 많을수록 경기에서 약간 유리합니다(숙련도가 우선).","S 60%+ · A 40%+ · B 20%+. Green = in our lineup. Meta picks give a small match edge; proficiency still matters more.")}</p></div>`; }
 /* ================= AGENT COMPS ================= */
 function compAuto(ids){
   const used=new Set(), out={};
@@ -12785,24 +12816,30 @@ function pasteTo(m){ const ids=starters().map(r=>r.id), clip=G.compClip.comp, ou
   G.comp=G.comp||{}; G.comp[m]=out; }
 function pasteComp(mode){ if(!G.compClip) return; if(mode==="all") MAPS.forEach(pasteTo); else pasteTo(compMap); save(); toast(mode==="all"?"모든 맵에 조합을 붙여넣었습니다.":`${compMap}에 조합을 붙여넣었습니다.`); openSheet(curTab,true); }
 function resetComp(){ G.comp=G.comp||{}; delete G.comp[compMap]; save(); openSheet(curTab,true); }
-function compBalance(agIdx){ const roles=new Set(agIdx.map(i=>DB.agents[i][2])); let v=0; if(!roles.has("controller")) v-=2.5; if(!roles.has("initiator")) v-=1.2; if(!roles.has("sentinel")) v-=1; if(!roles.has("duelist")) v-=0.8; if(roles.size===4) v+=1; return v; }
+/* v1.3.44 Viper as sentinel: in a double-controller comp with no sentinel, Viper plays the anchor/sentinel job
+   (walls + toxic lockdown of a site), as pros do on Breeze, Icebox and Bind */
+function viperSent(agIdx){ const vi=DB.agents.findIndex(a=>a[0]==="Viper"); if(vi<0||!agIdx.includes(vi)) return false; const r=agIdx.filter(i=>i!==vi).map(i=>DB.agents[i]&&DB.agents[i][2]); return r.includes("controller")&&!r.includes("sentinel"); }
+function agRoleIn(ag,agIdx){ if(ag==null||!DB.agents[ag]) return null; return DB.agents[ag][0]==="Viper"&&viperSent(agIdx)?"sentinel":DB.agents[ag][2]; }
+function agR(p){ return p&&p.agRole?p.agRole:(p&&p.ag!=null&&DB.agents[p.ag]?DB.agents[p.ag][2]:(p?p.role:null)); }
+function compBalance(agIdx){ const roles=new Set(agIdx.map(i=>agRoleIn(i,agIdx)).concat(viperSent(agIdx)?["controller"]:[])); let v=0; if(!roles.has("controller")) v-=2.5; if(!roles.has("initiator")) v-=1.2; if(!roles.has("sentinel")) v-=1; if(!roles.has("duelist")) v-=0.8; if(roles.size===4) v+=1; return v; }
 let compMap=null;
 function compHTML(){ 
   compMap=compMap||MAPS[0]; const ids=starters().map(r=>r.id); const c=myComp(compMap);
   const bal=compBalance(Object.values(c));
-  return `<div class="sub" style="margin-top:18px">맵별 요원 조합</div>
+  return `<div class="sub" style="margin-top:18px">맵별 요원 조합</div>${metaHTML(compMap,Object.values(c))}
   <div class="calrow">${MAPS.map(m=>`<span class="${m===compMap?"cur":""}" style="cursor:pointer" onclick="compMap='${m}';openSheet(curTab==='squad'?'squad':'tactic',true)">${m}</span>`).join("")}</div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><button class="sbtn" onclick="copyComp()">이 조합 복사</button><button class="sbtn" ${G.compClip?"":"disabled"} onclick="pasteComp('one')">${compMap}에 붙여넣기</button><button class="sbtn" ${G.compClip?"":"disabled"} onclick="pasteComp('all')">모든 맵에 붙여넣기</button><button class="sbtn red" onclick="resetComp()">${compMap} 자동 조합으로</button>${G.compClip?`<span class="mute" style="font-size:11px;align-self:center">복사됨: ${G.compClip.map} (${Object.values(G.compClip.comp).map(i=>agNm(DB.agents[i])).join(", ")})</span>`:""}</div>
   <table class="tbl"><tr><th>선수</th><th>포지션</th><th>요원</th><th>숙련도</th></tr>${ids.map(id=>{ const p=P(id), ag=c[id];
     const opts=p.prof.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]).map(([v,i])=>`<option value="${i}" ${i===ag?"selected":""}>${agNm(DB.agents[i])} (${v})</option>`).join("");
     return `<tr><td style="white-space:nowrap">${ricon(p.role,14)} <b>${esc(p.name)}</b></td><td>${ROLE[p.role].k}</td><td><select class="agsel" onchange="setAgent('${compMap}','${esc(id)}',this.value)">${opts}</select></td><td class="num" style="color:${p.prof[ag]>=75?"#22C55E":p.prof[ag]>=55?"#F59E0B":"#F87171"}">${p.prof[ag]}</td></tr>`; }).join("")||'<tr><td colspan="4" class="mute">주전이 없습니다.</td></tr>'}</table>
-  <p class="mute" style="font-size:12px;margin-top:6px">구성: ${Object.values(c).map(i=>agNm(DB.agents[i])).join(", ")} | ${bal>=1?'<span class="pos">역할 균형 좋음</span>':bal<=-2?'<span class="neg">전략가가 없거나 역할이 치우침</span>':'<span style="color:#F59E0B">보통</span>'}. 요원 숙련도와 역할 균형이 경기 중 교전력에 반영됩니다. 같은 요원은 한 명만 고를 수 있어서, 이미 쓰는 요원을 고르면 두 선수 요원이 서로 바뀝니다.</p>`;
+  <p class="mute" style="font-size:12px;margin-top:6px">구성: ${Object.values(c).map(i=>agNm(DB.agents[i])).join(", ")}${viperSent(Object.values(c))?' | <span style="color:#06B6D4">바이퍼 감시자 운용 (더블 전략가, 감시자 없음)</span>':""} | ${bal>=1?'<span class="pos">역할 균형 좋음</span>':bal<=-2?'<span class="neg">전략가가 없거나 역할이 치우침</span>':'<span style="color:#F59E0B">보통</span>'}. 요원 숙련도와 역할 균형이 경기 중 교전력에 반영됩니다. 같은 요원은 한 명만 고를 수 있어서, 이미 쓰는 요원을 고르면 두 선수 요원이 서로 바뀝니다.</p>`;
 }
 function applyAgents(){
   const mc=myComp(MX.map), oc=compAuto(MX.op.map(p=>p.id).filter(id=>DB.players[id]||(G.gen&&G.gen[id])));
   MX.me.forEach(p=>{ const pp=DB.players[p.id]||(G.gen&&G.gen[p.id]); const ag=mc[p.id]; p.ag=ag; p.agMod=pp&&ag!=null?(pp.prof[ag]-65)/8:-3; });
   MX.op.forEach(p=>{ const pp=DB.players[p.id]||(G.gen&&G.gen[p.id]); const ag=oc[p.id]; p.ag=ag; p.agMod=pp&&ag!=null?(pp.prof[ag]-65)/8:-3; });
-  MX.cb={me:compBalance(MX.me.map(p=>p.ag).filter(x=>x!=null)),op:compBalance(MX.op.map(p=>p.ag).filter(x=>x!=null))};
+  ["me","op"].forEach(sd=>{ const ags=MX[sd].map(p=>p.ag).filter(x=>x!=null); MX[sd].forEach(p=>{ p.agRole=agRoleIn(p.ag,ags); }); });
+  MX.cb={me:compBalance(MX.me.map(p=>p.ag).filter(x=>x!=null))+metaFit(MX.map,MX.me.map(p=>p.ag).filter(x=>x!=null)),op:compBalance(MX.op.map(p=>p.ag).filter(x=>x!=null))+metaFit(MX.map,MX.op.map(p=>p.ag).filter(x=>x!=null))};
 }
 /* ================= MAP VETO (VCT order) ================= */
 function aiPref(k,m){ return 40+hash(k+m)%45; }
@@ -13535,7 +13572,7 @@ function kitOf(ref){ const n=agEn(ref); return (KIT[n]||KIT_ROLE[ref.role]||KIT_
 function sklOf(ref){ const n=agEn(ref); return AGSK[n]?AGSK[n].map(x=>({k:x[0],n:x[1],f:x[2]||null,u:false})):kitOf(ref).map(k=>({k,n:null,f:null,u:false})); }
 /* hidden comp style: counts of tools decide what the team is good at */
 function styleOf(list){ const c={smoke:0,smoke1:0,flash:0,molly:0,recon:0,wall:0,trap:0,dash:0,duel:0,heal:0,stun:0,slow:0,tp:0,decoy:0}, r={duelist:0,initiator:0,controller:0,sentinel:0};
-  (list||[]).forEach(p=>{ kitOf(p).forEach(k=>c[k]=(c[k]||0)+1); const ro=p.ag!=null&&DB.agents[p.ag]?DB.agents[p.ag][2]:p.role; if(r[ro]!=null) r[ro]++; });
+  (list||[]).forEach(p=>{ kitOf(p).forEach(k=>c[k]=(c[k]||0)+1); const ro=agR(p); if(r[ro]!=null) r[ro]++; });
   c.flash+=c.stun*0.6+c.decoy*0.4; c.dash+=c.tp*0.8; c.molly+=c.slow*0.5;
   const all=r.duelist&&r.initiator&&r.controller&&r.sentinel, maxR=Math.max(r.duelist,r.initiator,r.controller,r.sentinel);
   const s={ dive:(c.dash*0.9+c.flash*0.3+r.duelist*0.6)/4,
@@ -14008,7 +14045,7 @@ function step(){
       l.alive=false; w.ref.k++; w.ref.mk++; l.ref.d++; l.ref.md++; onKill(R,w,l); try{ msKill(R,w,l); }catch(e){}
       if(dd.both){ w.alive=false; l.ref.k++; l.ref.mk++; w.ref.d++; w.ref.md++; onKill(R,l,w); try{ msKill(R,l,w); }catch(e){} MX.feed.unshift({w:l.ref.name,l:w.ref.name,team:l.team,wp:lw0}); }
       let ac=0; R.pl.filter(t=>t.alive&&t.team===w.team&&t!==w&&Math.max(Math.abs(t.x-l.x),Math.abs(t.y-l.y))<=8).sort(()=>Math.random()-0.5).forEach(t=>{
-        if(ac>=2) return; const pr=(AST_ROLE[t.ref.ag!=null?DB.agents[t.ref.ag][2]:t.ref.role]||0.3)*(0.6+(t.ref.apr||0.25))*(0.8+(t.ref.util||40)/200);
+        if(ac>=2) return; const pr=(AST_ROLE[agR(t.ref)]||0.3)*(0.6+(t.ref.apr||0.25))*(0.8+(t.ref.util||40)/200);
         if(Math.random()<pr){ t.ref.a++; t.ref.ma++; ac++; try{ msAssist(R,t); }catch(e){} } });
       R.shots.push({t:R.tick,a:[w.x,w.y],b:[l.x,l.y],team:w.team});
       MX.feed.unshift({w:w.ref.name,l:l.ref.name,team:w.team,wp:kw}); MX.feed=MX.feed.slice(0,6);
@@ -14182,8 +14219,8 @@ function tacTerrain(){ const name=MX.map||MX.maps[MX.mi]||MAPS[0]; if(MAPTER[nam
   T0.big=(M.spd||1)>=1.25; T0.tp=!!(M.tp&&Object.keys(M.tp).length); T0.mid=!!sp.lanes.Mid; T0.note=sp.note||"";
   return MAPTER[name]=T0; }
 function opComp(){ const ops=MX.op||[]; let ags=ops.map(p=>p.ag); if(ags.some(a=>a==null)){ try{ const c=compAuto(ops.map(p=>p.id).filter(id=>DB.players[id]||(G.gen&&G.gen[id]))); ags=ops.map(p=>p.ag!=null?p.ag:c[p.id]); }catch(e){} }
-  const roles={duelist:0,initiator:0,controller:0,sentinel:0}; ags.forEach(a=>{ const r=a!=null&&DB.agents[a]?DB.agents[a][2]:null; if(r&&roles[r]!=null) roles[r]++; });
-  return {ags:ags.filter(a=>a!=null),roles}; }
+  const roles={duelist:0,initiator:0,controller:0,sentinel:0}; const A2=ags.filter(a=>a!=null); ags.forEach(a=>{ const r=agRoleIn(a,A2); if(r&&roles[r]!=null) roles[r]++; });
+  return {ags:A2,roles}; }
 /* what we have seen the opponent do (kept across the maps of a series) */
 function scoutNote(R){ MX.scout=MX.scout||{def:{},atk:{},n:0}; const S=MX.scout;
   if(R.atkTeam==="me"){ Object.entries(R.dp.dist||{}).forEach(([k,n])=>S.def[k]=(S.def[k]||0)+n); S.n++; }
@@ -14645,7 +14682,7 @@ function draw(a){
   c.lineWidth=1; c.font="600 9px Inter, sans-serif";
   R.pl.forEach(p=>{ const [x,y]=ppos(M,p,a);
     if(!p.alive){ c.strokeStyle="rgba(163,163,163,.6)"; c.beginPath(); c.moveTo(x-5,y-5); c.lineTo(x+5,y+5); c.moveTo(x+5,y-5); c.lineTo(x-5,y+5); c.stroke(); return; }
-    { const an=agEn(p.ref), ro=p.ref.ag!=null&&DB.agents[p.ref.ag]?DB.agents[p.ref.ag][2]:p.ref.role, rc={duelist:"#F97316",initiator:"#22C55E",controller:"#A855F7",sentinel:"#06B6D4"}[ro]||"#9CA3AF";
+    { const an=agEn(p.ref), ro=agR(p.ref), rc={duelist:"#F97316",initiator:"#22C55E",controller:"#A855F7",sentinel:"#06B6D4"}[ro]||"#9CA3AF";
       c.fillStyle=p.team==="me"?"#B91C1C":"#1D4ED8"; c.beginPath(); c.arc(x,y,8,0,Math.PI*2); c.fill(); c.lineWidth=2; c.strokeStyle=rc; c.stroke(); c.lineWidth=1;
       c.strokeStyle=p.side==="atk"?"#F5F5F5":"#0A0A0A"; c.beginPath(); c.arc(x,y,9.6,0,Math.PI*2); c.stroke();
       if(p.rev>R.tick){ const on=Math.floor(Date.now()/140)%2===0, rc2=p.team==="me"?"250,224,70":"59,130,246"; c.strokeStyle=`rgba(${rc2},${on?1:0.25})`; c.lineWidth=on?3:2; c.beginPath(); c.arc(x,y,on?11:10,0,Math.PI*2); c.stroke(); c.lineWidth=1; }
@@ -14711,7 +14748,7 @@ function tColor(t,fb,cb){ const k=t&&t.key; if(!k||!t.logo) return fb; if(TCOLC[
 function bcColors(){ const a=$("#bcL"), b=$("#bcR"); if(a) a.style.setProperty("--tc",tColor(T(G.team),"#ff4655",bcColors)); if(b) b.style.setProperty("--tc",tColor(T(MX.o),"#3b82f6",bcColors)); }
 function bcPhoto(p){ MX._phc=MX._phc||{}; if(MX._phc[p.id]!=null) return MX._phc[p.id]; let u=""; try{ const q=P(p.id); const k=q?avKey(q):p.name; if(PHOTO_N[k]) u=PHOTO_N[k]; }catch(e){} MX._phc[p.id]=u; return u; }
 function bcClock(left,plant){ const el=$("#mtClock"); if(!el) return; const sec=Math.max(0,Math.ceil(left*0.87)); el.innerHTML=(plant?"💣 ":"")+Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0"); const m=$("#bcMid"); if(m) m.classList.toggle("spk",!!plant); }
-function bcCard(p,pl){ const ro=p.ag!=null&&DB.agents[p.ag]?DB.agents[p.ag][2]:p.role, alive=pl?pl.alive:true, hp=pl?Math.max(0,Math.round(pl.hp==null?100:pl.hp)):100, ph=bcPhoto(p);
+function bcCard(p,pl){ const ro=agR(p), alive=pl?pl.alive:true, hp=pl?Math.max(0,Math.round(pl.hp==null?100:pl.hp)):100, ph=bcPhoto(p);
   const u=Math.min(ULT_NEED,(MX.ult||{})[p.id]||0), ult=`<span class="bpUlt ${u>=ULT_NEED?"rdy":""}" title="${L("궁극기","Ultimate")} ${u}/${ULT_NEED}">${Array.from({length:ULT_NEED},(_,i)=>`<i class="${i<u?"on":""}"></i>`).join("")}</span>`;
   const wp=(WPN[wpnOf(p)]||WPN.classic).n, ar=p.ar?`<span class="bpAr">${armIcon(p.ar,14)}</span>`:"";
   return `<div class="bp ${alive?"":"dead"}"><div class="bpPh">${ph?`<img src="${ph}" alt="">`:""}${ricon(ro,ph?12:22)}</div><div class="bpMain">
@@ -15178,10 +15215,10 @@ function tradeOffersTick(newWeek){
 function offerHTML(){
   const OL=(G.tOffers||[]);
   const my=T(G.team).region;
-  const clubs=DB.teams.filter(t=>t.key!==G.team).sort((a,b)=>((b.region===my)-(a.region===my))||a.name.localeCompare(b.name));
+  /* v1.3.44 VCT partner clubs first, A-Z, then the rest A-Z */ const clubs=DB.teams.filter(t=>t.key!==G.team&&!(typeof GONE_T!=="undefined"&&GONE_T[t.key])).sort((a,b)=>((!!b.partner)-(!!a.partner))||a.name.localeCompare(b.name,"en",{sensitivity:"base"}));
   const nb=Object.keys(G.tBlock||{}).length;
   return `<details class="fold" ${OL.length||mOpen?"open":""} ontoggle="mOpen=this.open"><summary><b>트레이드</b><span class="fsum">받은 제의 ${OL.length}건${nb?` | 시장에 올린 선수 ${nb}명`:""}</span><span class="fbtn">열기</span></summary><div style="line-height:1.7"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>구단 간 트레이드</b>
-    <select id="trTeam" style="background:#111;color:#eee;border:1px solid var(--line);padding:4px 6px">${clubs.map(t=>`<option value="${t.key}">${esc(t.name)} (${REG[t.region].n})</option>`).join("")}</select>
+    <select id="trTeam" style="background:#111;color:#eee;border:1px solid var(--line);padding:4px 6px"><optgroup label="VCT (1부)">${clubs.filter(t=>t.partner).map(t=>`<option value="${t.key}">${esc(t.name)} (${REG[t.region].n})</option>`).join("")}</optgroup><optgroup label="${L("챌린저스·2부","Challengers / Tier 2")}">${clubs.filter(t=>!t.partner).map(t=>`<option value="${t.key}">${esc(t.name)} (${REG[t.region].n})</option>`).join("")}</optgroup></select>
     <button class="sbtn" onclick="openTrade($('#trTeam').value)">트레이드 협상</button>
     <span class="mute" style="font-size:12px">${L(`다른 구단 선수 정보 창에서도 "트레이드 문의"를 누를 수 있습니다.`,`You can also press "Ask about trade" in another club's player card.`,`他クラブの選手情報からも「トレード打診」ができます。`,`也可以在其他战队选手信息中点"询问交易"。`)}</span></div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><b>트레이드 시장 (역제의 받기)</b>
@@ -17630,7 +17667,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.3.43 「답답해서 내가하겠다」 · 12/10 20:16";
+const APP_VER="VCT MANAGE v1.3.44 「답답해서 내가하겠다」 · 12/10 20:45";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
