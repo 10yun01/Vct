@@ -6947,7 +6947,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 .sub{font-weight:800!important;font-size:14px!important;color:#F1F4F8!important;letter-spacing:0!important}
 #goBtn{font-weight:900!important;letter-spacing:0!important;font-size:20px!important}
 .panel .ph h4{font-weight:800!important;letter-spacing:.12em!important}
-#bg{opacity:.85!important;filter:saturate(1.1) brightness(1.15)!important}#bgimg{opacity:.4!important;filter:none!important}
+#bg{opacity:.85!important;filter:saturate(1.1) brightness(1.15)!important}#bgimg{opacity:.4!important;filter:none!important}body.hasBg #bg{display:none!important}body.hasBg #bgimg{display:block!important;opacity:.8!important;filter:brightness(.8)!important;z-index:0}
 #lobby:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent,rgba(8,11,18,.55) 80%)}
 #top .emb{width:48px!important;height:48px!important;padding:5px;display:grid;place-items:center}
 #top .emb img{object-fit:contain!important;color:transparent;font-size:0}
@@ -11776,8 +11776,12 @@ function openSettings(){
 }
 function closeSettings(){ $("#st").classList.remove("on"); }
 $("#st").addEventListener("click",e=>{ if(e.target.id==="st") closeSettings(); });
-$("#bgFile").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ const el=$("#bgimg"); el.style.backgroundImage=`url(${rd.result})`; el.style.display="block"; try{localStorage.setItem("vctmgr_bg",rd.result);}catch(err){} toast("배경을 바꿨습니다."); }; rd.readAsDataURL(f); };
-function resetBg(){ $("#bgimg").style.display="none"; try{localStorage.removeItem("vctmgr_bg");}catch(e){} toast("기본 배경으로 돌아갔습니다."); }
+/* v1.3.41 custom background: shrink to a JPEG that fits storage, hide the office illustration, show the image clearly */
+function applyBg(url){ const el=$("#bgimg"); if(!el) return; if(url){ el.style.backgroundImage=`url(${url})`; el.style.display="block"; document.body.classList.add("hasBg"); } else { el.style.backgroundImage=""; el.style.display="none"; document.body.classList.remove("hasBg"); } }
+$("#bgFile").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ const img=new Image(); img.onload=()=>{ const M=1920, sc=Math.min(1,M/Math.max(img.width,img.height)); const c=document.createElement("canvas"); c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc); c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      let url=c.toDataURL("image/jpeg",0.82); if(url.length>2600000) url=c.toDataURL("image/jpeg",0.6); applyBg(url); let ok=true; try{ localStorage.setItem("vctmgr_bg",url); }catch(err){ ok=false; } toast(ok?"배경을 바꿨습니다.":"배경을 바꿨지만 저장 공간이 부족해 다음 실행 때는 유지되지 않습니다."); e.target.value=""; };
+    img.onerror=()=>toast("이 이미지는 열 수 없습니다. JPG나 PNG로 다시 시도해 주세요."); img.src=rd.result; }; rd.readAsDataURL(f); };
+function resetBg(){ applyBg(null); try{localStorage.removeItem("vctmgr_bg");}catch(e){} toast("기본 배경으로 돌아갔습니다."); }
 function quit(){ try{ document.body.classList.remove("ev-ms","ev-ch"); window._bgK=null; }catch(e){} try{ setTimeout(()=>{ try{ modeRefresh(); }catch(e){} },50); }catch(e){} try{ if(typeof MX!=="undefined"&&MX){ if(MX.raf){ cancelAnimationFrame(MX.raf); MX.raf=null; } MX.R=null; MX.paused=true; } const mt=document.getElementById("mt"); if(mt) mt.classList.remove("on"); }catch(e){} try{ bigDel(slotKey(SLOT)); bigDel(slotKey(SLOT)+"_bak"); localStorage.removeItem(slotKey(SLOT)+"_m"); }catch(e){} G=null; closeSettings(); closeSheet(); $("#lobby").style.display="none"; $("#select").style.display="block"; document.title="VCT MANAGE"; renderSlots(); document.body.classList.remove("pm"); try{ if(CUST_APPLIED) custReset(); }catch(e){} try{ modeOpen(); }catch(e){ console.error(e); } toast(L("처음부터 시작합니다. 모드를 고르세요.","Starting over. Choose a mode.","最初から始めます。","重新开始，请选择模式。")); }
 
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ closeM(); closePM(); if(NG) closeNego(); closeSettings(); if(G) closeSheet(); } });
@@ -17139,7 +17143,7 @@ idbReady(()=>{ try{
     else { const bad=SLOT; let free=0; for(let i=1;i<=3;i++) if(!bigGet(slotKey(i))){ free=i; break; } if(free) SLOT=free;
       setTimeout(()=>errBox(L(`슬롯 ${bad} 저장을 불러오지 못했습니다. 저장 파일은 지우지 않고 남겨 두었습니다.${free?` 새 게임은 빈 슬롯 ${free}에 저장됩니다.`:" 새 게임을 시작하면 이 슬롯을 덮어쓰니, 다른 슬롯을 먼저 비워 주세요."}`,`Couldn't load slot ${bad}. The save was kept.${free?` A new game will go to empty slot ${free}.`:""}`,`スロット${bad}を読み込めませんでした。セーブは残しています。`,`无法读取存档${bad}，存档已保留。`),LOAD_ERR),700); } }
   renderSlots(); if(!G&&scr!=="select") modeOpen();
-  const bg=localStorage.getItem("vctmgr_bg"); if(bg){ const el=$("#bgimg"); el.style.backgroundImage=`url(${bg})`; el.style.display="block"; }
+  const bg=localStorage.getItem("vctmgr_bg"); if(bg){ applyBg(bg); }
 }catch(e){ console.error(e); setTimeout(()=>toast("저장 데이터를 불러오다 문제가 생겼습니다: "+(e&&e.message||e)),500); } });
 
 /* iOS Safari: rapid taps (e.g. mental coaching) must not trigger double-tap zoom; keep the second tap as a click */
@@ -17610,7 +17614,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.3.40 「답답해서 내가하겠다」 · 12/10 15:12";
+const APP_VER="VCT MANAGE v1.3.41 「답답해서 내가하겠다」 · 12/10 15:23";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
