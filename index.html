@@ -17681,7 +17681,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.3.45 「답답해서 내가하겠다」 · 12/10 22:34";
+const APP_VER="VCT MANAGE v1.3.46 「답답해서 내가하겠다」 · 12/10 23:07";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
@@ -18617,11 +18617,16 @@ function glRender(){ if(!glOn()) return; document.body.classList.toggle("lobbyVi
 function glPlace(){ const el=$("#glance"); if(!el) return; const tk=$("#ticker"), tp=$("#top"), dk=$("#dock");
   let top=tp?tp.getBoundingClientRect().bottom:70; if(tk){ const r=tk.getBoundingClientRect(); if(r.top<window.innerHeight/2&&r.height) top=Math.max(top,r.bottom); }
   let bot=8; if(dk){ const r=dk.getBoundingClientRect(); if(r.height) bot=window.innerHeight-r.top+8; } if(tk){ const r=tk.getBoundingClientRect(); if(r.top>window.innerHeight/2&&r.height) bot=Math.max(bot,window.innerHeight-r.top+8); }
+  /* v1.3.46 coming back from a long sheet (tactics) the page could be left scrolled, putting the dock off-screen and
+     the lobby half way down: clamp to sane values */
+  const dh=dk&&dk.offsetHeight?dk.offsetHeight:0; if(dk&&(dk.getBoundingClientRect().top>window.innerHeight||dk.getBoundingClientRect().bottom<0)) bot=dh+16;
+  bot=Math.max(8,Math.min(bot,Math.max(160,dh+60))); top=Math.max(40,Math.min(top,180));
   el.style.top=(top+10)+"px"; el.style.bottom=bot+"px"; }
+function lobbyReset(){ try{ window.scrollTo(0,0); if(document.scrollingElement) document.scrollingElement.scrollTop=0; document.body.scrollTop=0; const lb=$("#lobby"); if(lb) lb.scrollTop=0; }catch(e){} try{ glPlace(); }catch(e){} }
 window.addEventListener("resize",()=>{ try{ glPlace(); }catch(e){} });
 (function(){
   const _os=openSheet; openSheet=function(){ const r=_os.apply(this,arguments); document.body.classList.remove("lobbyView"); return r; };
-  const _cls=closeSheet; closeSheet=function(){ const r=_cls.apply(this,arguments); try{ if(G) document.body.classList.add("lobbyView"); }catch(e){} return r; };
+  const _cls=closeSheet; closeSheet=function(){ const r=_cls.apply(this,arguments); try{ if(G) document.body.classList.add("lobbyView"); }catch(e){} lobbyReset(); setTimeout(lobbyReset,60); setTimeout(lobbyReset,350); return r; };
   const _ra=renderAll; renderAll=function(){ const r=_ra.apply(this,arguments); try{ if(!FAST) glRender(); }catch(e){ console.error(e); } return r; };
   const _tu=TUTS; TUTS=function(){ const t=_tu.apply(this,arguments); if(!glOn()) return t; const map={"#goBtn":"#glGo","#left":"#glTiles","#right":"#glTiles","#brief":".glToday","#cal":".glTL","#sponsors":"#glTiles","#fac":"#glTiles","#autoBtn":".glAuto","#tFat":"#glTiles"};
     return t.map(s=>s&&s.sel&&map[s.sel]?Object.assign({},s,{sel:map[s.sel]}):s); };
