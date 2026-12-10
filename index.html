@@ -8503,6 +8503,9 @@ for(const id in A_FIX){ const p=DB.players[id]; if(p&&p.A) Object.assign(p.A,A_F
 /* v1.3.42 well-known in-game leaders get game sense well above the VCT average (~38); hand-set players above are left alone */
 const IGL_MIN={ShahZaM:78,"T2:Redgar":78,ANGE1:82,Boostio:76,stax:80,Mazino:80,kiNgg:82,"T2:Laz":78,"S1:Zest@PA":74,Ethan:82,johnqt:80,Jamppi:76,erde:76,xavi8k:74,SiuFatBB:74,crazyguy:74,valyn:84,f0rsakeN:78,WsLeo:72,nephh:72};
 for(const id in IGL_MIN){ const p=DB.players[id]; if(p&&p.A&&!A_FIX[id]) p.A.iq=Math.max(p.A.iq||0,IGL_MIN[id]); }
+/* v1.3.43 retired in real life (Zest, Redgar, Laz); ANGE1 exists only as a coach */
+const FORCE_RET=["S1:Zest@PA","T2:Redgar","T2:Laz","ANGE1"];
+FORCE_RET.forEach(id=>{ const p=DB.players[id]; if(p){ p.status="RET"; p.tkey=null; } });
 /* OVR overrides: detailed stats scale with the OVR change */
 const OVR_FIX={TenZ:75,starxo:77};
 for(const id in OVR_FIX){ const p=DB.players[id]; if(!p||!p.ovr) continue; const nv=OVR_FIX[id], d=nv-p.ovr, k=nv/p.ovr; if(!d) continue; p.ovr=nv;
@@ -10054,6 +10057,7 @@ function tryLoad(n){ LOAD_ERR=null; for(const key of [slotKey(n),slotKey(n)+"_ba
       if(g.rosters) for(const k in g.rosters) g.rosters[k]=g.rosters[k].filter(id=>!bad.has(id)); if(g.roster) g.roster=g.roster.filter(r=>!bad.has(r.id));
       ["signedElsewhere","retired","pcs","pcOff"].forEach(f=>{ if(Array.isArray(g[f])) g[f]=g[f].filter(id=>!bad.has(id)); });
       if(g.oq) for(const r in g.oq) g.oq[r]=g.oq[r].filter(k=>!BANNED_T.includes(k)); if(g.acad&&g.acad.ros) g.acad.ros=g.acad.ros.filter(id=>!bad.has(id)); }catch(e){ console.error(e); } }
+    if(g){ try{ g.retired=g.retired||[]; FORCE_RET.forEach(id=>{ if(g.rosters) for(const k in g.rosters) g.rosters[k]=g.rosters[k].filter(x=>x!==id); if(g.roster) g.roster=g.roster.filter(r=>r.id!==id); if(!g.retired.includes(id)) g.retired.push(id); }); }catch(e){} }
     if(!g||!(g.v===3||g.v===4)||!T(g.team)) continue;
     if(g.t2lg||T(g.team).t2){ LOAD_ERR=new Error(L("2부 리그 팀 저장은 이 버전에서 불러올 수 없습니다.","Tier-2 club saves are not supported in this version.","2部リーグのセーブはこの版では読み込めません。","此版本不支持次级联赛存档。")); continue; }
     try{ G=g; initWorld(); G.v=4; if(key.endsWith("_bak")) setTimeout(()=>toast(L("최근 저장이 손상돼 직전 백업(지난주 저장)을 불러왔습니다.","The latest save was damaged, so the previous backup was loaded.","最新のセーブが壊れていたため、直前のバックアップを読み込みました。","最新存档损坏，已读取上一份备份。")),600); return true; }
@@ -15067,6 +15071,7 @@ function enforceNatRule(){ if(!G||!G.rosters) return; let taken=null;
     if(ids.join()!==G.rosters[k].join()){ G.rosters[k]=ids; } } }
 function myNatWarn(){ if(!G||!G.team) return null; const ids=G.roster.map(r=>r.id), k=G.team, l=ids.filter(id=>isLocalFor(P(id),k)).length; const i=ids.length-l; return (i>2||l<3)?{l,i}:null; }
 function sanitizeRosters(){ if(!G||!G.roster) return; try{ aiTrimRosters(); }catch(e){}
+  try{ G.retired=G.retired||[]; FORCE_RET.forEach(id=>{ if(!DB.players[id]) return; for(const k in G.rosters) if(G.rosters[k].includes(id)) G.rosters[k]=G.rosters[k].filter(x=>x!==id); if(G.roster.some(r=>r.id===id)) G.roster=G.roster.filter(r=>r.id!==id); if(!G.retired.includes(id)) G.retired.push(id); }); }catch(e){}
   const seen=new Set(); G.roster=G.roster.filter(r=>r&&r.id&&!seen.has(r.id)&&seen.add(r.id));
   const lastTo={}; (G.trades||[]).forEach(t=>{ (t.mine||[]).forEach(id=>lastTo[id]=t.k); (t.theirs||[]).forEach(id=>lastTo[id]=G.team); });
   const where={}; for(const k in (G.rosters||{})) G.rosters[k].forEach(id=>(where[id]=where[id]||[]).push(k));
@@ -17625,7 +17630,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.3.42 「답답해서 내가하겠다」 · 12/10 20:11";
+const APP_VER="VCT MANAGE v1.3.43 「답답해서 내가하겠다」 · 12/10 20:16";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
