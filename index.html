@@ -10741,7 +10741,7 @@ function bgKey(ev){ return ev?ev.k+"|"+ev.c+"|"+ev.yr:"home"; }
 function bgSync(){ try{ if(bgKey(bgEv())!==window._bgK) drawBg(); }catch(e){} }
 
 /* ================= RENDER ================= */
-function weekly(){ try{ G.myYrs=G.myYrs||{}; const y=G.sea.yr; G.roster.forEach(r=>{ const a=G.myYrs[r.id]||(G.myYrs[r.id]=[]); if(!a.includes(y)) a.push(y); }); }catch(e){}
+function weekly(){ metaTick(); try{ G.myYrs=G.myYrs||{}; const y=G.sea.yr; G.roster.forEach(r=>{ const a=G.myYrs[r.id]||(G.myYrs[r.id]=[]); if(!a.includes(y)) a.push(y); }); }catch(e){}
   const pay = G.roster.reduce((s,r)=>s+r.salary,0)/52;
   const coachPay = G.co&&myCoach()?Math.round(coSal(myCoach())/52):0;
   const staff = 18000+coachPay+Math.round(pcWeekCost()+acWeekCost()), facCost = (facLv('gear')+facLv('dorm')+facLv('lab')+facLv('scout')+facLv('promo'))*2500;
@@ -12943,45 +12943,199 @@ function seasonHTML(){
 /* v1.3.44 pro meta per map: share of teams that picked the agent (vlr.gg via gametree.me, Champions 2026;
    Bind and Corrode from Champions 2025 since they were barely played in 2026). Maps without recent pro data fall back
    to the overall Champions 2026 rates (vct-reference.com). */
-const META_SRC={Summit:"Champions 2026",Abyss:"Champions 2026",Sunset:"Champions 2026",Lotus:"Champions 2026",Haven:"Champions 2026",Ascent:"Champions 2026",Split:"Champions 2026",Bind:"Champions 2025",Corrode:"Champions 2025",Pearl:"VCT 2026 EMEA Stage 1",Breeze:"VCT 2026 EMEA Stage 1",Fracture:"VCT 2026 EMEA Stage 1",Icebox:"VCT 2025 Stage 2"};
+const META_SRC={Summit:"Red Bull Home Ground 2026",Abyss:"Red Bull Home Ground 2026",Sunset:"Red Bull Home Ground 2026",Lotus:"Red Bull Home Ground 2026",Haven:"Red Bull Home Ground 2026",Ascent:"Champions 2026",Split:"Champions 2026",Bind:"Red Bull Home Ground 2026",Corrode:"Red Bull Home Ground 2026",Pearl:"VCT 2026 EMEA Stage 1",Breeze:"VCT 2026 EMEA Stage 1",Fracture:"VCT 2026 EMEA Stage 1",Icebox:"VCT 2025 Stage 2"};
 const MAP_META={
- Summit:[["Neon",68.2],["Fade",68.2],["Chamber",56.8],["Sage",43.2],["Harbor",36.4],["Omen",34.1]],
- Abyss:[["Sova",66.7],["Harbor",54.2],["Yoru",45.8],["Waylay",45.8],["Astra",37.5],["Omen",25.0]],
- Sunset:[["Omen",75.0],["Neon",59.4],["Fade",53.1],["Chamber",50.0],["Sage",25.0],["Cypher",25.0]],
- Lotus:[["Omen",88.2],["Viper",67.6],["Fade",67.6],["Chamber",50.0],["Raze",44.1],["Neon",44.1],["Vyse",32.4]],
- Haven:[["Neon",70.8],["Sova",66.7],["Omen",58.3],["Chamber",50.0],["Yoru",37.5],["Phoenix",37.5]],
+ Summit:[["Fade",100],["Neon",94],["Chamber",78],["Harbor",56],["Sage",56],["Omen",44],["Phoenix",33],["Cypher",22],["Vyse",11],["Waylay",6]],
+ Abyss:[["Sova",84.0],["Harbor",82.0],["Astra",80.0],["Hush",76.0],["Waylay",46.0],["Jett",38.0],["Yoru",18.0],["Omen",12.0]],
+ Sunset:[["Omen",82.0],["Chamber",78.0],["Neon",74.0],["Sova",66.0],["Sage",60.0],["Fade",45.0],["Gekko",38.0],["Kayo",30.0],["Breach",30.0],["Skye",28.0],["Tejo",26.0],["Cypher",22.0],["Raze",18.0]],
+ Lotus:[["Viper",100],["Omen",90],["Jett",80],["Fade",70],["Neon",50],["Breach",40],["Cypher",30],["Chamber",20],["Hush",10],["Harbor",10]],
+ Haven:[["Omen",88],["Neon",75],["Sova",56],["Cypher",50],["Fade",44],["Hush",44],["Phoenix",44],["Chamber",38],["Iso",19],["Viper",13],["Vyse",13],["Astra",13],["Jett",6]],
  Ascent:[["Omen",81.3],["Sova",81.3],["Chamber",43.8],["Cypher",37.5]],
  Split:[["Viper",90.9],["Omen",81.8],["Neon",68.2],["Fade",63.6],["Yoru",54.5]],
- Bind:[["Viper",87.5],["Brimstone",70.8],["Fade",70.8],["Yoru",70.8],["Raze",41.7],["Waylay",29.2]],
- Corrode:[["Omen",73.3],["Viper",66.7],["Fade",56.7],["Waylay",46.7],["Yoru",40.0],["Vyse",36.7]],
+ Bind:[["Viper",100],["Brimstone",85],["Hush",60],["Fade",50],["Waylay",50],["Skye",50],["Chamber",40],["Neon",25],["Harbor",15],["Phoenix",15],["Yoru",10]],
+ Corrode:[["Omen",100],["Fade",92],["Neon",67],["Viper",58],["Chamber",50],["Sage",33],["Waylay",33],["Phoenix",33],["Vyse",17],["Hush",8],["Sova",8]],
  /* last pro play of the out-of-pool maps (vlr.gg event agent pages) */
  Pearl:[["Astra",100],["Neon",82],["Fade",68],["Cypher",46],["Phoenix",43],["Chamber",29],["Sova",25],["Waylay",21],["Tejo",18]],
  Breeze:[["Sova",96],["Viper",92],["Neon",67],["Jett",50],["Kayo",46],["Omen",38],["Harbor",33]],
  Fracture:[["Neon",80],["Fade",70],["Cypher",65],["Brimstone",65],["Raze",45],["Astra",30],["Breach",25]],
  Icebox:[["Sova",93.5]]};
-const META_ALL={Omen:77.3,Neon:64.5,Chamber:51.7,Fade:51.2,Sova:39.5,Yoru:31.4,Viper:29.7,Sage:22.1,Cypher:21.5,Harbor:17.4,Phoenix:16.9,Raze:15.1,Waylay:12.8,Astra:10.5,Vyse:9.3,Jett:8.7,Skye:8.7,Kayo:4.1,Brimstone:2.3,Killjoy:2.3,Tejo:1.2,Breach:0.6,Deadlock:0.6,Veto:0.6};
+const META_ALL={Omen:59,Neon:57,Fade:55,Chamber:43,Viper:38,Hush:33,Harbor:28,Sova:28,Sage:25,Waylay:21,Phoenix:20,Skye:16,Brimstone:15,Cypher:15,Vyse:13,Astra:13,Jett:7,Yoru:5,Raze:4,Iso:3,Veto:1};
 /* full ranking for a map: listed pro picks first, then every other agent by overall rate (scaled down) */
-function metaRank(m){ const L1=MAP_META[m]||[], seen=new Set(L1.map(x=>x[0])); const rest=DB.agents.map(a=>a[0]).filter(n=>!seen.has(n)).map(n=>[n,(META_ALL[n]||0)*(L1.length?0.35:1)]).sort((a,b)=>b[1]-a[1]);
+function metaRank(m){ const L1=(G&&G.meta&&G.meta.maps&&G.meta.maps[m])||MAP_META[m]||[], seen=new Set(L1.map(x=>x[0])); const rest=DB.agents.map(a=>a[0]).filter(n=>!seen.has(n)).map(n=>[n,((G&&G.meta&&G.meta.all&&G.meta.all[n]!=null)?G.meta.all[n]:(META_ALL[n]||0))*(L1.length?0.35:1)]).sort((a,b)=>b[1]-a[1]);
   return L1.map(x=>[x[0],x[1],1]).concat(rest.map(x=>[x[0],Math.round(x[1]*10)/10,0])); }
 function metaPct(m,agName){ const r=metaRank(m).find(x=>x[0]===agName); return r?r[1]:0; }
 function metaTier(v){ return v>=60?"S":v>=40?"A":v>=20?"B":v>=5?"C":"D"; }
 /* small match effect: a lineup built from the map's meta picks plays a little better (about -0.6 .. +1.2) */
 function metaFit(m,agIdx){ if(!m) return 0; const sum=agIdx.reduce((a,i)=>a+metaPct(m,(DB.agents[i]||[])[0]),0); return Math.max(-0.6,Math.min(1.2,(sum-150)/150)); }
 function metaHTML(m,used){ const R=metaRank(m), U=new Set((used||[]).map(i=>(DB.agents[i]||[])[0])); const col={S:"#ff4655",A:"#f5c542",B:"#7ee0b5",C:"#8b93a7",D:"#4b5262"};
-  return `<div class="metaBox"><div class="metaH"><b>${esc(m)} ${L("프로 메타 요원 순위","pro meta agent ranking")}</b><span class="mute">${META_SRC[m]?L(`${META_SRC[m]} 픽률 (팀 기준)`,`${META_SRC[m]} pick rate`):L("최근 공식전 데이터 없음, Champions 2026 전체 픽률 기준","No recent pro data, using overall Champions 2026 rates")}</span></div>
-    <div class="metaL">${R.slice(0,12).map((x,i)=>{ const t=metaTier(x[1]); const a=DB.agents.find(q=>q[0]===x[0]); return `<div class="metaI${U.has(x[0])?" on":""}"><span class="metaN">${i+1}</span><span class="metaT" style="background:${col[t]}">${t}</span><b>${a?esc(agNm(a)):esc(x[0])}</b><small>${a?ROLE[a[2]]?ROLE[a[2]].k:"":""}</small><em>${x[2]?x[1]+"%":"-"}</em></div>`; }).join("")}</div>
+  return `<div class="metaBox"><div class="metaH"><b>${esc(m)} ${L("픽률","Pick rate")}</b><span class="mute">${G&&G.meta&&G.meta.label?`<span style="cursor:pointer;text-decoration:underline" onclick="patchNotes()">패치 ${G.meta.label} 기준 (패치 노트)</span>`:`<span style="cursor:pointer;text-decoration:underline" onclick="patchNotes()">패치 노트</span> · `}${G&&G.meta&&G.meta.label?"":META_SRC[m]?L(`${META_SRC[m]} 픽률 (팀 기준)`,`${META_SRC[m]} pick rate`):L("최근 공식전 데이터 없음, Champions 2026 전체 픽률 기준","No recent pro data, using overall Champions 2026 rates")}</span></div>
+    <div class="metaL">${R.slice(0,12).map((x,i)=>{ const t=metaTier(x[1]); const a=DB.agents.find(q=>q[0]===x[0]); return `<div class="metaI${U.has(x[0])?" on":""}"><span class="metaN">${i+1}</span><span class="metaT" style="background:${col[t]}">${t}</span><b>${a?esc(agNm(a)):esc(x[0])}</b><small>${a?ROLE[a[2]]?ROLE[a[2]].k:"":""}</small><em>${x[2]?x[1]+"%":"-"}${(()=>{ const pv=G&&G.meta&&G.meta.prev&&G.meta.prev[m]; if(!pv||!x[2]) return ""; const d=Math.round(x[1]-(pv[x[0]]||0)); return d>=3?` <span class="pos" style="font-size:10px">▲${d}</span>`:d<=-3?` <span class="neg" style="font-size:10px">▼${-d}</span>`:""; })()}</em></div>`; }).join("")}</div>
     <p class="mute" style="font-size:11.5px;margin:6px 0 0">${L("S 60%↑ · A 40%↑ · B 20%↑. 초록 테두리는 지금 우리 조합에 들어간 요원. 메타 요원이 많을수록 경기에서 약간 유리합니다(숙련도가 우선).","S 60%+ · A 40%+ · B 20%+. Green = in our lineup. Meta picks give a small match edge; proficiency still matters more.")}</p></div>`; }
+/* v1.3.49 map-specific agent strengths/weaknesses (strategy layer). a = attack edge, d = defense edge (rating points, small) */
+const MAP_AGNOTE={
+ Sunset:{
+  Omen:{p:"원웨이 연막·텔레포트로 미드 장악, 공수 모두 안정",c:"연막 쿨이 길어 리테이크 때 연막이 모자람",a:.2,d:.2},
+  Chamber:{p:"A 메인 롱 각에서 오퍼로 진입 차단, 텔레포트로 안전 이탈",c:"B 마켓 근거리 교전에선 셋업이 약함",a:.1,d:.4},
+  Neon:{p:"좁은 B 메인을 순식간에 돌파, 미드 템포 장악",c:"롱 A 수비 각에선 질주 이점이 줄어듦",a:.4,d:-.1},
+  Sage:{p:"벽으로 B 메인·미드 문을 막아 시간 끌기, 부활로 숫자 회복",c:"공격 때 정보 스킬이 없어 진입 기여가 적음",a:-.1,d:.4},
+  Sova:{p:"B 사이트 리콘 각이 좋아 진입 전 정보 확보, 드론 클리어",c:"A 메인은 벽이 많아 화살이 막히기 쉬움",a:.3,d:.1},
+  Fade:{p:"출몰·추적자로 B 마켓 근거리 클리어, 리테이크 강함",c:"롱 각 정보는 소바보다 약함",a:.2,d:.2},
+  Gekko:{p:"윙맨 설치·해체로 스파이크 운용 안정, 스킬 재사용",c:"섬광이 적어 대규모 진입 지원이 부족",a:.2,d:.1},
+  Breach:{p:"벽 너머 스턴으로 B 메인·미드 강제 진입",c:"정보 스킬이 없어 수비 정보력이 약함",a:.3,d:-.1},
+  Skye:{p:"섬광 3개와 힐로 템포 유지, 개로 B 클리어",c:"정보량이 숙련도에 크게 좌우됨",a:.2,d:.1},
+  Kayo:{p:"칼로 상대 셋업 무력화, 궁극기로 리테이크 강력",c:"수비 초반 정보 획득이 약함",a:.2,d:.1},
+  Tejo:{p:"미사일로 엄폐 뒤 고정 각 정리, 설치 후 운영 강함",c:"근거리 즉흥 교전엔 대응이 느림",a:.3,d:0},
+  Cypher:{p:"B 마켓 트랩으로 측면 감시 최고",c:"체임버보다 롱 A 압박이 약함",a:0,d:.3},
+  Killjoy:{p:"B 사이트 고정 셋업이 단단함",c:"A 롱 교전엔 기여가 적음",a:0,d:.3},
+  Raze:{p:"B 메인 수류탄·로켓으로 좁은 공간 정리",c:"수비 때 롱 A 각에선 약함",a:.3,d:-.1},
+  Viper:{p:"벽 하나로 미드·B를 동시에 끊음",c:"오멘보다 연막 위치가 경직적",a:0,d:.1}},
+ Lotus:{
+  Viper:{p:"벽 하나로 A·C 메인을 끊고 독으로 사이트 고정",c:"회전문 로테이션 때 벽 재사용이 느림",a:.1,d:.3},
+  Omen:{p:"3사이트를 텔레포트·원웨이로 빠르게 오가는 연막",c:"바이퍼와 연막 역할이 겹치면 진입 연막이 부족",a:.2,d:.2},
+  Jett:{p:"오퍼·대시로 회전문 각 선점, 진입과 수비 둘 다",c:"섬광 지원이 없으면 진입이 막힘",a:.2,d:.2},
+  Fade:{p:"3사이트 정보 수집과 리테이크 클리어",c:"좁은 통로 진입 강제력은 브리치보다 약함",a:.2,d:.2},
+  Neon:{p:"회전문 열리는 순간 빠른 로테이션 진입",c:"수비 때 3사이트를 다 받치기엔 유틸이 적음",a:.3,d:0},
+  Breach:{p:"부서지는 벽 너머 스턴으로 C 입구 강제 진입",c:"정보 스킬이 없어 수비가 약함",a:.3,d:-.1},
+  Cypher:{p:"회전문·측면 트랩으로 로테이션 감시",c:"3사이트라 셋업이 한 곳에 묶이기 쉬움",a:0,d:.3},
+  Chamber:{p:"롱 각 오퍼로 진입 1명 컷",c:"근거리 문 교전에선 기여가 줄어듦",a:.1,d:.2},
+  Killjoy:{p:"한 사이트를 혼자 고정",c:"다른 두 사이트 리테이크가 느려짐",a:0,d:.3},
+  Hush:{p:"회전문 옆 좁은 통로에서 진형 붕괴로 끌어당겨 진탕",c:"수비 고정 각 기여는 제트보다 적음",a:.3,d:0}},
+ Summit:{
+  Fade:{p:"사이트 진입 전 정보를 거의 확정, 리테이크 클리어",c:"섬광이 없어 진입 템포는 다른 척후보다 느림",a:.2,d:.2},
+  Neon:{p:"짧은 동선을 빠른 템포로 밀어붙이는 진입",c:"수비 고정 각에선 질주 이점이 줄어듦",a:.4,d:-.1},
+  Chamber:{p:"오퍼로 진입 첫 킬, 텔레포트로 안전 이탈",c:"근거리 리테이크 셋업이 약함",a:.1,d:.4},
+  Harbor:{p:"물벽으로 긴 진입로를 한 번에 가림",c:"연막 지속이 짧아 설치 후 운영이 약함",a:.3,d:.1},
+  Sage:{p:"벽으로 진입로 차단, 부활로 숫자 회복",c:"공격 때 정보 기여가 적음",a:-.1,d:.4},
+  Omen:{p:"원웨이 연막으로 수비 각 안정",c:"하버 조합보다 진입 연막 폭이 좁음",a:.1,d:.2},
+  Phoenix:{p:"섬광 자급으로 혼자 진입 가능, 궁으로 정보",c:"팀 섬광 지원은 적음",a:.3,d:0},
+  Cypher:{p:"측면 트랩으로 진입 경로 감시",c:"체임버보다 첫 교전 압박이 약함",a:0,d:.3},
+  Vyse:{p:"가시 넝쿨로 진입로 봉쇄",c:"픽 경험 있는 선수가 적음",a:0,d:.3}},
+ Bind:{
+  Viper:{p:"벽·독으로 사이트 장악, 감시자 대용까지 가능",c:"텔레포터 페이크에 벽 위치가 읽히기 쉬움",a:.2,d:.3},
+  Brimstone:{p:"연막 3개 동시 투하로 실행이 깔끔, 설치 후 몰로·궁 강력",c:"원거리 연막이라 수비 재연막이 느림",a:.4,d:0},
+  Hush:{p:"좁은 후카·쇼다운에서 진형 붕괴로 뭉친 수비를 끌어당겨 진탕, 섬광등으로 진입",c:"궁극기가 아군까지 띄울 수 있어 실행 중 사고 위험",a:.4,d:0},
+  Fade:{p:"후카·쇼다운 클리어 정보, 리테이크 강함",c:"섬광이 없어 진입 템포 느림",a:.2,d:.2},
+  Waylay:{p:"짧은 진입로를 빠르게 돌파하고 이탈",c:"수비 고정 각에선 기여가 줄어듦",a:.3,d:-.1},
+  Skye:{p:"섬광 3개로 후카·쇼다운 진입 지원",c:"정보량이 숙련도에 크게 좌우됨",a:.3,d:.1},
+  Chamber:{p:"롱 각 오퍼로 텔레포터 출구 감시",c:"근거리 진입 셋업이 약함",a:.1,d:.3},
+  Neon:{p:"빠른 템포 진입",c:"바인드는 각이 좁아 질주 이점이 줄어듦",a:.2,d:-.1},
+  Harbor:{p:"물벽으로 긴 진입로 차단",c:"바이퍼·브림과 역할이 겹침",a:.2,d:0},
+  Phoenix:{p:"섬광 자급, 좁은 코너 정리",c:"팀 지원 유틸이 적음",a:.2,d:0},
+  Yoru:{p:"텔레포터와 엮는 페이크 플레이",c:"관문 위치가 읽히면 쉽게 잡힘",a:.2,d:-.1}},
+ Corrode:{
+  Omen:{p:"원웨이·텔레포트로 미드 장악, 매 라운드 기본 연막",c:"바이퍼와 같이 쓰면 진입 연막 수가 부족해질 수 있음",a:.2,d:.2},
+  Fade:{p:"진입 전 정보 확정, 리테이크 클리어 최고",c:"섬광이 없어 혼자 진입을 열기 어려움",a:.2,d:.2},
+  Viper:{p:"벽으로 긴 사이트를 둘로 끊고 독으로 고정",c:"공격 실행 때 벽 각이 읽히기 쉬움",a:.1,d:.3},
+  Neon:{p:"빠른 템포로 사이트를 먼저 차지",c:"수비 고정 각에선 질주 이점이 줄어듦",a:.4,d:-.1},
+  Hush:{p:"염력으로 35m 밖 무기·스파이크 회수, 격류로 빠른 진입",c:"열린 공간에선 진형 붕괴 진탕이 잘 안 걸림",a:.3,d:.1},
+  Chamber:{p:"롱 각 오퍼로 첫 킬, 텔레포트로 안전 이탈",c:"근거리 리테이크 셋업이 약함",a:.1,d:.3},
+  Sage:{p:"벽으로 진입로 차단·리테이크 길 확보, 부활",c:"공격 때 정보 기여가 적음",a:-.1,d:.4},
+  Waylay:{p:"빠른 진입 후 이탈까지 한 번에",c:"수비 때 기여가 줄어듦",a:.3,d:-.1},
+  Phoenix:{p:"섬광 자급으로 혼자 진입, 궁으로 정보",c:"팀 지원 유틸이 적음",a:.3,d:0},
+  Vyse:{p:"가시 넝쿨로 사이트 봉쇄",c:"공격 기여가 적음",a:0,d:.3},
+  Sova:{p:"원거리 정보 화살",c:"페이드보다 근거리 클리어가 약함",a:.2,d:.1}},
+ Haven:{
+  Omen:{p:"3사이트를 텔레포트·원웨이로 오가며 연막",c:"3사이트 수비에 연막이 모자랄 때가 있음",a:.2,d:.2},
+  Neon:{p:"넓은 맵을 빠르게 로테이션하며 진입",c:"수비 때 3사이트를 다 받치기엔 유틸이 적음",a:.4,d:0},
+  Sova:{p:"C 롱·A 롱 리콘으로 진입 전 정보",c:"가까운 B 클리어는 약함",a:.3,d:.1},
+  Cypher:{p:"3사이트 측면·로테이션 감시",c:"트랩이 한 사이트에 묶이기 쉬움",a:0,d:.3},
+  Fade:{p:"근거리 클리어와 리테이크 정보",c:"롱 각 정보는 소바보다 약함",a:.2,d:.2},
+  Hush:{p:"섬광등 터지는 타이밍을 조절해 좁은 사이트 진입, 2킬마다 진형 붕괴 재충전",c:"3사이트 수비 때 기여가 작음",a:.3,d:0},
+  Phoenix:{p:"섬광 자급, 가라지·C 진입",c:"팀 지원 유틸이 적음",a:.3,d:0},
+  Chamber:{p:"C 롱·A 롱 오퍼로 진입 차단",c:"B 근거리 수비가 약함",a:.1,d:.4},
+  Iso:{p:"보호막으로 1:1 교전 강제, 수비 각 끊기",c:"팀 진입 지원이 거의 없음",a:.2,d:.1},
+  Astra:{p:"전역 별로 3사이트 연막·스턴",c:"별 배치 실수 시 라운드가 흔들림",a:.2,d:.2},
+  Viper:{p:"벽으로 A·C 진입로 차단",c:"3사이트라 로테이션이 느림",a:0,d:.2},
+  Vyse:{p:"사이트 봉쇄 셋업",c:"공격 기여가 적음",a:0,d:.3},
+  Jett:{p:"대시로 롱 각 선점, 오퍼 운용",c:"섬광 지원 없으면 진입이 막힘",a:.2,d:.1}},
+ Abyss:{
+  Astra:{p:"전역 별 배치로 양 사이트 연막·감시, 감시자 대용",c:"별 배치 실수 시 라운드 통째로 흔들림",a:.2,d:.3},
+  Harbor:{p:"긴 물벽으로 낙사 지형 옆 롱 진입 각 차단",c:"연막 지속이 짧아 리테이크 지원이 약함",a:.3,d:.1},
+  Hush:{p:"격류 돌진·섬광등 진입, 스킬 사용 중 낙하 피해 면역이라 낙사 지형 위 기동이 자유로움",c:"진형 붕괴는 벽 근처이거나 2명 이상 맞아야 진탕이 걸림",a:.4,d:0},
+  Sova:{p:"열린 공중 공간이라 화살 각이 넓음",c:"높이차 많은 사이트에선 드론 동선이 김",a:.3,d:.2},
+  Waylay:{p:"낙사 지형을 낀 빠른 진입·이탈",c:"수비 고정 각에선 기여가 줄어듦",a:.3,d:-.1},
+  Jett:{p:"대시·상승으로 높이차 각 선점, 오퍼 운용 가능",c:"진입 담당이면 웨이레이보다 템포가 느림",a:.2,d:.2},
+  Omen:{p:"원웨이 연막 운용 가능",c:"낙사 지형이라 텔레포트 위험, 아스트라·하버 조합에 밀림",a:-.1,d:0},
+  Yoru:{p:"관문 이동으로 측면 기습",c:"좁은 지형에서 관문 위치가 쉽게 읽힘",a:.1,d:-.1}}};
+function agNote(m,nm){ return (MAP_AGNOTE[m]||{})[nm]||null; }
+function sideFit(m,agIdx){ const o={atk:0,def:0}; if(!m||!MAP_AGNOTE[m]) return o; agIdx.forEach(i=>{ const n=agNote(m,(DB.agents[i]||[])[0]); if(n){ o.atk+=n.a||0; o.def+=n.d||0; } });
+  o.atk=Math.max(-1,Math.min(1,o.atk)); o.def=Math.max(-1,Math.min(1,o.def)); return o; }
+function agNoteHTML(m,used){ const N=MAP_AGNOTE[m]; if(!N) return ""; const U=new Set((used||[]).map(i=>(DB.agents[i]||[])[0]));
+  const sg=v=>v>0?`<span class="pos">+${v}</span>`:v<0?`<span class="neg">${v}</span>`:`<span class="mute">0</span>`;
+  const sf=sideFit(m,used||[]);
+  return `<div class="metaBox"><div class="metaH"><b>${esc(m)} 요원별 장단점</b><span class="mute">우리 조합 맵 상성: 공격 ${sg(Math.round(sf.atk*10)/10)} · 수비 ${sg(Math.round(sf.def*10)/10)}</span></div>
+   ${Object.entries(N).sort((a,b)=>metaPct(m,b[0])-metaPct(m,a[0])).map(([k,n])=>{ const a=DB.agents.find(q=>q[0]===k); return `<div style="text-align:left;padding:6px 8px;margin:4px 0;border-radius:8px;background:#ffffff08;${U.has(k)?"outline:1px solid #34d399;":""}font-size:12.5px">
+    <b>${a?esc(agNm(a)):k}</b> <small class="mute">${a&&ROLE[a[2]]?ROLE[a[2]].k:""}</small> <span style="float:right;font-size:11.5px">공격 ${sg(n.a)} · 수비 ${sg(n.d)}</span>
+    <div><span class="pos">▲</span> ${esc(n.p)}</div><div><span class="neg">▼</span> ${esc(n.c)}</div></div>`; }).join("")}
+   <p class="mute" style="font-size:11.5px;margin:6px 0 0">척후·감시자 선택은 팀마다 다릅니다. 공격·수비 상성은 해당 진영 라운드에서 작게 반영됩니다.</p></div>`; }
+
+/* ================= v1.3.49 LIVING META: balance patches twice a year shift agent power, pick rates and player practice ================= */
+/* core-value agents: their kit is a staple, so balance changes rarely touch them (lower = rarer, softer nerfs) */
+const AG_VALUE={Omen:0.2,Sova:0.25,Cypher:0.3,Brimstone:0.3,Killjoy:0.4,Fade:0.5,Viper:0.5,Sage:0.6};
+const PATCH_UP=["스킬 쿨타임 단축","궁극기 포인트 감소","스킬 지속시간 증가","스킬 충전 +1","스킬 범위 확대","장착 속도 향상"];
+const PATCH_DN=["스킬 지속시간 감소","스킬 쿨타임 증가","궁극기 포인트 증가","효과 범위 축소","스킬 충전 -1","이동 속도 감소"];
+function metaKey(){ try{ const d=dateOfAbs(absNow()); return d.getUTCFullYear()*2+(d.getUTCMonth()>=5?1:0); }catch(e){ return 0; } }
+function patchLabel(k){ const y=Math.floor(k/2), h=k%2; return `${y-2013}.${h?"06":"0"}`; }
+function agPow(nm){ return (G&&G.meta&&G.meta.pow&&G.meta.pow[nm])||0; }
+function adaptOf(id,i){ const a=G&&G.meta&&G.meta.ad&&G.meta.ad[id]; return a?(a[i]||0):0; }
+function metaTable(m){ return metaRank(m).map(x=>[x[0],x[1]]); }
+function metaInit(){ if(!G) return; if(!G.meta) G.meta={k0:metaKey(),k:metaKey(),label:null,pow:{},ad:{},hist:[],prev:null}; }
+function metaPatch(k){
+  metaInit(); const M=G.meta, big=k%2===0, rnd=Math.random;
+  /* old changes fade as teams adapt */
+  Object.keys(M.pow).forEach(n=>{ M.pow[n]=Math.round(M.pow[n]*0.55*100)/100; if(Math.abs(M.pow[n])<0.05) delete M.pow[n]; });
+  const all={}; DB.agents.forEach(a=>{ all[a[0]]=0; }); MAPS.forEach(m=>metaTable(m).forEach(([n,v])=>{ all[n]=(all[n]||0)+v/MAPS.length; }));
+  const names=DB.agents.map(a=>a[0]); const pick=(pool,wf,n)=>{ const out=[], P=pool.slice(); while(out.length<n&&P.length){ const w=P.map(wf), t=w.reduce((a,b)=>a+b,0); let r=rnd()*t, j=0; for(;j<P.length;j++){ r-=w[j]; if(r<=0) break; } out.push(P.splice(Math.min(j,P.length-1),1)[0]); } return out; };
+  const nN=big?3+(rnd()*2|0):2+(rnd()*2|0), nB=big?3+(rnd()*3|0):2+(rnd()*2|0);
+  const nerf=pick(names,n=>Math.pow((all[n]||0)+1,1.6)*(AG_VALUE[n]!=null?AG_VALUE[n]*AG_VALUE[n]:1),nN), buff=pick(names.filter(n=>!nerf.includes(n)),n=>Math.pow(60-Math.min(58,all[n]||0),1.4),nB);
+  const ch=[]; nerf.forEach(n=>{ const d=-(0.35+rnd()*0.5)*(big?1:0.7)*(AG_VALUE[n]!=null?0.5+0.5*AG_VALUE[n]:1); M.pow[n]=Math.round(Math.max(-1.2,(M.pow[n]||0)+d)*100)/100; ch.push([n,Math.round(d*100)/100,PATCH_DN[rnd()*PATCH_DN.length|0]]); });
+  buff.forEach(n=>{ const d=(0.35+rnd()*0.5)*(big?1:0.7); M.pow[n]=Math.round(Math.min(1.2,(M.pow[n]||0)+d)*100)/100; ch.push([n,Math.round(d*100)/100,PATCH_UP[rnd()*PATCH_UP.length|0]]); });
+  /* pick rates follow power; teams swap within the same role so each role keeps its share */
+  const role=n=>(DB.agents.find(a=>a[0]===n)||[])[2], prev={}, maps={};
+  ALL_MAPS.forEach(m=>{ const T0=metaTable(m); prev[m]=Object.fromEntries(T0); const cur={}; T0.forEach(([n,v])=>cur[n]=v);
+    const out={}; names.forEach(n=>{ const v=cur[n]||0, pw=M.pow[n]||0, d=ch.find(c=>c[0]===n);
+      let nv=v*Math.exp(0.9*(d?d[1]:0)); if(d&&d[1]>0&&nv<6) nv=6+rnd()*18*d[1]; nv*=0.92+rnd()*0.16; out[n]=nv; });
+    ["duelist","initiator","controller","sentinel"].forEach(r=>{ const ks=names.filter(n=>role(n)===r), a=ks.reduce((t,n)=>t+(cur[n]||0),0), b=ks.reduce((t,n)=>t+out[n],0); if(b>0) ks.forEach(n=>out[n]=out[n]*a/b); });
+    maps[m]=Object.entries(out).map(([n,v])=>[n,Math.round(Math.min(100,v))]).filter(x=>x[1]>=5).sort((x,y)=>y[1]-x[1]).slice(0,13); });
+  M.prev=prev; M.maps=maps; const al={}; names.forEach(n=>{ al[n]=Math.round(MAPS.reduce((t,m)=>t+(((maps[m].find(x=>x[0]===n))||[0,0])[1]),0)/MAPS.length*10)/10; }); M.all=al;
+  /* players practise the buffed agents of their role */
+  const ups=ch.filter(c=>c[1]>0).map(c=>[DB.agents.findIndex(a=>a[0]===c[0]),role(c[0])]);
+  const ids=Object.keys(DB.players).concat(Object.keys(G.gen||{}));
+  ids.forEach(id=>{ const pp=DB.players[id]||(G.gen&&G.gen[id]); if(!pp||!pp.prof) return; const my=ups.filter(([i,r])=>r===pp.role||rnd()<0.15); if(!my.length) return;
+    const [i]=my[rnd()*my.length|0]; const a=M.ad[id]||(M.ad[id]={}); a[i]=Math.min(15,(a[i]||0)+3+rnd()*4|0); });
+  M.k=k; M.label=patchLabel(k);
+  const top=MAPS.map(m=>{ const a=maps[m][0]; return a?`${m} ${agNm(DB.agents.find(q=>q[0]===a[0]))}`:""; }).filter(Boolean).slice(0,3).join(", ");
+  M.hist.push({k,label:M.label,date:(()=>{ const d=dateOfAbs(absNow()); return `${d.getUTCFullYear()}.${d.getUTCMonth()+1}.${d.getUTCDate()}`; })(),big,ch,top}); if(M.hist.length>30) M.hist=M.hist.slice(-30);
+  const nm=n=>agNm(DB.agents.find(q=>q[0]===n));
+  G.brief=(G.brief||[]).concat([`[패치 ${M.label}${big?" 시즌 패치":""}] 버프: ${ch.filter(c=>c[1]>0).map(c=>nm(c[0])).join(", ")} / 너프: ${ch.filter(c=>c[1]<0).map(c=>nm(c[0])).join(", ")}. 요원 픽률이 바뀝니다.`]);
+}
+function metaTick(){ try{ metaInit(); const k=metaKey(); if(k>G.meta.k){ metaPatch(k); } }catch(e){ console.warn("meta",e); } }
+function patchNotes(){ metaInit(); const M=G.meta, nm=n=>esc(agNm(DB.agents.find(q=>q[0]===n)));
+  $("#md").innerHTML=`<button class="x" onclick="closeM()">x</button><div style="padding:22px 24px"><h2 style="margin:0 0 4px">패치 노트</h2>
+   <p class="mute" style="font-size:12.5px;margin:0 0 12px">1월(시즌 패치)과 6월(중간 패치)에 밸런스가 바뀝니다. 버프된 요원은 교전에서 조금 더 강해지고, 프로 팀 픽률이 따라 오르며, 선수들도 그 요원을 연습해 숙련도가 붙습니다. 너프는 반대입니다. 효과는 다음 패치마다 절반씩 줄어듭니다. 오멘·소바·사이퍼·브림스톤처럼 유틸 가치가 큰 핵심 요원은 너프가 드물고 폭도 작습니다.</p>
+   ${M.hist.length?M.hist.slice().reverse().map(h=>`<div class="metaBox" style="text-align:left"><div class="metaH"><b>패치 ${h.label}${h.big?" · 시즌 패치":""}</b><span class="mute">${esc(h.date||"")}</span></div>
+     ${h.ch.map(c=>`<div style="font-size:12.5px;margin:3px 0">${c[1]>0?'<span class="pos">▲ 버프</span>':'<span class="neg">▼ 너프</span>'} <b>${nm(c[0])}</b> <span class="mute">${esc(c[2])}</span></div>`).join("")}
+     ${h.top?`<div class="mute" style="font-size:11.5px;margin-top:4px">맵별 1순위: ${esc(h.top)}</div>`:""}</div>`).join(""):`<p class="mute">아직 패치가 없습니다. 지금 픽률은 실제 프로 경기 데이터 (Red Bull Home Ground 2026) 기준입니다.</p>`}
+   <p class="mute" style="font-size:11.5px">현재 요원 강도: ${Object.entries(M.pow).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`${nm(n)} ${v>0?'<span class="pos">+'+v+'</span>':'<span class="neg">'+v+'</span>'}`).join(" · ")||"변화 없음"}</p></div>`;
+  $("#ov").classList.add("on"); }
 /* ================= AGENT COMPS ================= */
-function compAuto(ids){
+/* v1.3.49 agent pick = proficiency + current pick rate + team style + map pros/cons */
+function teamLean(k){ try{ const td=gdOppTendency(k||G.team), A=Object.fromEntries(td.A), D=Object.fromEntries(td.D);
+  const agg=(A.rush||0)+(A.contact||0)+(A.split||0)-(A.default||0)-(A.tail||0)+(D.push||0)-(D.hold||0)*0.5;
+  return Math.max(-1,Math.min(1,agg*2.2)); }catch(e){ return 0; } }
+function metaBon(m,i,k){ if(!m||!DB.agents[i]) return 0; const nm=DB.agents[i][0]; let b=typeof metaPct==="function"?metaPct(m,nm)*0.12:0;
+  const n=typeof agNote==="function"?agNote(m,nm):null; if(n){ const ln=k!=null?teamLean(k):0; b+=((n.a||0)*(1+ln)+(n.d||0)*(1-ln))*10; }
+  return b; }
+function compAuto(ids,m,k){
   const used=new Set(), out={};
   const order=ids.slice().sort((a,b)=>Math.max(...P(b).prof)-Math.max(...P(a).prof));
-  order.forEach(id=>{ const p=P(id); const best=p.prof.map((v,i)=>[v,i]).filter(([v,i])=>!used.has(i)).sort((a,b)=>b[0]-a[0])[0]; if(best){ used.add(best[1]); out[id]=best[1]; } });
+  order.forEach(id=>{ const p=P(id); const best=p.prof.map((v,i)=>[v+adaptOf(id,i)+metaBon(m,i,k),i]).filter(([v,i])=>!used.has(i)).sort((a,b)=>b[0]-a[0])[0]; if(best){ used.add(best[1]); out[id]=best[1]; } });
   return out;
 }
 function myComp(m){ 
-  G.comp=G.comp||{}; const ids=starters().map(r=>r.id), cur=G.comp[m]||{}, auto=compAuto(ids), used=new Set(), out={};
+  G.comp=G.comp||{}; const ids=starters().map(r=>r.id), cur=G.comp[m]||{}, auto=compAuto(ids,m,G.team), used=new Set(), out={};
   ids.forEach(id=>{ if(cur[id]!=null && !used.has(cur[id])){ out[id]=cur[id]; used.add(cur[id]); } });
-  ids.forEach(id=>{ if(out[id]==null){ const p=P(id); const b=p.prof.map((v,i)=>[v,i]).filter(([v,i])=>!used.has(i)).sort((a,b)=>b[0]-a[0])[0]; out[id]=b[1]; used.add(b[1]); } });
+  ids.forEach(id=>{ if(out[id]==null){ const p=P(id); const b=p.prof.map((v,i)=>[v+adaptOf(id,i)+metaBon(m,i,G.team),i]).filter(([v,i])=>!used.has(i)).sort((a,b)=>b[0]-a[0])[0]; out[id]=b[1]; used.add(b[1]); } });
   return out;
 }
 function setAgent(m,id,ag){ 
@@ -12993,34 +13147,37 @@ function copyComp(){ const c=myComp(compMap); G.compClip={map:compMap,comp:{...c
   try{ navigator.clipboard&&navigator.clipboard.writeText(txt); }catch(e){} toast(`${compMap} 조합을 복사했습니다.`); openSheet(curTab,true); }
 function pasteTo(m){ const ids=starters().map(r=>r.id), clip=G.compClip.comp, out={}, used=new Set();
   ids.forEach(id=>{ if(clip[id]!=null && !used.has(clip[id])){ out[id]=clip[id]; used.add(clip[id]); } });
-  ids.forEach(id=>{ if(out[id]==null){ const p=P(id); const b=p.prof.map((v,i)=>[v,i]).filter(([v,i])=>!used.has(i)).sort((x,y)=>y[0]-x[0])[0]; out[id]=b[1]; used.add(b[1]); } });
+  ids.forEach(id=>{ if(out[id]==null){ const p=P(id); const b=p.prof.map((v,i)=>[v+adaptOf(id,i)+metaBon(m,i,G.team),i]).filter(([v,i])=>!used.has(i)).sort((x,y)=>y[0]-x[0])[0]; out[id]=b[1]; used.add(b[1]); } });
   G.comp=G.comp||{}; G.comp[m]=out; }
 function pasteComp(mode){ if(!G.compClip) return; if(mode==="all") MAPS.forEach(pasteTo); else pasteTo(compMap); save(); toast(mode==="all"?"모든 맵에 조합을 붙여넣었습니다.":`${compMap}에 조합을 붙여넣었습니다.`); openSheet(curTab,true); }
 function resetComp(){ G.comp=G.comp||{}; delete G.comp[compMap]; save(); openSheet(curTab,true); }
 /* v1.3.44 Viper as sentinel: in a double-controller comp with no sentinel, Viper plays the anchor/sentinel job
    (walls + toxic lockdown of a site), as pros do on Breeze, Icebox and Bind */
-function viperSent(agIdx){ const vi=DB.agents.findIndex(a=>a[0]==="Viper"); if(vi<0||!agIdx.includes(vi)) return false; const r=agIdx.filter(i=>i!==vi).map(i=>DB.agents[i]&&DB.agents[i][2]); return r.includes("controller")&&!r.includes("sentinel"); }
-function agRoleIn(ag,agIdx){ if(ag==null||!DB.agents[ag]) return null; return DB.agents[ag][0]==="Viper"&&viperSent(agIdx)?"sentinel":DB.agents[ag][2]; }
+/* v1.3.49 Astra too: on Abyss pros run Astra + Harbor with no sentinel and Astra holds the anchor job */
+function flexSent(agIdx){ if(!agIdx||!agIdx.length) return -1; const r=agIdx.map(i=>DB.agents[i]&&DB.agents[i][2]); if(r.includes("sentinel")) return -1;
+  for(const nm of ["Viper","Astra"]){ const vi=DB.agents.findIndex(a=>a[0]===nm); if(vi<0||!agIdx.includes(vi)) continue; if(agIdx.some(i=>i!==vi&&DB.agents[i]&&DB.agents[i][2]==="controller")) return vi; } return -1; }
+function viperSent(agIdx){ return flexSent(agIdx)>=0; }
+function agRoleIn(ag,agIdx){ if(ag==null||!DB.agents[ag]) return null; return ag===flexSent(agIdx)?"sentinel":DB.agents[ag][2]; }
 function agR(p){ return p&&p.agRole?p.agRole:(p&&p.ag!=null&&DB.agents[p.ag]?DB.agents[p.ag][2]:(p?p.role:null)); }
 function compBalance(agIdx){ const roles=new Set(agIdx.map(i=>agRoleIn(i,agIdx)).concat(viperSent(agIdx)?["controller"]:[])); let v=0; if(!roles.has("controller")) v-=2.5; if(!roles.has("initiator")) v-=1.2; if(!roles.has("sentinel")) v-=1; if(!roles.has("duelist")) v-=0.8; if(roles.size===4) v+=1; return v; }
 let compMap=null;
 function compHTML(){ 
   compMap=compMap||MAPS[0]; const ids=starters().map(r=>r.id); const c=myComp(compMap);
   const bal=compBalance(Object.values(c));
-  return `<div class="sub" style="margin-top:18px">맵별 요원 조합</div>${metaHTML(compMap,Object.values(c))}
+  return `<div class="sub" style="margin-top:18px">맵별 요원 조합</div>${metaHTML(compMap,Object.values(c))}${agNoteHTML(compMap,Object.values(c))}
   <div class="calrow">${MAPS.map(m=>`<span class="${m===compMap?"cur":""}" style="cursor:pointer" onclick="compMap='${m}';openSheet(curTab==='squad'?'squad':'tactic',true)">${m}</span>`).join("")}</div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><button class="sbtn" onclick="copyComp()">이 조합 복사</button><button class="sbtn" ${G.compClip?"":"disabled"} onclick="pasteComp('one')">${compMap}에 붙여넣기</button><button class="sbtn" ${G.compClip?"":"disabled"} onclick="pasteComp('all')">모든 맵에 붙여넣기</button><button class="sbtn red" onclick="resetComp()">${compMap} 자동 조합으로</button>${G.compClip?`<span class="mute" style="font-size:11px;align-self:center">복사됨: ${G.compClip.map} (${Object.values(G.compClip.comp).map(i=>agNm(DB.agents[i])).join(", ")})</span>`:""}</div>
   <table class="tbl"><tr><th>선수</th><th>포지션</th><th>요원</th><th>숙련도</th></tr>${ids.map(id=>{ const p=P(id), ag=c[id];
     const opts=p.prof.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]).map(([v,i])=>`<option value="${i}" ${i===ag?"selected":""}>${agNm(DB.agents[i])} (${v})</option>`).join("");
     return `<tr><td style="white-space:nowrap">${ricon(p.role,14)} <b>${esc(p.name)}</b></td><td>${ROLE[p.role].k}</td><td><select class="agsel" onchange="setAgent('${compMap}','${esc(id)}',this.value)">${opts}</select></td><td class="num" style="color:${p.prof[ag]>=75?"#22C55E":p.prof[ag]>=55?"#F59E0B":"#F87171"}">${p.prof[ag]}</td></tr>`; }).join("")||'<tr><td colspan="4" class="mute">주전이 없습니다.</td></tr>'}</table>
-  <p class="mute" style="font-size:12px;margin-top:6px">구성: ${Object.values(c).map(i=>agNm(DB.agents[i])).join(", ")}${viperSent(Object.values(c))?' | <span style="color:#06B6D4">바이퍼 감시자 운용 (더블 전략가, 감시자 없음)</span>':""} | ${bal>=1?'<span class="pos">역할 균형 좋음</span>':bal<=-2?'<span class="neg">전략가가 없거나 역할이 치우침</span>':'<span style="color:#F59E0B">보통</span>'}. 요원 숙련도와 역할 균형이 경기 중 교전력에 반영됩니다. 같은 요원은 한 명만 고를 수 있어서, 이미 쓰는 요원을 고르면 두 선수 요원이 서로 바뀝니다.</p>`;
+  <p class="mute" style="font-size:12px;margin-top:6px">구성: ${Object.values(c).map(i=>agNm(DB.agents[i])).join(", ")}${viperSent(Object.values(c))?' | <span style="color:#06B6D4">'+agNm(DB.agents[flexSent(Object.values(c))])+' 감시자 운용 (더블 전략가, 감시자 없음)</span>':""} | ${bal>=1?'<span class="pos">역할 균형 좋음</span>':bal<=-2?'<span class="neg">전략가가 없거나 역할이 치우침</span>':'<span style="color:#F59E0B">보통</span>'}. 요원 숙련도와 역할 균형이 경기 중 교전력에 반영됩니다. 같은 요원은 한 명만 고를 수 있어서, 이미 쓰는 요원을 고르면 두 선수 요원이 서로 바뀝니다.</p>`;
 }
 function applyAgents(){
-  const mc=myComp(MX.map), oc=compAuto(MX.op.map(p=>p.id).filter(id=>DB.players[id]||(G.gen&&G.gen[id])));
-  MX.me.forEach(p=>{ const pp=DB.players[p.id]||(G.gen&&G.gen[p.id]); const ag=mc[p.id]; p.ag=ag; p.agMod=pp&&ag!=null?(pp.prof[ag]-65)/8:-3; });
-  MX.op.forEach(p=>{ const pp=DB.players[p.id]||(G.gen&&G.gen[p.id]); const ag=oc[p.id]; p.ag=ag; p.agMod=pp&&ag!=null?(pp.prof[ag]-65)/8:-3; });
+  const mc=myComp(MX.map), oc=compAuto(MX.op.map(p=>p.id).filter(id=>DB.players[id]||(G.gen&&G.gen[id])),MX.map,MX.o);
+  MX.me.forEach(p=>{ const pp=DB.players[p.id]||(G.gen&&G.gen[p.id]); const ag=mc[p.id]; p.ag=ag; p.agMod=pp&&ag!=null?(Math.min(99,pp.prof[ag]+adaptOf(p.id,ag))-65)/8+agPow(DB.agents[ag][0])*1.2:-3; });
+  MX.op.forEach(p=>{ const pp=DB.players[p.id]||(G.gen&&G.gen[p.id]); const ag=oc[p.id]; p.ag=ag; p.agMod=pp&&ag!=null?(Math.min(99,pp.prof[ag]+adaptOf(p.id,ag))-65)/8+agPow(DB.agents[ag][0])*1.2:-3; });
   ["me","op"].forEach(sd=>{ const ags=MX[sd].map(p=>p.ag).filter(x=>x!=null); MX[sd].forEach(p=>{ p.agRole=agRoleIn(p.ag,ags); }); });
-  MX.cb={me:compBalance(MX.me.map(p=>p.ag).filter(x=>x!=null))+metaFit(MX.map,MX.me.map(p=>p.ag).filter(x=>x!=null)),op:compBalance(MX.op.map(p=>p.ag).filter(x=>x!=null))+metaFit(MX.map,MX.op.map(p=>p.ag).filter(x=>x!=null))};
+  MX.cb={me:compBalance(MX.me.map(p=>p.ag).filter(x=>x!=null))+metaFit(MX.map,MX.me.map(p=>p.ag).filter(x=>x!=null)),op:compBalance(MX.op.map(p=>p.ag).filter(x=>x!=null))+metaFit(MX.map,MX.op.map(p=>p.ag).filter(x=>x!=null))}; MX.cbs={me:sideFit(MX.map,MX.me.map(p=>p.ag).filter(x=>x!=null)),op:sideFit(MX.map,MX.op.map(p=>p.ag).filter(x=>x!=null))};
 }
 /* ================= MAP VETO (VCT order) ================= */
 function aiPref(k,m){ return 40+hash(k+m)%45; }
@@ -13071,6 +13228,7 @@ function teamAorB(){
   return {weA,why:L(`1:1 스커미시 ${me?me.name:"-"} vs ${op?op.name:"-"} (5선승): ${weA?me.name:op.name} 승리, ${weA?"우리":"상대"}가 Team A`,`1v1 skirmish ${me?me.name:"-"} vs ${op?op.name:"-"} (first to 5): ${weA?me.name:op.name} wins, ${weA?"we are":"they are"} Team A`,`1対1スカーミッシュ ${me?me.name:"-"} vs ${op?op.name:"-"} (5本先取): ${weA?me.name:op.name}の勝利、${weA?"自チーム":"相手"}がTeam A`,`1v1对枪 ${me?me.name:"-"} vs ${op?op.name:"-"} (先赢5局): ${weA?me.name:op.name}获胜，${weA?"我方":"对方"}为Team A`)};
 }
 function startVeto(){
+  MX.agDone=false; MX.agMi=0;
   MX.final=MX.st.bo===5&&/결승/.test(MX.st.label||"");
   const ab=teamAorB(); MX.weA=ab.weA; MX.vwhy=ab.why;
   if(MX.st.bo===1){ const m=MX.st.map||MAPS[Math.floor(Math.random()*MAPS.length)], a=Math.random()<0.5; MX.vwhy=L("Bo1 단판. 맵은 대회 측이 무작위로 정했고, 진영은 코인 토스로 정합니다.","Bo1. The map was drawn at random by the organizer; sides by coin toss.","Bo1一本勝負。マップは大会側がランダムに決定、陣営はコイントス。","Bo1单局。地图由主办方随机决定，阵营由掷硬币决定。");
@@ -13103,7 +13261,7 @@ function vetoAct(v){
   else { V.atk[st[2]]=v==="atk"; V.log.push(`우리, ${V.maps[st[2]]} ${v==="atk"?"공격":"수비"} 선택`); }
   V.i++; runVeto();
 }
-function vetoUndo(){ if(!MX.vhist||!MX.vhist.length) return; MX.veto=JSON.parse(MX.vhist.pop()); MX.maps=[]; renderVeto(); }
+function vetoUndo(){ if(MX) MX.agDone=false; if(!MX.vhist||!MX.vhist.length) return; MX.veto=JSON.parse(MX.vhist.pop()); MX.maps=[]; renderVeto(); }
 function vetoExit(){ confirmBox("경기 준비 취소","밴픽을 취소하고 로비로 돌아갈까요? 경기는 그대로 오늘 일정으로 남습니다.","로비로",()=>{ if(MX&&MX.raf) cancelAnimationFrame(MX.raf); MX=null; $("#mt").classList.remove("on"); renderAll(); }); }
 function vetoHead(){ const t=T(G.team), o=T(MX.o);
   return `<div class="mk">${MX.st.label} | Bo${MX.st.bo}</div>
@@ -13119,6 +13277,7 @@ function renderVeto(){
     <div class="vlog">${V.log.map(l=>`<div>${esc(l)}</div>`).join("")||`<div class="mute">${VETO_GUIDE[vetoKind()]}</div>`}</div></div>`;
 }
 function renderVetoDone(){
+  if(!MX.agDone) return renderAgPick();
   const V=MX.veto; try{ const pw=predWin(MX.o,MX.st,MX.maps); MX.pWin=pw.live; MX.pAuto=pw.auto; }catch(e){}
   $("#mtBox").innerHTML=`<div class="mpre">${vetoHead()}
     <div class="mvt">${MX.maps.map((m,i)=>`<div><img src="${mapThumb(m)}" alt="" style="width:100%;border-radius:2px;margin-bottom:4px"><small>MAP ${i+1}</small><b>${m}</b><span>우리 ${MX.meAtkArr[i]?"공격":"수비"} 시작 | 숙련 ${G.maps[m]}</span></div>`).join("")}</div>
@@ -13127,6 +13286,33 @@ function renderVetoDone(){
     <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="ghost" onclick="vetoUndo()">밴픽 다시 (이전으로)</button><button class="ghost" onclick="vetoExit()">나가기</button><button class="ghost" onclick="tfOpen('pre')">작전 회의 (기본 전술)</button><button class="go" onclick="startMap()">경기 시작</button><button class="ghost" onclick="quickSeries()">결과만 보기 (보상 50%)</button></div><div id="mtPre" class="toov fixed"></div></div>`;
 }
 
+
+/* v1.3.49 agent select between map veto and match start. Skip = keep the comps already saved per map */
+function agWhy(m,id,i){ const p=P(id), nm=DB.agents[i][0], n=agNote(m,nm), pr=metaPct(m,nm), ln=teamLean(G.team);
+  const fit=n?Math.round(((n.a||0)*(1+ln)+(n.d||0)*(1-ln))*10*10)/10:0;
+  const pf=Math.min(99,p.prof[i]+adaptOf(id,i)); return {prof:pf,pr,fit,pw:agPow(nm),score:Math.round(pf+metaBon(m,i,G.team)+agPow(nm)*10)}; }
+function agPickSet(m,id,ag){ G.comp=G.comp||{}; const c=myComp(m); const other=Object.keys(c).find(k=>k!==id&&c[k]===+ag); if(other) c[other]=c[id]; c[id]=+ag; G.comp[m]=c; save(); renderAgPick(); }
+function agPickAuto(all){ G.comp=G.comp||{}; const ids=starters().map(r=>r.id); (all?MX.maps:[MX.maps[MX.agMi||0]]).forEach(m=>{ G.comp[m]=compAuto(ids,m,G.team); }); save(); renderAgPick(); }
+function agPickDone(){ MX.agDone=true; renderVetoDone(); }
+function renderAgPick(){
+  const mi=Math.min(MX.agMi||0,MX.maps.length-1), m=MX.maps[mi], ids=starters().map(r=>r.id), c=myComp(m), ags=Object.values(c), bal=compBalance(ags), sf=sideFit(m,ags), ln=teamLean(G.team);
+  const sg=v=>v>0?`<span class="pos">+${v}</span>`:v<0?`<span class="neg">${v}</span>`:`<span class="mute">0</span>`;
+  const rows=ids.map(id=>{ const p=P(id), cur=c[id];
+    const opts=DB.agents.map((a,i)=>[i,agWhy(m,id,i)]).sort((x,y)=>y[1].score-x[1].score);
+    const w=agWhy(m,id,cur), a=DB.agents[cur], n=agNote(m,a[0]);
+    return `<div style="padding:8px;margin:6px 0;border-radius:10px;background:#ffffff08;text-align:left">
+     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="min-width:84px">${esc(p.name)}</b>
+      <select onchange="agPickSet('${m}','${id}',this.value)" style="flex:1;min-width:180px">${opts.map(([i,o])=>`<option value="${i}"${i===cur?" selected":""}>${esc(agNm(DB.agents[i]))} · 숙련 ${o.prof} · 픽률 ${o.pr}%${o.fit?` · 상성 ${o.fit>0?"+":""}${o.fit}`:""}</option>`).join("")}</select></div>
+     <div style="font-size:12px;margin-top:4px" class="mute">숙련 <b>${w.prof}</b> · 픽률 <b>${w.pr}%</b> · 역할 ${ROLE[agRoleIn(cur,ags)]?ROLE[agRoleIn(cur,ags)].k:""}${n?` · <span class="pos">▲</span> ${esc(n.p)} <span class="neg">▼</span> ${esc(n.c)}`:""}</div></div>`; }).join("");
+  $("#mtBox").innerHTML=`<div class="mpre">${vetoHead()}
+   <div class="sub" style="margin:6px 0">요원 선택</div>
+   <div class="calrow">${MX.maps.map((x,i)=>`<span class="${i===mi?"cur":""}" style="cursor:pointer" onclick="MX.agMi=${i};renderAgPick()">${i+1}세트 ${x}</span>`).join("")}</div>
+   <p class="mute" style="font-size:12px;margin:6px 0">${esc(m)} · 우리 ${MX.meAtkArr[mi]?"공격":"수비"} 시작 · 팀 성향 ${ln>0.25?"공격적":ln<-0.25?"수비적":"균형"} · 맵 상성 공격 ${sg(Math.round(sf.atk*10)/10)} / 수비 ${sg(Math.round(sf.def*10)/10)} · ${bal>=1?'<span class="pos">역할 균형 좋음</span>':bal<0?'<span class="neg">역할 부족</span>':"역할 보통"}${viperSent(ags)?' · <span style="color:#06B6D4">'+agNm(DB.agents[flexSent(ags)])+' 감시자 운용</span>':""}</p>
+   ${rows}
+   <p class="mute" style="font-size:11.5px">추천 순서 = 선수 숙련도 + 현재 픽률 + 팀 성향 + 맵 장단점. 같은 요원은 한 명만 쓸 수 있어 겹치면 서로 바뀝니다.</p>
+   ${metaHTML(m,ags)}${agNoteHTML(m,ags)}
+   <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px"><button class="ghost" onclick="vetoUndo()">밴픽 다시</button><button class="ghost" onclick="agPickAuto(false)">이 맵 추천대로</button><button class="ghost" onclick="agPickAuto(true)">전 맵 추천대로</button><button class="ghost" onclick="agPickDone()">건너뛰기 (이전 설정대로)</button><button class="go" onclick="agPickDone()">요원 확정</button></div></div>`;
+}
 
 /* ================= OTHER REGIONS + LEAGUE VIEW ================= */
 function mkOther(r,p0){ const all=regionTeams(r), o={r,st:{},round:0}; all.forEach(k=>o.st[k]={w:0,l:0,md:0});
@@ -14168,7 +14354,7 @@ function mapAnalytics(rl,wpH){ if(!rl||!rl.length) return ""; const me="me", f=f
       ${row(L("IGL 라운드 중 콜","IGL mid-round calls"),A.calls,B.calls)}</table></div>`; }
 
 function rating(pl,R){
-  const p=pl.ref; let r=p.ovr+(p.fight-50)*0.13+plFormOf(p)+teamMod(pl.team)*TM_K+(p.agMod||0)+((MX.cb&&MX.cb[pl.team])||0)+((R.tc&&R.tc[pl.team])||0)+(p.kpr?(p.kpr-0.72)*10:0);
+  const p=pl.ref; let r=p.ovr+(p.fight-50)*0.13+plFormOf(p)+teamMod(pl.team)*TM_K+(p.agMod||0)+((MX.cb&&MX.cb[pl.team])||0)+((MX.cbs&&MX.cbs[pl.team]&&MX.cbs[pl.team][pl.side])||0)+((R.tc&&R.tc[pl.team])||0)+(p.kpr?(p.kpr-0.72)*10:0);
   const ap=R.ap, dp=R.dp;
   if(pl.side==="atk") r+=R.tac; else r-=R.tac*0.5;
   try{ r+=tiUtil(pl,R,abilMod(pl,R)); }catch(e){}
@@ -14399,7 +14585,7 @@ function tacTerrain(){ const name=MX.map||MX.maps[MX.mi]||MAPS[0]; if(MAPTER[nam
   T0.avgDa=avg(v("da")); T0.avgSize=avg(v("size")); T0.avgLane=avg(v("lane"));
   T0.big=(M.spd||1)>=1.25; T0.tp=!!(M.tp&&Object.keys(M.tp).length); T0.mid=!!sp.lanes.Mid; T0.note=sp.note||"";
   return MAPTER[name]=T0; }
-function opComp(){ const ops=MX.op||[]; let ags=ops.map(p=>p.ag); if(ags.some(a=>a==null)){ try{ const c=compAuto(ops.map(p=>p.id).filter(id=>DB.players[id]||(G.gen&&G.gen[id]))); ags=ops.map(p=>p.ag!=null?p.ag:c[p.id]); }catch(e){} }
+function opComp(){ const ops=MX.op||[]; let ags=ops.map(p=>p.ag); if(ags.some(a=>a==null)){ try{ const c=compAuto(ops.map(p=>p.id).filter(id=>DB.players[id]||(G.gen&&G.gen[id])),MX&&MX.map,MX&&MX.o); ags=ops.map(p=>p.ag!=null?p.ag:c[p.id]); }catch(e){} }
   const roles={duelist:0,initiator:0,controller:0,sentinel:0}; const A2=ags.filter(a=>a!=null); ags.forEach(a=>{ const r=agRoleIn(a,A2); if(r&&roles[r]!=null) roles[r]++; });
   return {ags:A2,roles}; }
 /* what we have seen the opponent do (kept across the maps of a series) */
@@ -17848,7 +18034,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.3.48 「답답해서 내가하겠다」 · 12/11 08:44";
+const APP_VER="VCT MANAGE v1.3.49 「답답해서 내가하겠다」 · 12/14 10:50";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
@@ -18881,19 +19067,29 @@ const HC_ST=[["tac",()=>L("경기 준비","Prep"),()=>L("맵 숙련, 밴픽, 전
 function hcNeed(l){ return 60+20*l; }
 function hcLv(c){ let x=c.xp||0, l=0; while(x>=hcNeed(l)){ x-=hcNeed(l); l++; } return l; }
 function hcXpIn(c){ let x=c.xp||0, l=0; while(x>=hcNeed(l)){ x-=hcNeed(l); l++; } return [x,hcNeed(l)]; }
-function hcPts(c){ return hcLv(c)-(c.spent||0); }
-function hcXP(n,why){ const c=hcMe(); if(!c) return; const l0=hcLv(c); c.xp=(c.xp||0)+n; if(hcLv(c)>l0){ G.brief=(G.brief||[]).concat([L(`[감독 레벨 업] Lv.${hcLv(c)+1}. 능력치 포인트를 쓸 수 있습니다 (구단/시설 탭, 내 프로필).`,`[Coach level up] Lv.${hcLv(c)+1}. Spend a point in your profile.`)]); } }
-function hcSpend(k){ const c=hcMe(); if(!c||hcPts(c)<=0) return; if((c[k]||0)>=95) return toast(L("이미 최대치입니다.","Maxed.")); c[k]=(c[k]||0)+1; c.spent=(c.spent||0)+1; c.ovr=Math.round((c.tac+c.read+c.mind+c.grow)/4); if(c.pot<c.ovr) c.pot=c.ovr; save(); hcProfile(); }
+/* v1.3.49 coach stats rise automatically on level up; titles give bonus points (each point = +5 to a stat of your choice) */
+function hcTro(){ return (G.trophies||[]).filter(t=>!t.real&&t.coach!==false).length; }
+function hcAutoUp(c,n){ const B=HC_BG[c.bg]||{}, ks=["tac","read","mind","grow"], got=[];
+  for(let i=0;i<n;i++){ const w=ks.map(k=>(c[k]>=95?0:(100-(c[k]||0))*((B.s&&B.s[k]===Math.max(...ks.map(q=>B.s[q]||0)))?1.6:1)));
+    let r=Math.random()*w.reduce((a,b)=>a+b,0), k=ks[ks.length-1]; for(let j=0;j<ks.length;j++){ r-=w[j]; if(r<=0){ k=ks[j]; break; } } if(!w.some(v=>v>0)) break;
+    c[k]=Math.min(95,(c[k]||0)+1); got.push(k); }
+  c.ovr=Math.round((c.tac+c.read+c.mind+c.grow)/4); if(c.pot<c.ovr) c.pot=c.ovr; return got; }
+function hcMig(c){ if(!c||c.autoV) return; const left=hcLv(c)-(c.spent||0); if(left>0) hcAutoUp(c,left); c.autoLv=hcLv(c); c.troBase=hcTro(); c.bspent=0; c.autoV=1; }
+function hcPts(c){ hcMig(c); return Math.max(0,hcTro()-(c.troBase||0)-(c.bspent||0)); }
+function hcXP(n,why){ const c=hcMe(); if(!c) return; const l0=hcLv(c); hcMig(c); c.xp=(c.xp||0)+n; const l1=hcLv(c); if(l1>(c.autoLv||l0)){ const got=hcAutoUp(c,l1-(c.autoLv||l0)); c.autoLv=l1; const nm={tac:L("전술","Tactics"),read:L("경기 읽기","Reading"),mind:L("선수 관리","Care"),grow:L("육성","Development")};
+  G.brief=(G.brief||[]).concat([L(`[감독 레벨 업] Lv.${l1+1}. 능력치 자동 상승: ${Object.entries(got.reduce((o,k)=>(o[k]=(o[k]||0)+1,o),{})).map(([k,v])=>nm[k]+" +"+v).join(", ")}`,`[Coach level up] Lv.${l1+1}. Auto: ${Object.entries(got.reduce((o,k)=>(o[k]=(o[k]||0)+1,o),{})).map(([k,v])=>nm[k]+" +"+v).join(", ")}`)]); } }
+function hcSpend(k){ const c=hcMe(); if(!c||hcPts(c)<=0) return; if((c[k]||0)>=95) return toast(L("이미 최대치입니다.","Maxed.")); c[k]=Math.min(95,(c[k]||0)+5); c.bspent=(c.bspent||0)+1; c.ovr=Math.round((c.tac+c.read+c.mind+c.grow)/4); if(c.pot<c.ovr) c.pot=c.ovr; save(); hcProfile(); }
 function hcProfile(){ const c=hcMe(); if(!c) return; const lv=hcLv(c), pts=hcPts(c), XI=hcXpIn(c), xpIn=XI[0], B=HC_BG[c.bg]||HC_BG.ana;
   const tro=(G.trophies||[]).filter(t=>!t.real&&t.coach!==false).length;
   $("#md").style.setProperty("--c",B.c);
   $("#md").innerHTML=`<button class="x" onclick="closeM()">x</button><div class="hero"><div style="flex:1"><h2>${esc(c.n)} <span class="mute" style="font-size:15px">${L("감독","Head coach")} · Lv.${lv+1}</span></h2>
     <p class="mute" style="font-size:13px">${esc(natName(c.nat))} · ${B.n()} · OVR ${c.ovr} · ${esc(T(G.team).name)}</p></div></div>
   <div style="padding:0 24px 20px">
-    <div class="hpXp"><span>${L("다음 레벨까지","Next level")}</span><div class="glBar"><i style="width:${Math.round(xpIn/XI[1]*100)}%;background:var(--mint)"></i></div><b>${xpIn}/${XI[1]}</b>${pts>0?`<em>${L(`포인트 ${pts}`,`${pts} pts`)}</em>`:""}</div>
-    <div class="hpSt">${HC_ST.map(([k,n,d])=>`<div class="hpS"><div><b>${n()}</b><small class="mute">${d()}</small></div><div class="glBar"><i style="width:${c[k]}%;background:${B.c}"></i></div><span>${c[k]}</span>${pts>0&&c[k]<95?`<button class="sbtn" onclick="hcSpend('${k}')">+1</button>`:`<i></i>`}</div>`).join("")}</div>
+    <div class="hpXp"><span>${L("다음 레벨까지","Next level")}</span><div class="glBar"><i style="width:${Math.round(xpIn/XI[1]*100)}%;background:var(--mint)"></i></div><b>${xpIn}/${XI[1]}</b>${pts>0?`<em>${L(`우승 보너스 ${pts}`,`${pts} bonus`)}</em>`:""}</div>
+    <p class="mute" style="font-size:11.5px;margin:4px 0 8px">${L("레벨이 오르면 능력치가 자동으로 오릅니다. 우승할 때마다 보너스 포인트 1개를 받고, 원하는 능력치를 +5 올릴 수 있습니다.","Stats rise automatically on level up. Each title gives a bonus point: +5 to a stat of your choice.")}</p>
+    <div class="hpSt">${HC_ST.map(([k,n,d])=>`<div class="hpS"><div><b>${n()}</b><small class="mute">${d()}</small></div><div class="glBar"><i style="width:${c[k]}%;background:${B.c}"></i></div><span>${c[k]}</span>${pts>0&&c[k]<95?`<button class="sbtn" onclick="hcSpend('${k}')">+5</button>`:`<i></i>`}</div>`).join("")}</div>
     <div class="hpCar"><div><span class="mute">${L("통산 전적","Record")}</span><b>${c.cw||0}${L("승","W")} ${c.cl||0}${L("패","L")}</b></div><div><span class="mute">${L("감독 시즌","Seasons")}</span><b>${(c.yrs||0)+1}</b></div><div><span class="mute">${L("우승","Titles")}</span><b>${tro}</b></div><div><span class="mute">${L("프런트 신뢰","Trust")}</span><b>${Math.round((G.cob||coBoard()).tr)}</b></div></div>
-    <p class="mute" style="font-size:12px;margin-top:10px">${L("경험치: 공식 경기 승리 4, 패배 1, 우승 20, 시즌 종료 시 프런트 신뢰에 비례. 레벨이 오를수록 필요한 경험치가 늘고, 레벨마다 포인트 1개를 얻습니다.","XP: win 4, loss 1, title 20, season end by trust. Each level needs more XP and gives 1 point.")}</p></div>`;
+    <p class="mute" style="font-size:12px;margin-top:10px">${L("경험치: 공식 경기 승리 4, 패배 1, 우승 20, 시즌 종료 시 프런트 신뢰에 비례. 레벨이 오를수록 필요한 경험치가 늘고, 레벨마다 능력치가 자동으로 오릅니다.","XP: win 4, loss 1, title 20, season end by trust. Each level raises a stat automatically.")}</p></div>`;
   $("#ov").classList.add("on"); }
 /* ---- player talks ---- */
 const TALK_CD=7;
