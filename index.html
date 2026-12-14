@@ -13058,7 +13058,7 @@ const MAP_AGNOTE={
   Omen:{p:"원웨이 연막 운용 가능",c:"낙사 지형이라 텔레포트 위험, 아스트라·하버 조합에 밀림",a:-.1,d:0},
   Yoru:{p:"관문 이동으로 측면 기습",c:"좁은 지형에서 관문 위치가 쉽게 읽힘",a:.1,d:-.1}}};
 function agNote(m,nm){ return (MAP_AGNOTE[m]||{})[nm]||null; }
-function sideFit(m,agIdx){ const o={atk:0,def:0}; if(!m||!MAP_AGNOTE[m]) return o; agIdx.forEach(i=>{ const n=agNote(m,(DB.agents[i]||[])[0]); if(n){ o.atk+=n.a||0; o.def+=n.d||0; } });
+function sideFit(m,agIdx){ const o={atk:0,def:0}; if(dblSent(agIdx)>=0){ o.def+=0.3; o.atk-=0.1; } if(!m||!MAP_AGNOTE[m]) return o; agIdx.forEach(i=>{ const n=agNote(m,(DB.agents[i]||[])[0]); if(n){ o.atk+=n.a||0; o.def+=n.d||0; } });
   o.atk=Math.max(-1,Math.min(1,o.atk)); o.def=Math.max(-1,Math.min(1,o.def)); return o; }
 function agNoteHTML(m,used){ const N=MAP_AGNOTE[m]; if(!N) return ""; const U=new Set((used||[]).map(i=>(DB.agents[i]||[])[0]));
   const sg=v=>v>0?`<span class="pos">+${v}</span>`:v<0?`<span class="neg">${v}</span>`:`<span class="mute">0</span>`;
@@ -13125,6 +13125,7 @@ function teamLean(k){ try{ const td=gdOppTendency(k||G.team), A=Object.fromEntri
   return Math.max(-1,Math.min(1,agg*2.2)); }catch(e){ return 0; } }
 function metaBon(m,i,k){ if(!m||!DB.agents[i]) return 0; const nm=DB.agents[i][0]; let b=typeof metaPct==="function"?metaPct(m,nm)*0.12:0;
   const n=typeof agNote==="function"?agNote(m,nm):null; if(n){ const ln=k!=null?teamLean(k):0; b+=((n.a||0)*(1+ln)+(n.d||0)*(1-ln))*10; }
+  if(k!=null&&(nm==="Viper"||nm==="Chamber")&&metaPct(m,"Viper")>0&&metaPct(m,"Chamber")>0&&dsTeam(k,m)) b+=18;
   return b; }
 function compAuto(ids,m,k){
   const used=new Set(), out={};
@@ -13154,12 +13155,16 @@ function resetComp(){ G.comp=G.comp||{}; delete G.comp[compMap]; save(); openShe
 /* v1.3.44 Viper as sentinel: in a double-controller comp with no sentinel, Viper plays the anchor/sentinel job
    (walls + toxic lockdown of a site), as pros do on Breeze, Icebox and Bind */
 /* v1.3.49 Astra too: on Abyss pros run Astra + Harbor with no sentinel and Astra holds the anchor job */
-function flexSent(agIdx){ if(!agIdx||!agIdx.length) return -1; const r=agIdx.map(i=>DB.agents[i]&&DB.agents[i][2]); if(r.includes("sentinel")) return -1;
+/* v1.3.50 when a main smoker is on the team, Viper as the sub controller plays almost like a sentinel (even next to a real sentinel -> 2 sentinels) */
+function dblSent(agIdx){ if(!agIdx||!agIdx.length) return -1; const vi=DB.agents.findIndex(a=>a[0]==="Viper"); if(vi<0||!agIdx.includes(vi)) return -1;
+  if(!agIdx.some(i=>i!==vi&&DB.agents[i]&&DB.agents[i][2]==="sentinel")) return -1; return agIdx.some(i=>i!==vi&&DB.agents[i]&&DB.agents[i][2]==="controller")?vi:-1; }
+function dsTeam(k,m){ if(k==null) return false; const yr=(G&&G.sea&&G.sea.yr)||2027; return hash(String(k)+"dblS")%6===0&&hash(String(k)+m+yr)%3!==0; }
+function flexSent(agIdx){ if(!agIdx||!agIdx.length) return -1; const r=agIdx.map(i=>DB.agents[i]&&DB.agents[i][2]); if(r.includes("sentinel")) return dblSent(agIdx);
   for(const nm of ["Viper","Astra"]){ const vi=DB.agents.findIndex(a=>a[0]===nm); if(vi<0||!agIdx.includes(vi)) continue; if(agIdx.some(i=>i!==vi&&DB.agents[i]&&DB.agents[i][2]==="controller")) return vi; } return -1; }
 function viperSent(agIdx){ return flexSent(agIdx)>=0; }
 function agRoleIn(ag,agIdx){ if(ag==null||!DB.agents[ag]) return null; return ag===flexSent(agIdx)?"sentinel":DB.agents[ag][2]; }
 function agR(p){ return p&&p.agRole?p.agRole:(p&&p.ag!=null&&DB.agents[p.ag]?DB.agents[p.ag][2]:(p?p.role:null)); }
-function compBalance(agIdx){ const roles=new Set(agIdx.map(i=>agRoleIn(i,agIdx)).concat(viperSent(agIdx)?["controller"]:[])); let v=0; if(!roles.has("controller")) v-=2.5; if(!roles.has("initiator")) v-=1.2; if(!roles.has("sentinel")) v-=1; if(!roles.has("duelist")) v-=0.8; if(roles.size===4) v+=1; return v; }
+function compBalance(agIdx){ const roles=new Set(agIdx.map(i=>agRoleIn(i,agIdx)).concat(viperSent(agIdx)&&dblSent(agIdx)<0?["controller"]:[])); let v=0; if(!roles.has("controller")) v-=2.5; if(!roles.has("initiator")) v-=1.2; if(!roles.has("sentinel")) v-=1; if(!roles.has("duelist")) v-=0.8; if(roles.size===4) v+=1; return v; }
 let compMap=null;
 function compHTML(){ 
   compMap=compMap||MAPS[0]; const ids=starters().map(r=>r.id); const c=myComp(compMap);
@@ -13170,7 +13175,7 @@ function compHTML(){
   <table class="tbl"><tr><th>선수</th><th>포지션</th><th>요원</th><th>숙련도</th></tr>${ids.map(id=>{ const p=P(id), ag=c[id];
     const opts=p.prof.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]).map(([v,i])=>`<option value="${i}" ${i===ag?"selected":""}>${agNm(DB.agents[i])} (${v})</option>`).join("");
     return `<tr><td style="white-space:nowrap">${ricon(p.role,14)} <b>${esc(p.name)}</b></td><td>${ROLE[p.role].k}</td><td><select class="agsel" onchange="setAgent('${compMap}','${esc(id)}',this.value)">${opts}</select></td><td class="num" style="color:${p.prof[ag]>=75?"#22C55E":p.prof[ag]>=55?"#F59E0B":"#F87171"}">${p.prof[ag]}</td></tr>`; }).join("")||'<tr><td colspan="4" class="mute">주전이 없습니다.</td></tr>'}</table>
-  <p class="mute" style="font-size:12px;margin-top:6px">구성: ${Object.values(c).map(i=>agNm(DB.agents[i])).join(", ")}${viperSent(Object.values(c))?' | <span style="color:#06B6D4">'+agNm(DB.agents[flexSent(Object.values(c))])+' 감시자 운용 (더블 전략가, 감시자 없음)</span>':""} | ${bal>=1?'<span class="pos">역할 균형 좋음</span>':bal<=-2?'<span class="neg">전략가가 없거나 역할이 치우침</span>':'<span style="color:#F59E0B">보통</span>'}. 요원 숙련도와 역할 균형이 경기 중 교전력에 반영됩니다. 같은 요원은 한 명만 고를 수 있어서, 이미 쓰는 요원을 고르면 두 선수 요원이 서로 바뀝니다.</p>`;
+  <p class="mute" style="font-size:12px;margin-top:6px">구성: ${Object.values(c).map(i=>agNm(DB.agents[i])).join(", ")}${viperSent(Object.values(c))?' | <span style="color:#06B6D4">'+(dblSent(Object.values(c))>=0?'바이퍼 서브 감시자 운용 (감시자 2명, 수비 +0.3 / 공격 -0.1)':agNm(DB.agents[flexSent(Object.values(c))])+' 감시자 운용 (더블 전략가, 감시자 없음)')+'</span>':""} | ${bal>=1?'<span class="pos">역할 균형 좋음</span>':bal<=-2?'<span class="neg">전략가가 없거나 역할이 치우침</span>':'<span style="color:#F59E0B">보통</span>'}. 요원 숙련도와 역할 균형이 경기 중 교전력에 반영됩니다. 같은 요원은 한 명만 고를 수 있어서, 이미 쓰는 요원을 고르면 두 선수 요원이 서로 바뀝니다.</p>`;
 }
 function applyAgents(){
   const mc=myComp(MX.map), oc=compAuto(MX.op.map(p=>p.id).filter(id=>DB.players[id]||(G.gen&&G.gen[id])),MX.map,MX.o);
@@ -13307,7 +13312,7 @@ function renderAgPick(){
   $("#mtBox").innerHTML=`<div class="mpre">${vetoHead()}
    <div class="sub" style="margin:6px 0">요원 선택</div>
    <div class="calrow">${MX.maps.map((x,i)=>`<span class="${i===mi?"cur":""}" style="cursor:pointer" onclick="MX.agMi=${i};renderAgPick()">${i+1}세트 ${x}</span>`).join("")}</div>
-   <p class="mute" style="font-size:12px;margin:6px 0">${esc(m)} · 우리 ${MX.meAtkArr[mi]?"공격":"수비"} 시작 · 팀 성향 ${ln>0.25?"공격적":ln<-0.25?"수비적":"균형"} · 맵 상성 공격 ${sg(Math.round(sf.atk*10)/10)} / 수비 ${sg(Math.round(sf.def*10)/10)} · ${bal>=1?'<span class="pos">역할 균형 좋음</span>':bal<0?'<span class="neg">역할 부족</span>':"역할 보통"}${viperSent(ags)?' · <span style="color:#06B6D4">'+agNm(DB.agents[flexSent(ags)])+' 감시자 운용</span>':""}</p>
+   <p class="mute" style="font-size:12px;margin:6px 0">${esc(m)} · 우리 ${MX.meAtkArr[mi]?"공격":"수비"} 시작 · 팀 성향 ${ln>0.25?"공격적":ln<-0.25?"수비적":"균형"} · 맵 상성 공격 ${sg(Math.round(sf.atk*10)/10)} / 수비 ${sg(Math.round(sf.def*10)/10)} · ${bal>=1?'<span class="pos">역할 균형 좋음</span>':bal<0?'<span class="neg">역할 부족</span>':"역할 보통"}${viperSent(ags)?' · <span style="color:#06B6D4">'+(dblSent(ags)>=0?'바이퍼 서브 감시자 (감시자 2명)':agNm(DB.agents[flexSent(ags)])+' 감시자 운용')+'</span>':""}</p>
    ${rows}
    <p class="mute" style="font-size:11.5px">추천 순서 = 선수 숙련도 + 현재 픽률 + 팀 성향 + 맵 장단점. 같은 요원은 한 명만 쓸 수 있어 겹치면 서로 바뀝니다.</p>
    ${metaHTML(m,ags)}${agNoteHTML(m,ags)}
@@ -18034,7 +18039,7 @@ function acSquadHTML(){ const a=acG(); const vets=G.roster.filter(r=>ageOf(r.id)
 (function(){ const a0=window.advance; if(typeof a0!=="function"||a0._ac) return; const f=function(){ const r=a0.apply(this,arguments); try{ setTimeout(()=>acPopCheck(),400); }catch(e){} return r; }; f._ac=1; window.advance=f; try{ advance=f; }catch(e){} })();
 try{ Object.assign(TD,{"교전력":["Combat","交戦力","对枪"],"유틸리티":["Utility","ユーティリティ","道具"],"안정력":["Stability","安定力","稳定性"],"판단력":["Game sense","判断力","判断力"],"교전 연습":["Combat practice","交戦練習","对枪练习"],"IGL/콜 훈련":["IGL calling drills","IGLコール練習","IGL指挥训练"],"라운드 상황별 콜과 상대 전술 읽기 리뷰. 판단력 위주로 성장.":["Round-by-round calls and reading the opponent. Mostly grows game sense.","ラウンドごとのコールと相手の読み。判断力中心に成長。","按回合复盘指挥与读对手。主要提升判断力。"],"데스매치, 에임 루틴. 교전력 위주로 성장.":["Deathmatch and aim routines. Mostly grows combat.","デスマッチとエイム。交戦力中心に成長。","死斗与枪法练习。主要提升对枪。"],"사이트 진입과 트레이드 킬 훈련. 교전력 성장.":["Site entries and trade kills. Grows combat.","エントリーとトレード。交戦力が成長。","进点与补枪训练。提升对枪。"]}); }catch(e){}
 /* version tag on the start screens (bottom-left); release.py fills in the version */
-const APP_VER="VCT MANAGE v1.3.49 「답답해서 내가하겠다」 · 12/14 10:50";
+const APP_VER="VCT MANAGE v1.3.50 「답답해서 내가하겠다」 · 12/14 12:23";
 (function(){ const d=document.createElement("div"); d.id="verTag"; d.textContent=APP_VER;
   d.style.cssText="position:fixed;left:10px;bottom:8px;z-index:60;font:600 11px/1.3 ui-monospace,monospace;color:#9ca3af;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;pointer-events:none;letter-spacing:.03em";
   document.body.appendChild(d); const lob=document.getElementById("lobby");
